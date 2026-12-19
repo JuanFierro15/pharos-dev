@@ -177,6 +177,7 @@ const faro = await plano('faro', hFaro, vFaro);
     /* Luz y no forma: el desenfoque va aquí y el recorte en ::before, porque
        clip-path recorta después del filtro y dejaría el borde duro. */
     filter: blur(5px);
+    -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
     mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
     mix-blend-mode: screen;
     pointer-events: none;
@@ -314,7 +315,8 @@ const faro = await plano('faro', hFaro, vFaro);
     }
 
     /* En el celular, "Ver planes" es un enlace: deja ver la costa. */
-    .portada__planes {
+    .portada__planes,
+    .portada__planes:hover {
       min-height: 2.75rem;
       padding: 0;
       border: 0;
