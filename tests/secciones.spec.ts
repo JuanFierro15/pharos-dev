@@ -577,7 +577,11 @@ test('S15. Los paneles de WhatsApp de contacto y portada se leen bien abiertos a
       const colorTitulo = await panel
         .locator('.eleccion__titulo')
         .evaluate((titulo) => getComputedStyle(titulo).color);
-      expect(colorTitulo, `color del título de ${id} a ${ancho}px`).not.toBe('rgb(201, 210, 216)');
+      expect(colorTitulo, `color del título de ${id} a ${ancho}px`).toBe('rgb(17, 47, 72)');
+      const colorNota = await panel
+        .locator('.eleccion__nota')
+        .evaluate((nota) => getComputedStyle(nota).color);
+      expect(colorNota, `color de la nota de ${id} a ${ancho}px`).toBe('rgb(79, 91, 99)');
 
       await page.keyboard.press('Escape');
       await expect(panel, `panel ${id} cerrado a ${ancho}px`).toBeHidden();
