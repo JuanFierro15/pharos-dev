@@ -18,8 +18,8 @@ src/content/legal/
   `/legal/<documento>/<vigencia>`, porque el registro de cada aceptación apunta
   a la versión que esa persona leyó (id, versión y huella SHA-256 del texto
   publicado).
-- La versión vigente es la de número mayor. `borrador: true` marca que esa
-  versión todavía no está aprobada.
+- La versión vigente es la de número mayor cuya `vigencia` ya llegó.
+  `borrador: true` marca que esa versión todavía no está aprobada.
 - Front matter de cada archivo:
   - `titulo`: el título visible.
   - `documento`: el id de la carpeta (`terminos`, `datos-personales`,
