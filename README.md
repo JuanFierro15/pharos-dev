@@ -1,6 +1,6 @@
-# plantilla-sitios
+# pharos-dev
 
-Plantilla base en [Astro](https://astro.build) para los sitios estáticos de clientes de Pharos Dev. Incluye un layout con SEO base, encabezados de seguridad, modo demo y una suite de pruebas con Playwright. El diseño propio de cada cliente se agrega después.
+Landing de Pharos Dev en [Astro](https://astro.build), creada desde la plantilla `plantilla-sitios`. Lo que sigue viene de esa plantilla: requisitos, modo demo, pruebas y publicación.
 
 ## Requisitos
 
@@ -59,7 +59,7 @@ La directiva `form-action 'self'` bloquea los formularios que envían a otro dom
 ## Publicar el sitio final en Apache o LiteSpeed
 
 1. Corre `npm run build`.
-2. Sube el contenido de `dist/` al hosting compartido (por ejemplo, HostGator). `dist/` ya incluye `.htaccess` con los encabezados de seguridad, la redirección a HTTPS y la página 404.
+2. Sube el contenido de `dist/` al hosting compartido (por ejemplo, HostGator). `dist/` ya incluye `.htaccess` con los encabezados de seguridad, la redirección a HTTPS y la página 404. Es un archivo oculto: si subes con el Administrador de archivos de cPanel, activa «Mostrar archivos ocultos» y confirma que quedó en `public_html`.
 3. Define `SITIO_URL` con el origen del dominio final al momento de compilar (por ejemplo, `https://cliente.com`, sin ruta). No definas `SITIO_DEMO` (o déjalo distinto de `1`) para que el sitio no quede en modo demo, y no definas `SITIO_PRUEBAS`.
 4. Borra la demo de Cloudflare Pages (o quita su despliegue) cuando el sitio final esté publicado.
 
