@@ -54,6 +54,9 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 ## Pendiente
 
-- Los planos pintados los genera Juan en Gemini con los prompts de
-  `revision/prompts-imagenes.md` de la etapa; mientras tanto, planos planos
-  de color en su lugar.
+- Los planos pintados los generó Juan en Gemini con los prompts de
+  `revision/prompts-imagenes.md` de la etapa; cada uno lleva su prompt
+  incrustado. El fondo magenta y la bruma sobre negro se pasaron a
+  transparencia con `revision/p2/procesar-planos.mjs`.
+- Falta la revisión de cierre (finish review) con un modelo distinto del que
+  construyó, prevista en P5.

@@ -3,28 +3,50 @@
 // cámara se hunde entre los planos a velocidades distintas, el enfoque pasa
 // al frente, la bruma se abre y el haz del faro barre hacia los planes. Con
 // movimiento reducido, o sin animaciones por scroll, la composición queda
-// fija. Los planos provisionales se cambian por los pintados en Gemini.
+// fija.
+import { getImage } from 'astro:assets';
 import Encabezado from './Encabezado.astro';
 import ElegirWhatsApp from '../base/ElegirWhatsApp.astro';
-import hCielo from '../../assets/escena/provisional/h1-cielo.svg';
-import hIslas from '../../assets/escena/provisional/h2-islas.svg';
-import hBruma from '../../assets/escena/provisional/h3-bruma.svg';
-import hMar from '../../assets/escena/provisional/h4-mar.svg';
-import hFaro from '../../assets/escena/provisional/h5-faro.svg';
-import vCielo from '../../assets/escena/provisional/v1-cielo.svg';
-import vIslas from '../../assets/escena/provisional/v2-islas.svg';
-import vBruma from '../../assets/escena/provisional/v3-bruma.svg';
-import vMar from '../../assets/escena/provisional/v4-mar.svg';
-import vFaro from '../../assets/escena/provisional/v5-faro.svg';
+import hCielo from '../../assets/escena/h1-cielo.webp';
+import hIslas from '../../assets/escena/h2-islas.webp';
+import hBruma from '../../assets/escena/h3-bruma.webp';
+import hMar from '../../assets/escena/h4-mar.webp';
+import hFaro from '../../assets/escena/h5-faro.webp';
+import vCielo from '../../assets/escena/v1-cielo.webp';
+import vIslas from '../../assets/escena/v2-islas.webp';
+import vBruma from '../../assets/escena/v3-bruma.webp';
+import vMar from '../../assets/escena/v4-mar.webp';
+import vFaro from '../../assets/escena/v5-faro.webp';
 
-// Cada plano tiene su versión horizontal (16:9) y vertical (9:16).
+// Cada plano tiene su versión horizontal (16:9) y vertical (9:16). El
+// escenario mide lo que el lado largo del marco pida, así que el ancho que
+// ocupa sale de ahí.
 const VERTICAL = '(max-aspect-ratio: 6/5)';
-const planos = [
-  { clase: 'cielo', h: hCielo, v: vCielo },
-  { clase: 'islas', h: hIslas, v: vIslas },
-  { clase: 'bruma', h: hBruma, v: vBruma },
-  { clase: 'mar', h: hMar, v: vMar },
-];
+const ANCHOS = { h: [960, 1440, 1920, 2688], v: [540, 810, 1080, 1512] };
+const TAMANOS = { h: 'max(100vw, 177.8vh)', v: 'max(100vw, 56.25vh)' };
+
+type Fuente = { avif: string; webp: string };
+async function fuentes(img: ImageMetadata, o: 'h' | 'v'): Promise<Fuente> {
+  const [avif, webp] = await Promise.all(
+    (['avif', 'webp'] as const).map((format) =>
+      getImage({ src: img, widths: ANCHOS[o], format, quality: format === 'avif' ? 62 : 80 }),
+    ),
+  );
+  return { avif: avif.srcSet.attribute, webp: webp.srcSet.attribute };
+}
+
+async function plano(clase: string, h: ImageMetadata, v: ImageMetadata) {
+  const respaldo = await getImage({ src: h, width: 1920, format: 'webp', quality: 80 });
+  return { clase, h: await fuentes(h, 'h'), v: await fuentes(v, 'v'), src: respaldo.src };
+}
+
+const planos = await Promise.all([
+  plano('cielo', hCielo, vCielo),
+  plano('islas', hIslas, vIslas),
+  plano('bruma', hBruma, vBruma),
+  plano('mar', hMar, vMar),
+]);
+const faro = await plano('faro', hFaro, vFaro);
 ---
 
 <section class="escena" aria-labelledby="titulo-portada">
@@ -33,16 +55,22 @@ const planos = [
       {
         planos.map((p) => (
           <picture class={`plano plano--${p.clase}`}>
-            <source media={VERTICAL} srcset={p.v.src} />
-            <img src={p.h.src} alt="" decoding="async" fetchpriority={p.clase === 'cielo' ? 'high' : 'auto'} />
+            <source media={VERTICAL} type="image/avif" srcset={p.v.avif} sizes={TAMANOS.v} />
+            <source media={VERTICAL} type="image/webp" srcset={p.v.webp} sizes={TAMANOS.v} />
+            <source type="image/avif" srcset={p.h.avif} sizes={TAMANOS.h} />
+            <source type="image/webp" srcset={p.h.webp} sizes={TAMANOS.h} />
+            <img src={p.src} alt="" decoding="async" fetchpriority={p.clase === 'cielo' ? 'high' : 'auto'} />
           </picture>
         ))
       }
       <div class="plano plano--faro">
         <div class="haz"></div>
         <picture>
-          <source media={VERTICAL} srcset={vFaro.src} />
-          <img src={hFaro.src} alt="" decoding="async" />
+          <source media={VERTICAL} type="image/avif" srcset={faro.v.avif} sizes={TAMANOS.v} />
+          <source media={VERTICAL} type="image/webp" srcset={faro.v.webp} sizes={TAMANOS.v} />
+          <source type="image/avif" srcset={faro.h.avif} sizes={TAMANOS.h} />
+          <source type="image/webp" srcset={faro.h.webp} sizes={TAMANOS.h} />
+          <img src={faro.src} alt="" decoding="async" />
         </picture>
         <div class="linterna"></div>
       </div>
@@ -133,14 +161,15 @@ const planos = [
     pointer-events: none;
   }
 
-  /* Un solo haz que sale de la linterna hacia la izquierda. */
+  /* Un solo haz que sale de la linterna hacia la izquierda. El ápice se
+     centra con top y no con translate: el minificador descarta ese translate
+     junto al transform de la animación. */
   .haz {
     position: absolute;
     left: var(--linterna-x);
-    top: var(--linterna-y);
+    top: calc(var(--linterna-y) - 11%);
     width: 70%;
     height: 22%;
-    translate: 0 -50%;
     transform-origin: 0 50%;
     transform: rotate(188deg);
     clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%);
@@ -187,17 +216,27 @@ const planos = [
   /* Vertical: escenario 9:16 con el cielo tranquilo arriba para el texto. */
   @media (max-aspect-ratio: 6/5) {
     .escena__marco {
-      --linterna-x: 63.3%;
-      --linterna-y: 60.25%;
+      --linterna-x: 76.8%;
+      --linterna-y: 50.5%;
       min-height: 40rem;
     }
 
+    /* El escenario baja para que la linterna quede debajo de los botones, y
+       el cielo se alarga hacia arriba para tapar lo que deja libre. */
     .escena__escenario {
       top: auto;
       bottom: 0;
-      translate: none;
+      translate: 0 14%;
       aspect-ratio: 9 / 16;
       width: max(100cqw, 100cqh * 9 / 16);
+    }
+
+    .plano--cielo {
+      inset: -30% 0 0;
+    }
+
+    .plano--cielo img {
+      object-position: 50% 100%;
     }
 
     .escena__cel--texto {
@@ -220,6 +259,13 @@ const planos = [
 
     .plano--faro {
       --subida-faro: -10%;
+    }
+  }
+
+  /* Celulares bajos: los botones llegan más abajo, y el faro también. */
+  @media (max-aspect-ratio: 6/5) and (max-height: 700px) {
+    .escena__escenario {
+      translate: 0 22%;
     }
   }
 
