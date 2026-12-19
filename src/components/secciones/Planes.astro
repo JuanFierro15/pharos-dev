@@ -119,7 +119,7 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
   }
 
   .plan__valor {
-    font-size: var(--texto-lg);
+    font-size: var(--texto-xl);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--marmol);
@@ -170,5 +170,45 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--marmol);
+  }
+
+  /* Pantalla ancha: cada grupo es una fila, con el título a la izquierda
+     (fijo mientras se recorren sus planes) y los planes en pares a la
+     derecha. */
+  @media (min-width: 64rem) {
+    .planes {
+      gap: var(--espacio-7);
+    }
+
+    .grupo {
+      grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr);
+      column-gap: var(--espacio-8);
+      align-items: start;
+      padding-block-start: var(--espacio-6);
+      border-top: var(--filete) solid var(--azul-trazo);
+    }
+
+    .grupo__titulo {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      position: sticky;
+      top: var(--espacio-6);
+    }
+
+    .grupo__planes {
+      grid-column: 2;
+      grid-template-columns: repeat(2, minmax(0, 22rem));
+      column-gap: var(--espacio-7);
+    }
+
+    .plan {
+      padding-block: 0 var(--espacio-6);
+      border-top: 0;
+    }
+
+    .extras {
+      grid-column: 2;
+      max-width: 47rem;
+    }
   }
 </style>

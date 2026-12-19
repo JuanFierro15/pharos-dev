@@ -52,8 +52,11 @@ const trabajos = [
     gap: var(--espacio-6);
   }
 
+  /* Las tarjetas de una fila miden lo mismo: los botones quedan alineados
+     abajo aunque los textos tengan largos distintos. */
   .trabajo {
     display: grid;
+    grid-template-rows: auto 1fr auto;
     gap: var(--espacio-4);
     padding-block-start: var(--espacio-5);
     border-top: var(--filete) solid var(--marmol-linea);

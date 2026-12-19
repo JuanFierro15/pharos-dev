@@ -34,6 +34,16 @@
   box-shadow: 0 14px 28px -12px rgb(138 106 43 / 0.7);
 }
 
+/* Sobre azul, la sombra teñida de bronce se lee como resplandor: va en azul noche. */
+.campo-oscuro .boton--oro,
+.campo-oscuro .boton--oro:active {
+  box-shadow: 0 10px 24px -10px rgb(5 16 26 / 0.7);
+}
+
+.campo-oscuro .boton--oro:hover {
+  box-shadow: 0 14px 28px -12px rgb(5 16 26 / 0.8);
+}
+
 .boton--oro:active {
   translate: 0 0;
   box-shadow: var(--sombra-boton);

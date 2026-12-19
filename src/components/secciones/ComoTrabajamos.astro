@@ -2,6 +2,8 @@
 // Los cuatro pasos del proceso, del primer mensaje a la publicación.
 import IconoColumna from '../base/IconoColumna.astro';
 
+const NUMERALES = ['I', 'II', 'III', 'IV'];
+
 const pasos = [
   {
     titulo: 'Nos cuentas de tu negocio',
@@ -29,10 +31,11 @@ const pasos = [
 <div class="seccion__contenido" data-seccion="como-trabajamos">
   <ol class="pasos">
     {
-      pasos.map((paso) => (
+      pasos.map((paso, indice) => (
         <li class="paso">
           <span class="paso__icono">
             <IconoColumna />
+            <span class="paso__numero" aria-hidden="true">{NUMERALES[indice]}</span>
           </span>
           <div class="paso__texto">
             <h3 class="paso__titulo">{paso.titulo}</h3>
@@ -61,8 +64,21 @@ const pasos = [
     border-top: var(--filete) solid var(--marmol-linea);
   }
 
+  /* La columna y, debajo, el numeral: el orden informa (la lista ya lo
+     dice al lector de pantalla). */
   .paso__icono {
+    display: grid;
+    justify-items: center;
+    gap: var(--espacio-1);
+    min-width: 2.5rem;
     color: var(--tinta-oro-claro);
+  }
+
+  .paso__numero {
+    font-family: var(--fuente-titulos);
+    font-size: var(--texto-lg);
+    font-weight: 600;
+    line-height: 1;
   }
 
   .paso__titulo {
