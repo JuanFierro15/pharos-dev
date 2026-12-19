@@ -18,7 +18,8 @@ src/content/legal/
   `/legal/<documento>/<vigencia>`, porque el registro de cada aceptación apunta
   a la versión que esa persona leyó (id, versión y huella SHA-256 del texto
   publicado).
-- La versión vigente es la de número mayor sin `borrador: true`.
+- La versión vigente es la de número mayor. `borrador: true` marca que esa
+  versión todavía no está aprobada.
 - Front matter de cada archivo:
   - `titulo`: el título visible.
   - `documento`: el id de la carpeta (`terminos`, `datos-personales`,
@@ -30,10 +31,11 @@ src/content/legal/
 - **Marcas:**
   - `[[PENDIENTE: …]]`: un dato que falta y que la ley pide (cédula o NIT,
     dirección, correo, IVA). La demo puede mostrarlas; el sitio final no.
-  - `[[EJEMPLO: …]]`: una condición comercial propuesta que Juan confirma o
-    corrige.
-  - Un build sin `SITIO_DEMO=1` debe fallar si algún documento vigente tiene
-    `borrador: true` o alguna de las dos marcas (lo implementa F2).
+  - `[[EJEMPLO: …]]`: una condición comercial propuesta, para que Juan la
+    confirme o la corrija en un borrador.
+  - Un build sin `SITIO_DEMO=1` debe fallar si la versión vigente de algún
+    documento tiene `borrador: true` o alguna de las dos marcas (lo
+    implementa F2).
 - Las cédulas no se publican en la demo: van solo en el sitio final.
 
 No es asesoría jurídica: los textos se redactaron con el marco de
