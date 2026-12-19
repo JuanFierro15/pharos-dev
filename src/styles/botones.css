@@ -1,0 +1,57 @@
+/* Botones de la marca: oro para la acción principal, filete para la segunda. */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-3);
+  min-height: 3.25rem;
+  padding: 0 var(--espacio-5);
+  font: 600 var(--texto-sm) / 1.2 var(--fuente-texto);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  border: var(--filete) solid transparent;
+  border-radius: var(--radio-boton);
+  cursor: pointer;
+  transition:
+    background-color var(--duracion-corta) ease-out,
+    border-color var(--duracion-corta) ease-out,
+    color var(--duracion-corta) ease-out,
+    box-shadow var(--duracion-media) var(--curva-salida),
+    translate var(--duracion-media) var(--curva-salida);
+}
+
+.boton--oro {
+  background-color: var(--oro-luz);
+  border-color: color-mix(in srgb, var(--bronce) 55%, var(--oro-luz));
+  color: var(--azul-egeo);
+  box-shadow: var(--sombra-boton);
+}
+
+.boton--oro:hover {
+  background-color: #f6d690;
+  translate: 0 -1px;
+  box-shadow: 0 14px 28px -12px rgb(138 106 43 / 0.7);
+}
+
+.boton--oro:active {
+  translate: 0 0;
+  box-shadow: var(--sombra-boton);
+}
+
+.boton--filete {
+  background-color: transparent;
+  border-color: currentColor;
+  color: inherit;
+}
+
+.boton--filete:hover {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton,
+  .boton:hover {
+    translate: none;
+  }
+}

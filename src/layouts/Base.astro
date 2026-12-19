@@ -1,8 +1,8 @@
 ---
-// Fuente servida desde el propio sitio. Para cambiarla por cliente, instala
-// otro paquete de @fontsource (por ejemplo `@fontsource/roboto`) y cambia
-// esta importación por la del nuevo paquete.
-import '@fontsource/inter';
+// Fuentes de la marca, servidas desde el propio sitio: Cinzel para los
+// títulos y Montserrat para el texto.
+import '@fontsource-variable/cinzel';
+import '@fontsource-variable/montserrat';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import { esDemo } from '../lib/sitio';
@@ -41,6 +41,7 @@ const jsonLdSeguro = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : 
     {jsonLdSeguro && <script type="application/ld+json" set:html={jsonLdSeguro} />}
   </head>
   <body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
     <slot />
   </body>
 </html>

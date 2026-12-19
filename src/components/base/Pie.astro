@@ -1,0 +1,128 @@
+---
+// Pie de la página: olas, marca, contacto, documentos legales y el enlace a
+// la SIC que pide el art. 50 de la Ley 1480.
+import { Image } from 'astro:assets';
+import Olas from './Olas.astro';
+import logoMono from '../../assets/marca/pharos-dev-logo-mono.png';
+import { equipo, enlaceWhatsApp } from '../../lib/contacto';
+
+const legales = [
+  { href: '/legal/terminos', texto: 'Términos y condiciones' },
+  { href: '/legal/datos-personales', texto: 'Tratamiento de datos personales' },
+  { href: '/legal/cookies', texto: 'Política de cookies' },
+  { href: '/legal/reembolso', texto: 'Reembolso y retracto' },
+];
+const anio = new Date().getFullYear();
+---
+
+<footer class="pie campo-oscuro">
+  <Olas />
+  <div class="pie__cuerpo">
+    <div class="pie__marca">
+      <Image src={logoMono} alt="Pharos Dev" width={132} densities={[1, 2]} />
+      <p>Que tu negocio se vea desde lejos.</p>
+    </div>
+
+    <div class="pie__columna">
+      <h2 class="pie__titulo">Escríbenos</h2>
+      <ul>
+        {
+          equipo.map((p) => (
+            <li>
+              <a href={enlaceWhatsApp(p)} target="_blank" rel="noopener" data-persona={p.id}>
+                {p.nombre} · <span class="pie__numero">{p.visible}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="pie__lugar">Desde Neiva (Huila), para toda Colombia y el exterior.</p>
+    </div>
+
+    <div class="pie__columna">
+      <h2 class="pie__titulo">Documentos</h2>
+      <ul>
+        {legales.map((l) => <li><a href={l.href}>{l.texto}</a></li>)}
+        <li>
+          <a href="https://www.sic.gov.co" target="_blank" rel="noopener">
+            Superintendencia de Industria y Comercio
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+  <p class="pie__final">© {anio} Pharos Dev · Juan David Fierro y Miguel Ángel Medina</p>
+</footer>
+
+<style>
+  .pie {
+    background: var(--azul-noche);
+    color: var(--tinta-suave-sobre-oscuro);
+    padding: 0 var(--margen-lateral) var(--espacio-6);
+  }
+
+  .pie__cuerpo {
+    max-width: var(--ancho-max);
+    margin: var(--espacio-6) auto 0;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: var(--espacio-7);
+  }
+
+  .pie__marca :global(img) {
+    width: 8.25rem;
+    height: auto;
+  }
+
+  .pie__marca p {
+    margin-block-start: var(--espacio-4);
+    font-family: var(--fuente-titulos);
+    color: var(--oro-luz);
+  }
+
+  .pie__titulo {
+    font-size: var(--texto-sm);
+    letter-spacing: var(--espaciado-rotulo);
+    text-transform: uppercase;
+    color: var(--marmol);
+    margin-block-end: var(--espacio-4);
+  }
+
+  .pie ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--espacio-2);
+    font-size: var(--texto-sm);
+  }
+
+  .pie a {
+    display: inline-block;
+    padding-block: var(--espacio-1);
+    color: var(--marmol);
+  }
+
+  .pie__numero {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pie__lugar {
+    margin-block-start: var(--espacio-4);
+    font-size: var(--texto-sm);
+  }
+
+  .pie__final {
+    max-width: var(--ancho-max);
+    margin: var(--espacio-7) auto 0;
+    padding-block-start: var(--espacio-5);
+    border-top: var(--filete) solid rgb(201 210 216 / 0.2);
+    font-size: var(--texto-xs);
+  }
+
+  @media (max-width: 52rem) {
+    .pie__cuerpo {
+      grid-template-columns: 1fr;
+      gap: var(--espacio-6);
+    }
+  }
+</style>

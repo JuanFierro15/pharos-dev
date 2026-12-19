@@ -1,0 +1,27 @@
+---
+// Enlace directo al WhatsApp de una persona del equipo.
+import IconoWhatsApp from './IconoWhatsApp.astro';
+import { equipo, enlaceWhatsApp } from '../../lib/contacto';
+
+interface Props {
+  persona: 'juan' | 'miguel';
+  plan?: string;
+  variante?: 'oro' | 'filete';
+  texto?: string;
+  class?: string;
+}
+
+const { persona: id, plan, variante = 'filete', texto, class: clase } = Astro.props;
+const persona = equipo.find((p) => p.id === id)!;
+---
+
+<a
+  class:list={['boton', `boton--${variante}`, clase]}
+  href={enlaceWhatsApp(persona, plan)}
+  target="_blank"
+  rel="noopener"
+  data-persona={persona.id}
+>
+  <IconoWhatsApp />
+  <span>{texto ?? `Escríbele a ${persona.nombre}`}</span>
+</a>

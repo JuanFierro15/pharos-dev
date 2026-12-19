@@ -1,0 +1,43 @@
+---
+// Tres filas de olas de filete, como las del logo: el borde del mar en el pie.
+interface Props {
+  class?: string;
+}
+const { class: clase } = Astro.props;
+---
+
+<div class:list={['olas', clase]} aria-hidden="true">
+  <span class="olas__fila olas__fila--1"></span>
+  <span class="olas__fila olas__fila--2"></span>
+  <span class="olas__fila olas__fila--3"></span>
+</div>
+
+<style>
+  .olas {
+    display: grid;
+    gap: 6px;
+    padding-block: var(--espacio-5);
+    color: var(--oro-pharos);
+  }
+
+  .olas__fila {
+    height: 10px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10' viewBox='0 0 40 10'%3E%3Cpath d='M0 7c5 0 5-5 10-5s5 5 10 5 5-5 10-5 5 5 10 5' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E")
+      0 0 / 40px 10px repeat-x;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10' viewBox='0 0 40 10'%3E%3Cpath d='M0 7c5 0 5-5 10-5s5 5 10 5 5-5 10-5 5 5 10 5' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E")
+      0 0 / 40px 10px repeat-x;
+  }
+
+  .olas__fila--2 {
+    opacity: 0.6;
+    -webkit-mask-position: 13px 0;
+    mask-position: 13px 0;
+  }
+
+  .olas__fila--3 {
+    opacity: 0.3;
+    -webkit-mask-position: 26px 0;
+    mask-position: 26px 0;
+  }
+</style>
