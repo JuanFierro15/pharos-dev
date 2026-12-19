@@ -1,0 +1,3 @@
+# Los documentos legales se identifican por la huella SHA-256 de su texto:
+# siempre LF, en cualquier sistema.
+src/content/legal/** text eol=lf
