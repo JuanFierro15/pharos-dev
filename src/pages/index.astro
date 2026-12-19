@@ -8,14 +8,19 @@ import Planes from '../components/secciones/Planes.astro';
 import ComoTrabajamos from '../components/secciones/ComoTrabajamos.astro';
 import Trabajos from '../components/secciones/Trabajos.astro';
 import Contacto from '../components/secciones/Contacto.astro';
+import { negocioJsonLd } from '../lib/datos-estructurados';
 import '../styles/botones.css';
 import '../styles/secciones.css';
+
+const descripcion =
+  'Páginas web, perfil de Google Maps, WhatsApp con agenda y sistemas a la medida para negocios en Neiva y toda Colombia. Precios a la vista desde $150.000.';
 ---
 
 <Base
   titulo="Páginas web y sistemas en Neiva | Pharos Dev"
   imagen="/og.jpg"
-  descripcion="Páginas web, perfil de Google Maps, WhatsApp con agenda y sistemas a la medida para pymes y emprendedores en Colombia. Precios a la vista desde $150.000."
+  descripcion={descripcion}
+  jsonLd={negocioJsonLd(Astro.site!, descripcion)}
 >
   <Escena />
 

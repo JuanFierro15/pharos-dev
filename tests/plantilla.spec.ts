@@ -207,7 +207,7 @@ test('6. canonical y og:url usan SITIO_URL, salvo en páginas con noindex', asyn
     'content',
     'https://ejemplo.com/og.jpg',
   );
-  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
 
   await page.goto('/404.html');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
