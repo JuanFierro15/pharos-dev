@@ -196,8 +196,10 @@ corrido. Las dos se sirven desde el propio sitio.
 
 ### Named Rules
 **The Cinzel No Se Corre Rule.** Cinzel solo va en títulos (h1 a h3), en el
-logotipo, en el rótulo de Planes y en los numerales romanos de los pasos.
-Un párrafo, un precio o un botón en Cinzel se vuelve ilegible.
+logotipo, en el rótulo de Planes, en los numerales romanos de los pasos y en
+dos frases cortas de una línea: "¿Con quién quieres hablar?" del selector de
+WhatsApp y el lema del pie. Un párrafo de verdad, un precio o un botón en
+Cinzel se vuelve ilegible.
 
 **The Sin Rótulo Rule.** Nada de rótulos pequeños en mayúsculas encima de un
 título: el título en Cinzel ya es la capital. La excepción es Planes: sus
@@ -239,7 +241,9 @@ sombras solo para despegar lo que se toca.
 - **Sombra media** (`0 8px 22px -8px rgb(11 34 54 / 0.32)`): paneles que
   flotan, como el selector de WhatsApp.
 - **Sombra del botón** (`0 10px 24px -10px rgb(138 106 43 / 0.6)`): el botón
-  dorado; en hover sube 1 px y la sombra crece.
+  dorado; en hover sube 1 px y la sombra crece. Sobre campo oscuro va en azul
+  noche (`0 10px 24px -10px rgb(11 34 54 / 0.7)`, más grande en hover): la
+  bronce sobre azul se lee como resplandor.
 
 ### Named Rules
 **The Profundidad Pintada Rule.** La profundidad la da la escena. Las

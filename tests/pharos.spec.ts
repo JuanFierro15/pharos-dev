@@ -163,10 +163,18 @@ test('P9. El menú abierto sigue a la vista al bajar', async ({ page }) => {
 // Issue #7: en celulares, la linterna del faro se ve en el primer viewport y
 // ningún botón ni texto de la portada la tapa. 320x568 es el más bajo; 480 y
 // 481 px son los dos lados del corte de 30rem, donde el lema cambia de tamaño.
+// Mide con Cinzel y no con la fuente de respaldo: si las fuentes no cargan en
+// 5 s, la prueba falla en vez de medir otro diseño.
 async function esperarFuentes(page: Page) {
-  await page.evaluate(() =>
-    Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))]),
+  const estado = await page.evaluate(() =>
+    Promise.race([
+      document.fonts.ready.then(() =>
+        [...document.fonts].some((f) => f.family.includes('Cinzel') && f.status === 'loaded') ? 'cinzel' : 'sin-cinzel',
+      ),
+      new Promise((r) => setTimeout(() => r('tope'), 5000)),
+    ]),
   );
+  expect(estado, 'fuentes cargadas').toBe('cinzel');
 }
 
 for (const [ancho, alto] of [
