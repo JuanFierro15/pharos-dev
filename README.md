@@ -65,6 +65,8 @@ La directiva `form-action 'self'` bloquea los formularios que envían a otro dom
 
 ## Comandos
 
+El build revisa el SEO de cada página; el servicio y la ciudad se configuran en `src/lib/configuracion-seo.ts`.
+
 ```bash
 npm run dev      # servidor de desarrollo
 npm run build    # compila el sitio estático en dist/
