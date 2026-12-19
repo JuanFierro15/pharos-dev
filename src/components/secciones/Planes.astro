@@ -1,7 +1,7 @@
 ---
 // Planes agrupados por lo que necesita el negocio, con precios a la vista.
 import ElegirWhatsApp from '../base/ElegirWhatsApp.astro';
-import { gruposPlanes, extras } from '../../lib/planes';
+import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
 ---
 
 <div class="seccion__contenido" data-seccion="planes">
@@ -23,7 +23,7 @@ import { gruposPlanes, extras } from '../../lib/planes';
                       {precio.concepto && (
                         <span class="plan__concepto">{precio.concepto}</span>
                       )}
-                      <span class="plan__valor">{precio.valor}</span>
+                      <span class="plan__valor">{formatearPrecio(precio)}</span>
                     </li>
                   ))}
                 </ul>
@@ -44,7 +44,7 @@ import { gruposPlanes, extras } from '../../lib/planes';
                 {extras.map((extra) => (
                   <li class="extras__item">
                     <span class="extras__nombre">{extra.nombre}</span>
-                    <span class="extras__precio">{extra.valor}</span>
+                    <span class="extras__precio">{formatearPrecio({ desde: false, unico: extra.unico })}</span>
                   </li>
                 ))}
               </ul>

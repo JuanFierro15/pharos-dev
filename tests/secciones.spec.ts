@@ -47,7 +47,7 @@ test('S1. El título, el h1 y la propuesta de la portada cumplen la regla de SEO
   await expect(page).toHaveTitle('Páginas web y sistemas en Neiva | Pharos Dev');
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     'content',
-    'Páginas web, perfil de Google Maps, WhatsApp con agenda y sistemas a la medida para pymes y emprendedores en Colombia. Precios a la vista desde $150.000.',
+    'Páginas web, perfil de Google Maps, WhatsApp con agenda y sistemas a la medida para negocios en Neiva y toda Colombia. Precios a la vista desde $150.000.',
   );
 
   await expect(page.locator('h1')).toHaveCount(1);
