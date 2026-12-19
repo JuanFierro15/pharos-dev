@@ -70,13 +70,16 @@ test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exact
 
   const seccionPlanes = page.locator('#planes');
   await expect(seccionPlanes).toHaveAttribute('aria-labelledby', 'titulo-planes');
-  const cabeza = page.locator('#titulo-planes');
+  const titulo = page.locator('#titulo-planes');
+  await expect(titulo).toHaveCount(1);
+  await expect(titulo).toHaveJSProperty('tagName', 'SPAN');
+  await expect(titulo).toHaveText('Planes con el precio a la vista.');
+  const cabeza = page.locator('#planes .seccion__cabeza > p');
   await expect(cabeza).toHaveCount(1);
-  await expect(cabeza).toHaveJSProperty('tagName', 'P');
   await expect(cabeza).toHaveText(
     'Planes con el precio a la vista. Escoge por lo que tu negocio necesita hoy. Son precios de lanzamiento, en pesos colombianos, y el valor final queda escrito en la propuesta antes de empezar.',
   );
-  await expect(seccionPlanes).toHaveAccessibleName(/^Planes con el precio a la vista\./);
+  await expect(seccionPlanes).toHaveAccessibleName('Planes con el precio a la vista.');
   await expect(seccionPlanes.locator('.seccion__cabeza h2')).toHaveCount(0);
 
   await expect(page.locator('#planes h2')).toHaveText([
@@ -551,5 +554,48 @@ test('S14. Con Tab se llega a los seis botones de plan en orden y Enter abre su 
     if (indice < ids.length - 1) {
       await page.keyboard.press('Tab');
     }
+  }
+});
+
+test('S15. Los paneles de WhatsApp de contacto y portada se leen bien abiertos a 360 y 1440 px', async ({
+  page,
+}) => {
+  for (const ancho of [1440, 360]) {
+    await page.setViewportSize({ width: ancho, height: 900 });
+
+    for (const id of ['whatsapp-contacto', 'whatsapp-portada']) {
+      await page.goto('/');
+      const boton = page.locator(`[popovertarget="${id}"]`);
+      const panel = page.locator(`#${id}`);
+
+      await boton.click();
+      await expect(panel, `panel ${id} visible a ${ancho}px`).toBeVisible();
+
+      const violaciones = await new AxeBuilder({ page }).include(`#${id}`).analyze();
+      expect(violaciones.violations, `violaciones en ${id} a ${ancho}px`).toEqual([]);
+
+      const colorTitulo = await panel
+        .locator('.eleccion__titulo')
+        .evaluate((titulo) => getComputedStyle(titulo).color);
+      expect(colorTitulo, `color del título de ${id} a ${ancho}px`).not.toBe('rgb(201, 210, 216)');
+
+      await page.keyboard.press('Escape');
+      await expect(panel, `panel ${id} cerrado a ${ancho}px`).toBeHidden();
+    }
+
+    const colorParrafo = async (selector: string) =>
+      page.locator(selector).evaluate((parrafo) => getComputedStyle(parrafo).color);
+    expect(
+      await colorParrafo('#planes .seccion__cabeza > p'),
+      `color de la cabeza de planes a ${ancho}px`,
+    ).toBe('rgb(201, 210, 216)');
+    expect(
+      await colorParrafo('#contacto .seccion__cabeza > p'),
+      `color de la cabeza de contacto a ${ancho}px`,
+    ).toBe('rgb(201, 210, 216)');
+    expect(
+      await colorParrafo('#como-trabajamos .seccion__cabeza > p'),
+      `color de la cabeza de cómo trabajamos a ${ancho}px`,
+    ).toBe('rgb(79, 91, 99)');
   }
 });
