@@ -1,0 +1,555 @@
+import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+// Pruebas de las secciones de la landing, el pie y la accesibilidad.
+
+const EXTERNOS = [
+  /^https:\/\/wa\.me\//,
+  /^https:\/\/proyecto-sportify\.vercel\.app(\/|$)/,
+  /^https:\/\/convite-4v8\.pages\.dev(\/|$)/,
+  /^https:\/\/github\.com\//,
+  /^https:\/\/www\.sic\.gov\.co(\/|$)/,
+];
+
+const PAGINA_VACIA = {
+  status: 200,
+  contentType: 'text/html',
+  body: '<!doctype html><html><body></body></html>',
+};
+
+test.beforeEach(async ({ context }) => {
+  await interceptarExternos(context);
+});
+
+async function interceptarExternos(context: BrowserContext) {
+  for (const patron of EXTERNOS) {
+    await context.route(patron, (ruta) => ruta.fulfill(PAGINA_VACIA));
+  }
+}
+
+function bloquePlan(page: Page, nombre: string): Locator {
+  return page
+    .locator('#planes article')
+    .filter({ has: page.getByRole('heading', { name: nombre, exact: true, level: 3 }) });
+}
+
+async function urlDeEnlace(enlace: Locator): Promise<URL> {
+  const href = await enlace.getAttribute('href');
+  expect(href, 'el enlace debe tener href').not.toBeNull();
+  return new URL(href!);
+}
+
+test('S1. El título, el h1 y la propuesta de la portada cumplen la regla de SEO', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  await expect(page).toHaveTitle('Páginas web y sistemas en Neiva | Pharos Dev');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    'Páginas web, perfil de Google Maps, WhatsApp con agenda y sistemas a la medida para pymes y emprendedores en Colombia. Precios a la vista desde $150.000.',
+  );
+
+  await expect(page.locator('h1')).toHaveCount(1);
+  const h1 = page.locator('#titulo-portada');
+  await expect(h1).toHaveCount(1);
+  await expect(h1).toHaveText('Páginas web y sistemas para negocios en Neiva');
+  await expect(h1).toHaveClass(/\bportada__lema\b/);
+
+  const propuesta = page.locator('.portada__propuesta');
+  await expect(propuesta).toHaveText(
+    'Que tu negocio se vea desde lejos. Páginas web, Google Maps, WhatsApp con agenda y sistemas a la medida para tu negocio. Con el precio a la vista y hablando directo con quienes lo construyen.',
+  );
+  await expect(propuesta).toContainText(/^Que tu negocio se vea desde lejos\./);
+});
+
+test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exacto', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  const seccionPlanes = page.locator('#planes');
+  await expect(seccionPlanes).toHaveAttribute('aria-labelledby', 'titulo-planes');
+  const cabeza = page.locator('#titulo-planes');
+  await expect(cabeza).toHaveCount(1);
+  await expect(cabeza).toHaveJSProperty('tagName', 'P');
+  await expect(cabeza).toHaveText(
+    'Planes con el precio a la vista. Escoge por lo que tu negocio necesita hoy. Son precios de lanzamiento, en pesos colombianos, y el valor final queda escrito en la propuesta antes de empezar.',
+  );
+  await expect(seccionPlanes).toHaveAccessibleName(/^Planes con el precio a la vista\./);
+  await expect(seccionPlanes.locator('.seccion__cabeza h2')).toHaveCount(0);
+
+  await expect(page.locator('#planes h2')).toHaveText([
+    'Atrae más clientes con tu página web y Google Maps',
+    'Ahorra tiempo con respuestas automáticas por WhatsApp',
+    'Optimiza tu negocio con sistemas a tu medida',
+    'Mantén tu página al día y suma extras',
+  ]);
+
+  await expect(page.locator('#planes h2, #planes h3')).toHaveText([
+    'Atrae más clientes con tu página web y Google Maps',
+    'Faro',
+    'Ágora',
+    'Ahorra tiempo con respuestas automáticas por WhatsApp',
+    'Hermes',
+    'Optimiza tu negocio con sistemas a tu medida',
+    'Dédalo',
+    'Atenea',
+    'Mantén tu página al día y suma extras',
+    'Argos',
+    'Extras',
+  ]);
+
+  await expect(page.locator('#planes article')).toHaveCount(6);
+});
+
+test('S3. Los seis planes y los extras muestran sus textos y precios exactos', async ({ page }) => {
+  await page.goto('/');
+
+  const faro = bloquePlan(page, 'Faro');
+  await expect(faro).toHaveCount(1);
+  await expect(faro).toBeVisible();
+  await expect(
+    faro.getByText(
+      'Tu landing page, tu perfil de Google Maps optimizado y SEO local básico, con dominio y hosting el primer año.',
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(faro.getByText('$400.000', { exact: true })).toBeVisible();
+  await expect(faro).not.toContainText('desde');
+  await expect(faro).not.toContainText('COP');
+
+  const agora = bloquePlan(page, 'Ágora');
+  await expect(agora).toHaveCount(1);
+  await expect(
+    agora.getByText('Tu tienda en línea para vender por internet.', { exact: true }),
+  ).toBeVisible();
+  await expect(agora.getByText('desde $1.200.000', { exact: true })).toBeVisible();
+  await expect(
+    agora.getByText('Más el plan de la plataforma, que pagas tú directamente.', { exact: true }),
+  ).toBeVisible();
+
+  const hermes = bloquePlan(page, 'Hermes');
+  await expect(hermes).toHaveCount(1);
+  await expect(
+    hermes.getByText('WhatsApp Business y agendamiento', { exact: true }),
+  ).toBeVisible();
+  await expect(hermes.getByText('desde $150.000', { exact: true })).toBeVisible();
+  await expect(
+    hermes.getByText('Chatbot con agenda y recordatorios, que responde 24/7', { exact: true }),
+  ).toBeVisible();
+  await expect(hermes.getByText('desde $490.000 + $120.000/mes', { exact: true })).toBeVisible();
+
+  const dedalo = bloquePlan(page, 'Dédalo');
+  await expect(dedalo).toHaveCount(1);
+  await expect(
+    dedalo.getByText('Apps y sistemas a la medida: pedidos, inventario y reservas.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(dedalo.getByText('desde $1.800.000', { exact: true })).toBeVisible();
+
+  const atenea = bloquePlan(page, 'Atenea');
+  await expect(atenea).toHaveCount(1);
+  await expect(
+    atenea.getByText('Tableros de datos e informes de tu negocio.', { exact: true }),
+  ).toBeVisible();
+  await expect(atenea.getByText('desde $400.000', { exact: true })).toBeVisible();
+
+  const argos = bloquePlan(page, 'Argos');
+  await expect(argos).toHaveCount(1);
+  await expect(
+    argos.getByText('Mantenimiento y hosting de tu página.', { exact: true }),
+  ).toBeVisible();
+  await expect(argos.getByText('$35.000/mes', { exact: true })).toBeVisible();
+  await expect(argos).not.toContainText('desde');
+  await expect(argos).not.toContainText('COP');
+
+  for (const nombre of ['Faro', 'Ágora', 'Hermes', 'Dédalo', 'Atenea', 'Argos']) {
+    await expect(bloquePlan(page, nombre), `${nombre} no debe decir COP`).not.toContainText(
+      'COP',
+    );
+  }
+
+  for (const nombre of ['Faro', 'Ágora', 'Dédalo', 'Atenea', 'Argos']) {
+    await expect(bloquePlan(page, nombre), `${nombre} no debe tener 24/7`).not.toContainText(
+      '24/7',
+    );
+  }
+  await expect(hermes).toContainText('24/7');
+
+  const extras = page.locator('#extras');
+  await expect(extras).toHaveCount(1);
+  await expect(extras.locator('h3')).toHaveText('Extras');
+  await expect(extras.locator('li')).toHaveCount(2);
+  await expect(extras.locator('li').nth(0)).toContainText('Menú digital con QR');
+  await expect(extras.locator('li').nth(0).getByText('$150.000', { exact: true })).toBeVisible();
+  await expect(extras.locator('li').nth(1)).toContainText('Sección adicional');
+  await expect(extras.locator('li').nth(1).getByText('$50.000', { exact: true })).toBeVisible();
+  await expect(extras).not.toContainText('desde');
+  await expect(extras).not.toContainText('COP');
+  await expect(extras.locator('button, a')).toHaveCount(0);
+});
+
+test('S4. La aclaración de Google está visible dentro de Faro sin abrir nada', async ({ page }) => {
+  await page.goto('/');
+  const faro = bloquePlan(page, 'Faro');
+  await expect(
+    faro.getByText('No garantizamos el primer lugar en Google; creamos y optimizamos el perfil.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(faro.locator('details')).toHaveCount(0);
+  await expect(faro.locator('[hidden]')).toHaveCount(0);
+});
+
+test('S5. Cada plan tiene su selector de WhatsApp con Juan y Miguel y el saludo exacto', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  const planes = [
+    { id: 'faro', nombre: 'Faro' },
+    { id: 'agora', nombre: 'Ágora' },
+    { id: 'hermes', nombre: 'Hermes' },
+    { id: 'dedalo', nombre: 'Dédalo' },
+    { id: 'atenea', nombre: 'Atenea' },
+    { id: 'argos', nombre: 'Argos' },
+  ];
+
+  for (const plan of planes) {
+    const bloque = bloquePlan(page, plan.nombre);
+    const boton = bloque.locator(`[popovertarget="whatsapp-${plan.id}"]`);
+    await expect(boton, `botón de ${plan.nombre}`).toHaveCount(1);
+    await expect(boton).toHaveText(`Pedir el plan ${plan.nombre}`);
+    await expect(boton).toHaveClass(/\bboton--filete\b/);
+    await expect(boton).not.toHaveClass(/\bboton--oro\b/);
+
+    const panel = page.locator(`#whatsapp-${plan.id}`);
+    await expect(panel).toHaveCount(1);
+    await expect(panel).toHaveAttribute('popover', '');
+
+    const juan = panel.locator('a[data-persona="juan"]');
+    const miguel = panel.locator('a[data-persona="miguel"]');
+    await expect(juan).toHaveCount(1);
+    await expect(miguel).toHaveCount(1);
+
+    for (const [enlace, nombre, numero] of [
+      [juan, 'Juan', '573107740572'],
+      [miguel, 'Miguel', '573203648491'],
+    ] as const) {
+      const url = await urlDeEnlace(enlace);
+      expect(url.origin).toBe('https://wa.me');
+      expect(url.pathname).toBe(`/${numero}`);
+      expect(url.searchParams.get('text')).toBe(
+        `Hola, ${nombre}. Vi la página de Pharos Dev y me interesa el plan ${plan.nombre}.`,
+      );
+      await expect(enlace).toHaveAttribute('target', '_blank');
+      await expect(enlace).toHaveAttribute('rel', 'noopener');
+    }
+  }
+
+  await expect(
+    page.locator('#planes .boton--oro, #como-trabajamos .boton--oro, #trabajos .boton--oro'),
+  ).toHaveCount(0);
+});
+
+test('S6. Un enlace de persona abre una sola pestaña y el panel se abre, cierra y reabre', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/');
+  const boton = page.locator('[popovertarget="whatsapp-faro"]');
+  const panel = page.locator('#whatsapp-faro');
+
+  await boton.click();
+  await expect(panel).toBeVisible();
+
+  const paginasAntes = context.pages().length;
+  const juan = panel.locator('a[data-persona="juan"]');
+  const [nueva] = await Promise.all([context.waitForEvent('page'), juan.click()]);
+  await nueva.waitForLoadState();
+  expect(context.pages().length).toBe(paginasAntes + 1);
+  expect(nueva.url()).toContain('https://wa.me/573107740572?text=');
+  await nueva.close();
+
+  await boton.click();
+  await expect(panel).toBeHidden();
+
+  await boton.click();
+  await expect(panel).toBeVisible();
+  await expect(page.locator(':popover-open')).toHaveCount(1);
+  await expect(page.locator('#whatsapp-faro:popover-open')).toHaveCount(1);
+});
+
+test('S7. Cómo trabajamos tiene cuatro pasos ordenados con su columna, título y texto exactos', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  const lista = page.locator('#como-trabajamos ol');
+  await expect(lista).toHaveCount(1);
+  const pasos = lista.locator(':scope > li');
+  await expect(pasos).toHaveCount(4);
+
+  await expect(pasos.locator('h3')).toHaveText([
+    'Nos cuentas de tu negocio',
+    'Escoges entre dos direcciones',
+    'Construimos y revisas',
+    'Publicamos',
+  ]);
+  await expect(pasos.locator('p')).toHaveText([
+    'Respondes unas preguntas y hablamos en una llamada corta: qué vendes, a quién y qué necesitas que haga tu página.',
+    'Te mostramos dos propuestas de diseño distintas y eliges la que más se parece a tu negocio.',
+    'Armamos tu página y la ves en una dirección de prueba mientras avanza, para pedir cambios antes de publicar.',
+    'La subimos con tu dominio, con la estructura que Google necesita para entender qué ofreces y dónde estás.',
+  ]);
+
+  for (let indice = 0; indice < 4; indice++) {
+    const icono = pasos.nth(indice).locator('svg');
+    await expect(icono, `icono del paso ${indice + 1}`).toHaveCount(1);
+    await expect(icono).toHaveAttribute('aria-hidden', 'true');
+    await expect(icono).toBeVisible();
+  }
+  await expect(page.locator('#como-trabajamos .boton--oro')).toHaveCount(0);
+});
+
+test('S8. Trabajos muestra los dos proyectos universitarios con sus enlaces externos', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  const trabajos = page.locator('#trabajos');
+  const proyectos = trabajos.locator('article');
+  await expect(proyectos).toHaveCount(2);
+  await expect(trabajos.locator('h3')).toHaveText(['Sportify', 'Convite']);
+
+  const sportify = proyectos.nth(0);
+  await expect(sportify.locator('p')).toHaveText([
+    'Reservas de canchas de vóley playa, pádel y fútbol. Proyecto universitario de la Universidad Surcolombiana, hecho con React y Foundation.',
+  ]);
+  await expect(sportify).not.toContainText('cliente');
+
+  const convite = proyectos.nth(1);
+  await expect(convite.locator('p')).toHaveText([
+    'App Android y vista web para organizar eventos familiares: invitaciones por WhatsApp con QR, confirmaciones y lista de regalos en tiempo real. Proyecto universitario de la Universidad Surcolombiana, hecho con Ionic, Angular y Supabase.',
+  ]);
+  await expect(convite).not.toContainText('cliente');
+
+  const enlacesEsperados = [
+    { texto: 'Ver el sitio', href: 'https://proyecto-sportify.vercel.app/' },
+    { texto: 'Ver la vista web', href: 'https://convite-4v8.pages.dev' },
+    { texto: 'Ver el código', href: 'https://github.com/JuanFierro15/convite-app' },
+  ];
+  const enlaces = trabajos.getByRole('link');
+  await expect(enlaces).toHaveCount(3);
+  for (const esperado of enlacesEsperados) {
+    const enlace = trabajos.getByRole('link', { name: esperado.texto, exact: true });
+    await expect(enlace, esperado.texto).toHaveCount(1);
+    await expect(enlace).toHaveAttribute('href', esperado.href);
+    await expect(enlace).toHaveAttribute('target', '_blank');
+    await expect(enlace).toHaveAttribute('rel', 'noopener');
+  }
+
+  await expect(trabajos.locator('img, picture, svg')).toHaveCount(0);
+  await expect(trabajos.locator('.boton--oro')).toHaveCount(0);
+});
+
+test('S9. Contacto conserva el selector, agrega los dos WhatsApp directos y deja el formulario vacío', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  const contacto = page.locator('#contacto');
+  const selector = contacto.locator('[popovertarget="whatsapp-contacto"]');
+  await expect(selector).toHaveCount(1);
+  await expect(contacto.locator('#whatsapp-contacto')).toHaveCount(1);
+
+  const cabeza = contacto.locator('.seccion__cabeza');
+  const directos = [
+    {
+      texto: 'Juan · 310 774 0572',
+      base: 'https://wa.me/573107740572',
+      saludo: 'Hola, Juan. Vi la página de Pharos Dev y quiero saber más.',
+    },
+    {
+      texto: 'Miguel · 320 364 8491',
+      base: 'https://wa.me/573203648491',
+      saludo: 'Hola, Miguel. Vi la página de Pharos Dev y quiero saber más.',
+    },
+  ];
+  for (const directo of directos) {
+    const enlace = cabeza.getByRole('link', { name: directo.texto, exact: true });
+    await expect(enlace, directo.texto).toHaveCount(1);
+    await expect(enlace).toBeVisible();
+    const url = await urlDeEnlace(enlace);
+    expect(`${url.origin}${url.pathname}`).toBe(directo.base);
+    expect(url.searchParams.get('text')).toBe(directo.saludo);
+    await expect(enlace).toHaveText(directo.texto);
+    await expect(enlace).toHaveClass(/\bboton--filete\b/);
+    await expect(enlace).toHaveAttribute('target', '_blank');
+    await expect(enlace).toHaveAttribute('rel', 'noopener');
+  }
+
+  const formulario = contacto.locator('div[data-seccion="formulario"]');
+  await expect(formulario).toHaveCount(1);
+  await expect(formulario).toBeEmpty();
+  expect((await formulario.textContent())?.trim()).toBe('');
+});
+
+test('S11. El pie identifica a los responsables antes del cierre y conserva enlaces legales y año', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  const pie = page.locator('footer.pie');
+  const textoResponsables =
+    'Pharos Dev es atendida por Juan David Fierro Calderón y Miguel Ángel Medina Díaz, personas naturales, en Neiva (Huila).';
+  const responsables = pie.getByText(textoResponsables, { exact: true });
+  await expect(responsables).toHaveCount(1);
+  await expect(responsables).toBeVisible();
+
+  const posicion = await pie.evaluate((raiz) => {
+    const parrafo = [...raiz.children].find(
+      (hijo) => hijo.tagName === 'P' && hijo.textContent?.includes('Pharos Dev es atendida por'),
+    );
+    const final = raiz.querySelector('.pie__final');
+    if (!parrafo || !final) {
+      return null;
+    }
+    return {
+      esAnteriorDirecto: parrafo.nextElementSibling === final,
+      texto: parrafo.textContent?.replace(/\s+/g, ' ').trim(),
+    };
+  });
+  expect(posicion).toEqual({
+    esAnteriorDirecto: true,
+    texto: textoResponsables,
+  });
+
+  const legales = [
+    { texto: 'Términos y condiciones', href: '/legal/terminos' },
+    { texto: 'Tratamiento de datos personales', href: '/legal/datos-personales' },
+    { texto: 'Política de cookies', href: '/legal/cookies' },
+    { texto: 'Reembolso y retracto', href: '/legal/reembolso' },
+  ];
+  for (const legal of legales) {
+    const enlace = pie.getByRole('link', { name: legal.texto, exact: true });
+    await expect(enlace, legal.texto).toHaveCount(1);
+    await expect(enlace).toHaveAttribute('href', legal.href);
+  }
+
+  const sic = pie.getByRole('link', { name: /Superintendencia de Industria y Comercio/ });
+  await expect(sic).toHaveCount(1);
+  await expect(sic).toHaveAttribute('href', 'https://www.sic.gov.co');
+  await expect(sic).toHaveAttribute('target', '_blank');
+  await expect(sic).toHaveAttribute('rel', 'noopener');
+
+  await expect(pie.locator('.olas')).toHaveCount(1);
+  await expect(pie.locator('.pie__final')).toHaveText(
+    `© ${new Date().getFullYear()} Pharos Dev · Juan David Fierro y Miguel Ángel Medina`,
+  );
+});
+
+test('S10. Los id de las secciones son únicos y el menú lleva a cada una', async ({ page }) => {
+  await page.goto('/');
+
+  for (const id of ['planes', 'extras', 'como-trabajamos', 'trabajos', 'contacto']) {
+    await expect(page.locator(`#${id}`), `id ${id}`).toHaveCount(1);
+  }
+
+  const enlacesMenu = page.locator('.navegacion a');
+  await expect(enlacesMenu).toHaveText(['Planes', 'Cómo trabajamos', 'Trabajos', 'Contacto']);
+  const destinos = await enlacesMenu.evaluateAll((enlaces) =>
+    enlaces.map((enlace) => {
+      const href = enlace.getAttribute('href') ?? '';
+      const destino = href.startsWith('#') ? document.querySelector(href) : null;
+      return { href, existe: destino !== null };
+    }),
+  );
+  expect(destinos).toEqual([
+    { href: '#planes', existe: true },
+    { href: '#como-trabajamos', existe: true },
+    { href: '#trabajos', existe: true },
+    { href: '#contacto', existe: true },
+  ]);
+});
+
+test('S12. Sin desborde horizontal a 360, 768 y 1440 px', async ({ page }) => {
+  for (const ancho of [360, 768, 1440]) {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.goto('/');
+    const sinDesborde = await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    );
+    expect(sinDesborde, `sin desborde a ${ancho}px`).toBe(true);
+  }
+});
+
+test('S13. axe sin violaciones a 360 y 1440 px con un panel de plan abierto y cerrado', async ({
+  page,
+}) => {
+  // La escena oculta la portada al bajar; con movimiento reducido queda fija
+  // y axe revisa la página completa también cuando el foco está en planes.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const ancho of [360, 1440]) {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.goto('/');
+
+    const cerrado = await new AxeBuilder({ page }).analyze();
+    expect(cerrado.violations, `violaciones cerrado a ${ancho}px`).toEqual([]);
+
+    const boton = page.locator('[popovertarget="whatsapp-faro"]');
+    await boton.click();
+    await expect(page.locator('#whatsapp-faro')).toBeVisible();
+    const abierto = await new AxeBuilder({ page }).analyze();
+    expect(abierto.violations, `violaciones con panel abierto a ${ancho}px`).toEqual([]);
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#whatsapp-faro')).toBeHidden();
+    const cerradoDeNuevo = await new AxeBuilder({ page }).analyze();
+    expect(cerradoDeNuevo.violations, `violaciones tras cerrar a ${ancho}px`).toEqual([]);
+  }
+});
+
+test('S14. Con Tab se llega a los seis botones de plan en orden y Enter abre su panel', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  const ids = ['faro', 'agora', 'hermes', 'dedalo', 'atenea', 'argos'];
+
+  async function botonEnfocado(): Promise<string | null> {
+    return page.evaluate(() => {
+      const activo = document.activeElement;
+      if (!(activo instanceof HTMLElement)) {
+        return null;
+      }
+      return activo.getAttribute('popovertarget');
+    });
+  }
+
+  let alcanzoPrimero = false;
+  for (let intento = 0; intento < 40; intento++) {
+    await page.keyboard.press('Tab');
+    if ((await botonEnfocado()) === 'whatsapp-faro') {
+      alcanzoPrimero = true;
+      break;
+    }
+  }
+  expect(alcanzoPrimero, 'Tab debe llegar al botón de Faro').toBe(true);
+
+  for (let indice = 0; indice < ids.length; indice++) {
+    const id = ids[indice];
+    expect(await botonEnfocado(), `foco en whatsapp-${id}`).toBe(`whatsapp-${id}`);
+    await page.keyboard.press('Enter');
+    const panel = page.locator(`#whatsapp-${id}`);
+    await expect(panel, `panel de ${id}`).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel, `panel de ${id} cerrado`).toBeHidden();
+    if (indice < ids.length - 1) {
+      await page.keyboard.press('Tab');
+    }
+  }
+});

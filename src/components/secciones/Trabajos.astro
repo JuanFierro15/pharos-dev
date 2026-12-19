@@ -1,0 +1,84 @@
+---
+// Proyectos universitarios publicados: evidencia real de lo que hemos hecho.
+const trabajos = [
+  {
+    nombre: 'Sportify',
+    texto:
+      'Reservas de canchas de vóley playa, pádel y fútbol. Proyecto universitario de la Universidad Surcolombiana, hecho con React y Foundation.',
+    enlaces: [
+      { texto: 'Ver el sitio', href: 'https://proyecto-sportify.vercel.app/' },
+    ],
+  },
+  {
+    nombre: 'Convite',
+    texto:
+      'App Android y vista web para organizar eventos familiares: invitaciones por WhatsApp con QR, confirmaciones y lista de regalos en tiempo real. Proyecto universitario de la Universidad Surcolombiana, hecho con Ionic, Angular y Supabase.',
+    enlaces: [
+      { texto: 'Ver la vista web', href: 'https://convite-4v8.pages.dev' },
+      { texto: 'Ver el código', href: 'https://github.com/JuanFierro15/convite-app' },
+    ],
+  },
+];
+---
+
+<div class="seccion__contenido" data-seccion="trabajos">
+  <div class="trabajos">
+    {
+      trabajos.map((trabajo) => (
+        <article class="trabajo">
+          <h3 class="trabajo__titulo">{trabajo.nombre}</h3>
+          <p class="trabajo__texto">{trabajo.texto}</p>
+          <div class="trabajo__enlaces">
+            {trabajo.enlaces.map((enlace) => (
+              <a
+                class="boton boton--filete"
+                href={enlace.href}
+                target="_blank"
+                rel="noopener"
+              >
+                {enlace.texto}
+              </a>
+            ))}
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .trabajos {
+    display: grid;
+    gap: var(--espacio-6);
+  }
+
+  .trabajo {
+    display: grid;
+    gap: var(--espacio-4);
+    padding-block-start: var(--espacio-5);
+    border-top: var(--filete) solid var(--marmol-linea);
+  }
+
+  .trabajo__titulo {
+    font-family: var(--fuente-titulos);
+    font-size: var(--texto-xl);
+  }
+
+  .trabajo__texto {
+    max-width: var(--medida-texto);
+    color: var(--tinta-suave);
+  }
+
+  .trabajo__enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-3);
+  }
+
+  @media (min-width: 52rem) {
+    .trabajos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--espacio-7);
+    }
+  }
+</style>

@@ -51,6 +51,7 @@ const anio = new Date().getFullYear();
       </ul>
     </div>
   </div>
+  <p class="pie__responsables">Pharos Dev es atendida por Juan David Fierro Calderón y Miguel Ángel Medina Díaz, personas naturales, en Neiva (Huila).</p>
   <p class="pie__final">© {anio} Pharos Dev · Juan David Fierro y Miguel Ángel Medina</p>
 </footer>
 
@@ -109,6 +110,13 @@ const anio = new Date().getFullYear();
   .pie__lugar {
     margin-block-start: var(--espacio-4);
     font-size: var(--texto-sm);
+  }
+
+  .pie__responsables {
+    max-width: var(--ancho-max);
+    margin: var(--espacio-6) auto 0;
+    font-size: var(--texto-sm);
+    color: var(--tinta-sobre-oscuro);
   }
 
   .pie__final {

@@ -1,0 +1,84 @@
+---
+// Los cuatro pasos del proceso, del primer mensaje a la publicación.
+import IconoColumna from '../base/IconoColumna.astro';
+
+const pasos = [
+  {
+    titulo: 'Nos cuentas de tu negocio',
+    texto:
+      'Respondes unas preguntas y hablamos en una llamada corta: qué vendes, a quién y qué necesitas que haga tu página.',
+  },
+  {
+    titulo: 'Escoges entre dos direcciones',
+    texto:
+      'Te mostramos dos propuestas de diseño distintas y eliges la que más se parece a tu negocio.',
+  },
+  {
+    titulo: 'Construimos y revisas',
+    texto:
+      'Armamos tu página y la ves en una dirección de prueba mientras avanza, para pedir cambios antes de publicar.',
+  },
+  {
+    titulo: 'Publicamos',
+    texto:
+      'La subimos con tu dominio, con la estructura que Google necesita para entender qué ofreces y dónde estás.',
+  },
+];
+---
+
+<div class="seccion__contenido" data-seccion="como-trabajamos">
+  <ol class="pasos">
+    {
+      pasos.map((paso) => (
+        <li class="paso">
+          <span class="paso__icono">
+            <IconoColumna />
+          </span>
+          <div class="paso__texto">
+            <h3 class="paso__titulo">{paso.titulo}</h3>
+            <p class="paso__parrafo">{paso.texto}</p>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<style>
+  .pasos {
+    display: grid;
+    gap: var(--espacio-6);
+    list-style: none;
+    padding: 0;
+  }
+
+  .paso {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: var(--espacio-4);
+    padding-block-start: var(--espacio-5);
+    border-top: var(--filete) solid var(--marmol-linea);
+  }
+
+  .paso__icono {
+    color: var(--tinta-oro-claro);
+  }
+
+  .paso__titulo {
+    margin-block-end: var(--espacio-2);
+    font-family: var(--fuente-titulos);
+    font-size: var(--texto-xl);
+  }
+
+  .paso__parrafo {
+    max-width: var(--medida-texto);
+    color: var(--tinta-suave);
+  }
+
+  @media (min-width: 52rem) {
+    .pasos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

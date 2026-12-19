@@ -4,12 +4,16 @@ import Escena from '../components/escena/Escena.astro';
 import Greca from '../components/base/Greca.astro';
 import ElegirWhatsApp from '../components/base/ElegirWhatsApp.astro';
 import Pie from '../components/base/Pie.astro';
+import Planes from '../components/secciones/Planes.astro';
+import ComoTrabajamos from '../components/secciones/ComoTrabajamos.astro';
+import Trabajos from '../components/secciones/Trabajos.astro';
+import Contacto from '../components/secciones/Contacto.astro';
 import '../styles/botones.css';
 import '../styles/secciones.css';
 ---
 
 <Base
-  titulo="Pharos Dev · Que tu negocio se vea desde lejos"
+  titulo="Páginas web y sistemas en Neiva | Pharos Dev"
   imagen="/og.jpg"
   descripcion="Páginas web, perfil de Google Maps, WhatsApp con agenda y sistemas a la medida para pymes y emprendedores en Colombia. Precios a la vista desde $150.000."
 >
@@ -19,14 +23,13 @@ import '../styles/secciones.css';
     <section id="planes" class="seccion campo-oscuro" aria-labelledby="titulo-planes">
       <Greca />
       <div class="seccion__cabeza">
-        <h2 id="titulo-planes">Planes con el precio a la vista</h2>
-        <p>
-          Escoge por lo que tu negocio necesita hoy. Son precios de lanzamiento, en pesos
-          colombianos, y el valor final queda escrito en la propuesta antes de empezar.
+        <p id="titulo-planes">
+          Planes con el precio a la vista. Escoge por lo que tu negocio necesita hoy. Son precios
+          de lanzamiento, en pesos colombianos, y el valor final queda escrito en la propuesta
+          antes de empezar.
         </p>
       </div>
-      <div class="seccion__contenido" data-seccion="planes"></div>
-      <div id="extras" class="seccion__contenido" data-seccion="extras"></div>
+      <Planes />
     </section>
 
     <section id="como-trabajamos" class="seccion campo-claro" aria-labelledby="titulo-como">
@@ -35,7 +38,7 @@ import '../styles/secciones.css';
         <h2 id="titulo-como">Cómo trabajamos</h2>
         <p>Del primer mensaje a tu página publicada, hablas siempre con Juan o con Miguel.</p>
       </div>
-      <div class="seccion__contenido" data-seccion="como-trabajamos"></div>
+      <ComoTrabajamos />
     </section>
 
     <section id="trabajos" class="seccion campo-claro-alterno" aria-labelledby="titulo-trabajos">
@@ -46,7 +49,7 @@ import '../styles/secciones.css';
           clientes irán apareciendo aquí.
         </p>
       </div>
-      <div class="seccion__contenido" data-seccion="trabajos"></div>
+      <Trabajos />
     </section>
 
     <section id="contacto" class="seccion campo-oscuro campo-trazo" aria-labelledby="titulo-contacto">
@@ -60,6 +63,7 @@ import '../styles/secciones.css';
         <div>
           <ElegirWhatsApp id="whatsapp-contacto" />
         </div>
+        <Contacto />
       </div>
       <div class="seccion__contenido" data-seccion="formulario"></div>
     </section>
