@@ -60,7 +60,8 @@ test('P3. Con movimiento reducido la escena queda fija y el texto visible', asyn
 
   await page.evaluate(() => window.scrollTo(0, 300));
   await page.waitForTimeout(300);
-  await expect(page.locator('#titulo-portada')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.escena__cel--texto')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.escena__cel--texto')).toHaveCSS('opacity', '1');
 });
 
 test('P4. En una pantalla más baja que el marco, el texto no se desvanece', async ({ page }) => {
@@ -68,9 +69,29 @@ test('P4. En una pantalla más baja que el marco, el texto no se desvanece', asy
   await page.goto('/');
   await page.evaluate(() => window.scrollTo(0, 200));
   await page.waitForTimeout(300);
-  await expect(page.locator('#titulo-portada')).toHaveCSS('opacity', '1');
-  await expect(page.locator('[popovertarget="whatsapp-portada"]')).toBeVisible();
+  await expect(page.locator('.escena__cel--texto')).toHaveCSS('opacity', '1');
+  await page.locator('[popovertarget="whatsapp-portada"]').scrollIntoViewIfNeeded();
+  await expect(page.locator('[popovertarget="whatsapp-portada"]')).toBeInViewport();
+  await expect(page.locator('.escena__cel--texto')).toHaveCSS('opacity', '1');
 });
+
+// La escena anima solo si el marco cabe: 36rem (576 px) de alto en
+// horizontal y 40rem (640 px) en vertical.
+for (const [ancho, alto, anima] of [
+  [1024, 575, false],
+  [1024, 576, true],
+  [360, 639, false],
+  [360, 640, true],
+] as const) {
+  test(`P7. A ${ancho}x${alto} la escena ${anima ? 'anima' : 'queda fija'}`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto('/');
+    await expect(page.locator('.escena__cel--texto')).toHaveCSS(
+      'animation-name',
+      anima ? 'alejar-texto' : 'none',
+    );
+  });
+}
 
 test('P5. Al final de la escena, los botones ocultos no reciben foco', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -96,7 +117,20 @@ test('P5. Al final de la escena, los botones ocultos no reciben foco', async ({ 
 });
 
 test('P6. Saltar al contenido lleva al lema, después de la navegación', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
-  await expect(page.locator('a.saltar')).toHaveAttribute('href', '#contenido');
-  await expect(page.locator('#contenido #titulo-portada')).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('a.saltar')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[popovertarget="whatsapp-portada"]')).toBeFocused();
+  await expect(page.locator('#titulo-portada')).toBeInViewport();
+});
+
+test('P8. Un panel abierto sigue a la vista al bajar', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.locator('[popovertarget="whatsapp-portada"]').click();
+  await bajarAlFinalDeLaEscena(page);
+  await expect(page.locator('#whatsapp-portada')).toHaveCSS('visibility', 'visible');
 });

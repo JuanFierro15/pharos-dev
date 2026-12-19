@@ -50,7 +50,7 @@ const planos = await Promise.all([
 const faro = await plano('faro', hFaro, vFaro);
 ---
 
-<section class="escena" aria-labelledby="titulo-portada">
+<section class="escena">
   <div class="escena__marco">
     <div class="escena__escenario" aria-hidden="true">
       {
@@ -290,10 +290,11 @@ const faro = await plano('faro', hFaro, vFaro);
   }
 
   /* La cámara se hunde: solo con animaciones por scroll, sin movimiento
-     reducido y si el marco cabe en la pantalla. En una pantalla más baja que
-     el marco, el texto se iría antes de que se alcance a ver el botón. */
+     reducido y si el marco cabe en la pantalla (36rem en horizontal, 40rem
+     en vertical). En una pantalla más baja que el marco, el texto se iría
+     antes de que se alcance a ver el botón. */
   @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) and (min-height: 36rem) {
+    @media (prefers-reduced-motion: no-preference) and (min-height: 36rem) and ((not (max-aspect-ratio: 6/5)) or (min-height: 40rem)) {
       .escena {
         height: 165svh;
         view-timeline: --escena block;

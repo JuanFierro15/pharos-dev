@@ -75,6 +75,11 @@ const enlaces = [
     padding: 0;
   }
 
+  /* El encabezado se oculta al bajar; el menú abierto no se va con él. */
+  .menu:popover-open {
+    visibility: visible;
+  }
+
   .navegacion a,
   .menu a {
     font-weight: 500;

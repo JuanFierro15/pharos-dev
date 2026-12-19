@@ -81,6 +81,11 @@ const ancla = `--ancla-${id}`;
     position-try-fallbacks: flip-block, flip-inline;
   }
 
+  /* El texto de la portada se oculta al bajar; el panel abierto no. */
+  .eleccion:popover-open {
+    visibility: visible;
+  }
+
   .eleccion::backdrop {
     background: rgb(11 34 54 / 0.18);
   }
