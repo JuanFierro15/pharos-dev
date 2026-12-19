@@ -28,4 +28,15 @@ return [
         'contrasena' => 'cambia-esta-clave-del-usuario-admin',
         'charset' => 'utf8mb4',
     ],
+    'correo' => [
+        'host' => 'mail.pharos.example',
+        'puerto' => 465,
+        'seguridad' => 'smtps',        // 'smtps' (465), 'starttls' (587) o 'ninguna' (solo pruebas)
+        'usuario' => 'avisos@pharos.example',
+        'contrasena' => 'cambia-esta-clave',
+        'remitente' => 'avisos@pharos.example',
+        'nombre_remitente' => 'Formulario Pharos Dev',
+        'destinatarios' => ['contacto@pharos.example'],
+        'segundos_espera' => 10,
+    ],
 ];

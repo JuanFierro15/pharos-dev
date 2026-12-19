@@ -170,6 +170,96 @@ final class Soporte
         return $respuestas;
     }
 
+    public static function limpiarCorreos(): void
+    {
+        $respuesta = self::httpCorreo('DELETE', '/api/v1/messages');
+        if ($respuesta['status'] < 200 || $respuesta['status'] >= 300) {
+            throw new RuntimeException('Mailpit no vació los correos: ' . $respuesta['cuerpo']);
+        }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public static function correos(): array
+    {
+        $respuesta = self::httpCorreo('GET', '/api/v1/messages');
+        if ($respuesta['status'] !== 200) {
+            throw new RuntimeException('Mailpit no listó los correos: ' . $respuesta['cuerpo']);
+        }
+        $datos = json_decode($respuesta['cuerpo'], true, 512, JSON_THROW_ON_ERROR);
+        if (!is_array($datos) || !isset($datos['messages']) || !is_array($datos['messages'])) {
+            throw new RuntimeException('Respuesta inesperada de Mailpit');
+        }
+
+        return array_values($datos['messages']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function correo(string $id): array
+    {
+        $respuesta = self::httpCorreo('GET', '/api/v1/message/' . rawurlencode($id));
+        if ($respuesta['status'] !== 200) {
+            throw new RuntimeException('Mailpit no devolvió el correo: ' . $respuesta['cuerpo']);
+        }
+        $datos = json_decode($respuesta['cuerpo'], true, 512, JSON_THROW_ON_ERROR);
+        if (!is_array($datos)) {
+            throw new RuntimeException('Respuesta inesperada de Mailpit');
+        }
+
+        return $datos;
+    }
+
+    /**
+     * @param list<string> $argumentos
+     * @return array{codigo: int, salida: string, error: string}
+     */
+    public static function ejecutarTitular(array $argumentos): array
+    {
+        $proceso = proc_open(
+            array_merge(['php', '/home/pharos/pharos-servidor/titular.php'], $argumentos),
+            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $tubos,
+        );
+        if (!is_resource($proceso)) {
+            throw new RuntimeException('No se pudo iniciar titular.php');
+        }
+        fclose($tubos[0]);
+        $salida = (string) stream_get_contents($tubos[1]);
+        $error = (string) stream_get_contents($tubos[2]);
+        fclose($tubos[1]);
+        fclose($tubos[2]);
+        $codigo = proc_close($proceso);
+
+        return ['codigo' => $codigo, 'salida' => $salida, 'error' => $error];
+    }
+
+    /**
+     * @return array{status: int, cuerpo: string}
+     */
+    private static function httpCorreo(string $metodo, string $ruta): array
+    {
+        $conexion = curl_init('http://correo:8025' . $ruta);
+        curl_setopt_array($conexion, [
+            CURLOPT_CUSTOMREQUEST => $metodo,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 5,
+            CURLOPT_HTTPHEADER => ['Expect:'],
+        ]);
+        $cuerpo = curl_exec($conexion);
+        if ($cuerpo === false) {
+            $error = curl_error($conexion);
+            curl_close($conexion);
+            throw new RuntimeException("Error de curl contra Mailpit: {$error}");
+        }
+        $estado = (int) curl_getinfo($conexion, CURLINFO_HTTP_CODE);
+        curl_close($conexion);
+
+        return ['status' => $estado, 'cuerpo' => (string) $cuerpo];
+    }
+
     /**
      * @param list<string> $cabeceras
      * @return list<string>

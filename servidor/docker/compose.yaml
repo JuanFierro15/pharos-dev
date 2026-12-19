@@ -17,12 +17,22 @@ services:
       timeout: 5s
       retries: 40
 
+  correo:
+    image: axllent/mailpit:v1.21.8
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 5s
+      retries: 40
+
   php:
     build:
       context: .
       dockerfile: Dockerfile
     depends_on:
       db:
+        condition: service_healthy
+      correo:
         condition: service_healthy
     environment:
       COMPOSER_ALLOW_SUPERUSER: "1"

@@ -25,4 +25,15 @@ return [
         'contrasena' => 'clave_admin_pruebas',
         'charset' => 'utf8mb4',
     ],
+    'correo' => [
+        'host' => 'correo',
+        'puerto' => 1025,
+        'seguridad' => 'ninguna',
+        'usuario' => 'avisos@pharos.example',
+        'contrasena' => 'cambia-esta-clave',
+        'remitente' => 'avisos@pharos.example',
+        'nombre_remitente' => 'Formulario Pharos Dev',
+        'destinatarios' => ['contacto@pharos.example'],
+        'segundos_espera' => 3,
+    ],
 ];
