@@ -33,7 +33,7 @@ o deja una solicitud en el formulario con un plan en mente.
 
 Lo que la página puede afirmar, porque es cierto:
 
-- **Precios claros publicados:** cada plan con su precio "desde" a la vista.
+- **Precios claros publicados:** cada plan con su precio a la vista.
 - **Trato directo:** el cliente habla con Juan o con Miguel, que son quienes
   construyen, sin intermediarios.
 - **Diseño propio por cliente:** cada sitio parte de dos direcciones de diseño
@@ -54,7 +54,7 @@ Lo que la página puede afirmar, porque es cierto:
 
 ## Capabilities and Constraints
 
-Planes con precio de lanzamiento en COP, mostrados como "desde":
+Planes con precio de lanzamiento en COP. Ágora, Hermes, Dédalo y Atenea se muestran como "desde"; Faro, Argos y los extras, con precio fijo:
 
 | Plan | Qué incluye | Precio |
 |---|---|---|

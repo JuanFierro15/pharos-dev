@@ -1,0 +1,29 @@
+---
+// Enlaces directos a cada persona del equipo, debajo del selector.
+import EnlaceWhatsApp from '../base/EnlaceWhatsApp.astro';
+import { equipo } from '../../lib/contacto';
+---
+
+<ul class="contacto__directos">
+  {
+    equipo.map((persona) => (
+      <li>
+        <EnlaceWhatsApp
+          persona={persona.id}
+          variante="filete"
+          texto={`${persona.nombre} · ${persona.visible}`}
+        />
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .contacto__directos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-3);
+    list-style: none;
+    padding: 0;
+  }
+</style>

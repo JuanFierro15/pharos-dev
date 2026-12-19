@@ -1,0 +1,174 @@
+---
+// Planes agrupados por lo que necesita el negocio, con precios a la vista.
+import ElegirWhatsApp from '../base/ElegirWhatsApp.astro';
+import { gruposPlanes, extras } from '../../lib/planes';
+---
+
+<div class="seccion__contenido" data-seccion="planes">
+  <div class="planes">
+    {
+      gruposPlanes.map((grupo) => (
+        <section class="grupo" aria-labelledby={`grupo-${grupo.id}`}>
+          <h2 id={`grupo-${grupo.id}`} class="grupo__titulo">
+            {grupo.titulo}
+          </h2>
+          <div class="grupo__planes">
+            {grupo.planes.map((plan) => (
+              <article class="plan" data-plan={plan.id}>
+                <h3 class="plan__nombre">{plan.nombre}</h3>
+                {plan.descripcion && <p class="plan__descripcion">{plan.descripcion}</p>}
+                <ul class="plan__precios">
+                  {plan.precios.map((precio) => (
+                    <li class="plan__precio">
+                      {precio.concepto && (
+                        <span class="plan__concepto">{precio.concepto}</span>
+                      )}
+                      <span class="plan__valor">{precio.valor}</span>
+                    </li>
+                  ))}
+                </ul>
+                {plan.nota && <p class="plan__nota">{plan.nota}</p>}
+                <ElegirWhatsApp
+                  id={`whatsapp-${plan.id}`}
+                  plan={plan.nombre}
+                  variante="filete"
+                  texto={`Pedir el plan ${plan.nombre}`}
+                />
+              </article>
+            ))}
+          </div>
+          {grupo.id === 'mantenimiento' && (
+            <div id="extras" class="extras" data-seccion="extras">
+              <h3 class="extras__titulo">Extras</h3>
+              <ul class="extras__lista">
+                {extras.map((extra) => (
+                  <li class="extras__item">
+                    <span class="extras__nombre">{extra.nombre}</span>
+                    <span class="extras__precio">{extra.valor}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .planes {
+    display: grid;
+    gap: var(--espacio-8);
+  }
+
+  .grupo {
+    display: grid;
+    gap: var(--espacio-5);
+  }
+
+  .grupo__titulo {
+    max-width: 22ch;
+    font-family: var(--fuente-titulos);
+    font-size: var(--texto-2xl);
+    color: var(--marmol);
+  }
+
+  .grupo__planes {
+    display: grid;
+  }
+
+  .plan {
+    display: grid;
+    gap: var(--espacio-3);
+    padding-block: var(--espacio-6);
+    border-top: var(--filete) solid var(--azul-trazo);
+  }
+
+  .plan__nombre {
+    font-family: var(--fuente-titulos);
+    font-size: var(--texto-xl);
+    color: var(--marmol);
+  }
+
+  .plan__descripcion,
+  .plan__nota {
+    max-width: var(--medida-texto);
+    color: var(--tinta-suave-sobre-oscuro);
+  }
+
+  .plan__nota {
+    font-size: var(--texto-sm);
+  }
+
+  .plan__precios {
+    display: grid;
+    gap: var(--espacio-3);
+    list-style: none;
+    padding: 0;
+  }
+
+  .plan__precio {
+    display: grid;
+    gap: var(--espacio-1);
+  }
+
+  .plan__concepto {
+    font-size: var(--texto-sm);
+    color: var(--tinta-suave-sobre-oscuro);
+  }
+
+  .plan__valor {
+    font-size: var(--texto-lg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--marmol);
+  }
+
+  .plan :global(.boton) {
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  .extras {
+    display: grid;
+    gap: var(--espacio-4);
+    padding-block-start: var(--espacio-6);
+    border-top: var(--filete) solid var(--azul-trazo);
+  }
+
+  .extras__titulo {
+    font-family: var(--fuente-titulos);
+    font-size: var(--texto-xl);
+    color: var(--marmol);
+  }
+
+  .extras__lista {
+    display: grid;
+    gap: var(--espacio-3);
+    max-width: var(--medida-texto);
+    list-style: none;
+    padding: 0;
+  }
+
+  .extras__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--espacio-3);
+    padding-block-end: var(--espacio-3);
+    border-bottom: var(--filete) solid var(--azul-trazo);
+  }
+
+  .extras__item:last-child {
+    border-bottom: 0;
+    padding-block-end: 0;
+  }
+
+  .extras__precio {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--marmol);
+  }
+</style>

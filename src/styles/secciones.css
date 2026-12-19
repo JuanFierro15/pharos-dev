@@ -21,7 +21,7 @@
   max-width: 22ch;
 }
 
-.seccion__cabeza p {
+.seccion__cabeza > p {
   max-width: 52ch;
   font-size: var(--texto-lg);
   color: var(--tinta-suave);
@@ -51,7 +51,7 @@
   color: var(--tinta-sobre-oscuro);
 }
 
-.campo-oscuro .seccion__cabeza p {
+.campo-oscuro .seccion__cabeza > p {
   color: var(--tinta-suave-sobre-oscuro);
 }
 
