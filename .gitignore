@@ -13,3 +13,8 @@ playwright-report/
 !.env.example
 .codegraph/
 .impeccable/mocks/ref/
+servidor/privado/config.php
+servidor/privado/vigentes.json
+servidor/privado/vendor/
+.phpunit.result.cache
+.phpunit.cache/
