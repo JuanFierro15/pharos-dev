@@ -198,6 +198,21 @@
           "#e1e3e1",
           "#f2f1ed"
         ]
+      },
+      "luz-linterna": {
+        "role": "secondary",
+        "displayName": "Luz de linterna",
+        "canonical": "#ffecba",
+        "tonalRamp": [
+          "#545f5e",
+          "#858778",
+          "#b6af92",
+          "#e2d4aa",
+          "#fff0c9",
+          "#fef4d8",
+          "#fef7e6",
+          "#fdfaef"
+        ]
       }
     },
     "typographyMeta": {

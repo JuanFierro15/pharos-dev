@@ -6,6 +6,7 @@ colors:
   azul-trazo: "#1f3b50"
   azul-noche: "#0b2236"
   oro-luz: "#f2c86b"
+  luz-linterna: "#ffecba"
   oro-pharos: "#c9a45c"
   bronce: "#8a6a2b"
   oro-cielo: "#faebc8"
@@ -141,6 +142,8 @@ dorado activo que funciona como luz.
 ### Secondary
 - **Oro luz** (`oro-luz`): la luz de la linterna, el relleno del botón
   principal y el anillo de foco sobre azul.
+- **Luz de linterna** (`luz-linterna`): el centro del halo y el arranque del
+  haz, siempre con transparencia y en modo `screen`; nunca en la interfaz.
 - **Oro Pharos** (`oro-pharos`): el dorado del logo; aparece en la marca, no
   en la interfaz.
 - **Bronce** (`bronce`): el dorado legible sobre claro: "DEV" del logotipo,

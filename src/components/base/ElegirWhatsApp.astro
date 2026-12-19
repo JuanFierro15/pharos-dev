@@ -113,6 +113,11 @@ const ancla = `--ancla-${id}`;
       background-color var(--duracion-corta) ease-out;
   }
 
+  /* El panel es claro aunque el botón esté en un campo oscuro: foco en bronce. */
+  .eleccion .eleccion__persona:focus-visible {
+    outline-color: var(--bronce);
+  }
+
   .eleccion__persona:hover {
     border-color: var(--bronce);
     background-color: var(--marmol-sombra);

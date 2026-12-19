@@ -23,7 +23,8 @@ import vFaro from '../../assets/escena/v5-faro.webp';
 // ocupa sale de ahí.
 const VERTICAL = '(max-aspect-ratio: 6/5)';
 const ANCHOS = { h: [960, 1440, 1920, 2688], v: [540, 810, 1080, 1512] };
-const TAMANOS = { h: 'max(100vw, 177.8vh)', v: 'max(100vw, 56.25vh)' };
+// El piso en px es el ancho que da la altura mínima del marco (36 y 40rem).
+const TAMANOS = { h: 'max(100vw, 177.8vh, 1024px)', v: 'max(100vw, 56.25vh, 360px)' };
 
 type Fuente = { avif: string; webp: string };
 async function fuentes(img: ImageMetadata, o: 'h' | 'v'): Promise<Fuente> {
@@ -80,7 +81,7 @@ const faro = await plano('faro', hFaro, vFaro);
       <Encabezado />
     </div>
 
-    <div class="escena__cel escena__cel--texto">
+    <div id="contenido" class="escena__cel escena__cel--texto">
       <h1 id="titulo-portada" class="portada__lema">Que tu negocio se vea desde lejos.</h1>
       <p class="portada__propuesta">
         Páginas web, Google Maps, WhatsApp con agenda y sistemas a la medida para tu negocio. Con el
@@ -288,9 +289,11 @@ const faro = await plano('faro', hFaro, vFaro);
     }
   }
 
-  /* La cámara se hunde: solo con animaciones por scroll y sin movimiento reducido. */
+  /* La cámara se hunde: solo con animaciones por scroll, sin movimiento
+     reducido y si el marco cabe en la pantalla. En una pantalla más baja que
+     el marco, el texto se iría antes de que se alcance a ver el botón. */
   @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
+    @media (prefers-reduced-motion: no-preference) and (min-height: 36rem) {
       .escena {
         height: 165svh;
         view-timeline: --escena block;
@@ -305,6 +308,7 @@ const faro = await plano('faro', hFaro, vFaro);
       .haz,
       .escena__cel--texto,
       .escena__cel--arriba {
+        animation-duration: 1ms;
         animation-timing-function: linear;
         animation-fill-mode: both;
         animation-timeline: --escena;
@@ -346,11 +350,12 @@ const faro = await plano('faro', hFaro, vFaro);
     to { transform: rotate(146deg) scaleX(1.3); }
   }
 
+  /* Al final quedan ocultos: un botón invisible no recibe foco ni clics. */
   @keyframes alejar-texto {
-    to { transform: translateY(-40%); opacity: 0; }
+    to { transform: translateY(-40%); opacity: 0; visibility: hidden; }
   }
 
   @keyframes alejar-arriba {
-    to { transform: translateY(-100%); opacity: 0; }
+    to { transform: translateY(-100%); opacity: 0; visibility: hidden; }
   }
 </style>
