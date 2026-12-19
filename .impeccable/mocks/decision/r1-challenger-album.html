@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<title>El álbum de láminas · Pharos Dev</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@400;500;600;700&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1440px; height: 900px; overflow: hidden; }
+  body { font-family: Montserrat, sans-serif; background: #1F3B50; color: #112F48; display: grid; place-items: center; }
+  .album { width: 1360px; height: 840px; background: #FDFBF5; display: grid; grid-template-columns: 1fr 1fr; position: relative; box-shadow: 0 30px 60px -30px #000; }
+  .album::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 28px; margin-left: -14px; background: linear-gradient(90deg, transparent, rgba(17,47,72,.18), transparent); }
+  .pg { padding: 40px 48px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: Cinzel, serif; font-weight: 700; letter-spacing: .14em; font-size: 17px; }
+  .brand span { margin-left: auto; font-family: Montserrat; font-size: 11px; letter-spacing: .26em; color: #4F5B63; }
+  h1 { font-family: Cinzel, serif; font-size: 54px; line-height: 1.05; margin: 22px 0 10px; }
+  .pg > p { font-size: 17px; color: #4F5B63; line-height: 1.5; max-width: 520px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
+  .card { height: 182px; border-radius: 8px; background: #112F48; color: #F2C86B; padding: 14px; position: relative; display: grid; align-content: space-between; }
+  .card .n { font-size: 12px; font-weight: 700; letter-spacing: .1em; }
+  .card .ico { justify-self: center; width: 34px; height: 54px; border: 3px solid #F2C86B; border-top-width: 8px; border-bottom-width: 8px; }
+  .card b { font-family: Cinzel, serif; font-size: 22px; color: #FDFBF5; text-align: center; }
+  .back { background: #FDFBF5; color: #112F48; border: 2px solid #112F48; font-size: 12px; line-height: 1.45; align-content: start; gap: 6px; }
+  .back b { color: #112F48; text-align: left; font-size: 18px; }
+  .back em { font-style: normal; font-family: Cinzel, serif; font-weight: 700; font-size: 24px; color: #8A6A2B; font-variant-numeric: tabular-nums; }
+  .slot { height: 182px; border-radius: 8px; border: 2px dashed #8A6A2B; display: grid; place-items: center; text-align: center; padding: 14px; color: #8A6A2B; }
+  .slot b { display: block; font-family: Cinzel, serif; font-size: 20px; color: #112F48; }
+  .slot small { font-size: 12px; }
+  .cta { margin-top: 22px; display: flex; gap: 14px; align-items: center; }
+  .cta span { background: #112F48; color: #FDFBF5; padding: 16px 26px; border-radius: 99px; font-weight: 700; }
+  .cta small { font-size: 14px; color: #4F5B63; }
+</style>
+</head>
+<body>
+  <div class="album">
+    <section class="pg">
+      <div class="brand">
+        <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="#112F48" stroke-width="1.5"/><path d="M16 34 L17.5 15 H22.5 L24 34 Z" fill="#112F48"/><rect x="16.5" y="10" width="7" height="5" fill="#F2C86B" stroke="#112F48"/></svg>
+        PHAROS DEV <span>ÁLBUM DE SERVICIOS</span>
+      </div>
+      <h1>Que tu negocio se vea desde lejos.</h1>
+      <p>Seis planes y dos extras, cada uno con su lámina. Voltea cualquiera para ver qué incluye y desde cuánto.</p>
+      <div class="grid">
+        <div class="card back"><span class="n">N.º 01</span><b>Faro</b>Landing, perfil de Google Maps optimizado y SEO local, con dominio y hosting el primer año.<em>$400.000</em></div>
+        <div class="card"><span class="n">N.º 02</span><i class="ico"></i><b>Ágora</b></div>
+        <div class="card"><span class="n">N.º 03</span><i class="ico"></i><b>Hermes</b></div>
+      </div>
+      <div class="cta"><span>Escríbenos por WhatsApp</span><small>Te atienden Juan o Miguel</small></div>
+    </section>
+    <section class="pg">
+      <div class="grid" style="margin-top:0">
+        <div class="card"><span class="n">N.º 04</span><i class="ico"></i><b>Dédalo</b></div>
+        <div class="card"><span class="n">N.º 05</span><i class="ico"></i><b>Atenea</b></div>
+        <div class="card"><span class="n">N.º 06</span><i class="ico"></i><b>Argos</b></div>
+        <div class="card"><span class="n">N.º 07</span><i class="ico"></i><b>Menú QR</b></div>
+        <div class="card"><span class="n">N.º 08</span><i class="ico"></i><b>Sección extra</b></div>
+        <div class="slot"><div><small>N.º 09</small><b>Tu negocio</b><small>La lámina que falta</small></div></div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

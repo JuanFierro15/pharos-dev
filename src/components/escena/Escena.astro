@@ -1,0 +1,362 @@
+---
+// Primer viewport: la costa del faro en cinco planos pintados. Al bajar, la
+// cámara se hunde entre los planos a velocidades distintas, el enfoque pasa
+// al frente, la bruma se abre y el haz del faro barre hacia los planes. Con
+// movimiento reducido, o sin animaciones por scroll, la composición queda
+// fija.
+import { getImage } from 'astro:assets';
+import Encabezado from './Encabezado.astro';
+import ElegirWhatsApp from '../base/ElegirWhatsApp.astro';
+import hCielo from '../../assets/escena/h1-cielo.webp';
+import hIslas from '../../assets/escena/h2-islas.webp';
+import hBruma from '../../assets/escena/h3-bruma.webp';
+import hMar from '../../assets/escena/h4-mar.webp';
+import hFaro from '../../assets/escena/h5-faro.webp';
+import vCielo from '../../assets/escena/v1-cielo.webp';
+import vIslas from '../../assets/escena/v2-islas.webp';
+import vBruma from '../../assets/escena/v3-bruma.webp';
+import vMar from '../../assets/escena/v4-mar.webp';
+import vFaro from '../../assets/escena/v5-faro.webp';
+
+// Cada plano tiene su versión horizontal (16:9) y vertical (9:16). El
+// escenario mide lo que el lado largo del marco pida, así que el ancho que
+// ocupa sale de ahí.
+const VERTICAL = '(max-aspect-ratio: 6/5)';
+const ANCHOS = { h: [960, 1440, 1920, 2688], v: [540, 810, 1080, 1512] };
+// El piso en px es el ancho que da la altura mínima del marco (36 y 40rem).
+const TAMANOS = { h: 'max(100vw, 177.8vh, 1024px)', v: 'max(100vw, 56.25vh, 360px)' };
+
+type Fuente = { avif: string; webp: string };
+async function fuentes(img: ImageMetadata, o: 'h' | 'v'): Promise<Fuente> {
+  const [avif, webp] = await Promise.all(
+    (['avif', 'webp'] as const).map((format) =>
+      getImage({ src: img, widths: ANCHOS[o], format, quality: format === 'avif' ? 62 : 80 }),
+    ),
+  );
+  return { avif: avif.srcSet.attribute, webp: webp.srcSet.attribute };
+}
+
+async function plano(clase: string, h: ImageMetadata, v: ImageMetadata) {
+  const respaldo = await getImage({ src: h, width: 1920, format: 'webp', quality: 80 });
+  return { clase, h: await fuentes(h, 'h'), v: await fuentes(v, 'v'), src: respaldo.src };
+}
+
+const planos = await Promise.all([
+  plano('cielo', hCielo, vCielo),
+  plano('islas', hIslas, vIslas),
+  plano('bruma', hBruma, vBruma),
+  plano('mar', hMar, vMar),
+]);
+const faro = await plano('faro', hFaro, vFaro);
+---
+
+<section class="escena">
+  <div class="escena__marco">
+    <div class="escena__escenario" aria-hidden="true">
+      {
+        planos.map((p) => (
+          <picture class={`plano plano--${p.clase}`}>
+            <source media={VERTICAL} type="image/avif" srcset={p.v.avif} sizes={TAMANOS.v} />
+            <source media={VERTICAL} type="image/webp" srcset={p.v.webp} sizes={TAMANOS.v} />
+            <source type="image/avif" srcset={p.h.avif} sizes={TAMANOS.h} />
+            <source type="image/webp" srcset={p.h.webp} sizes={TAMANOS.h} />
+            <img src={p.src} alt="" decoding="async" fetchpriority={p.clase === 'cielo' ? 'high' : 'auto'} />
+          </picture>
+        ))
+      }
+      <div class="plano plano--faro">
+        <div class="haz"></div>
+        <picture>
+          <source media={VERTICAL} type="image/avif" srcset={faro.v.avif} sizes={TAMANOS.v} />
+          <source media={VERTICAL} type="image/webp" srcset={faro.v.webp} sizes={TAMANOS.v} />
+          <source type="image/avif" srcset={faro.h.avif} sizes={TAMANOS.h} />
+          <source type="image/webp" srcset={faro.h.webp} sizes={TAMANOS.h} />
+          <img src={faro.src} alt="" decoding="async" />
+        </picture>
+        <div class="linterna"></div>
+      </div>
+    </div>
+
+    <div class="escena__cel escena__cel--arriba">
+      <Encabezado />
+    </div>
+
+    <div id="contenido" class="escena__cel escena__cel--texto" role="region" aria-labelledby="titulo-portada">
+      <h1 id="titulo-portada" class="portada__lema">Que tu negocio se vea desde lejos.</h1>
+      <p class="portada__propuesta">
+        Páginas web, Google Maps, WhatsApp con agenda y sistemas a la medida para tu negocio. Con el
+        precio a la vista y hablando directo con quienes lo construyen.
+      </p>
+      <div class="portada__acciones">
+        <ElegirWhatsApp id="whatsapp-portada" />
+        <a class="boton boton--filete portada__planes" href="#planes">Ver planes</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .escena {
+    position: relative;
+    background: var(--azul-egeo);
+  }
+
+  .escena__marco {
+    position: relative;
+    height: 100svh;
+    min-height: 36rem;
+    overflow: hidden;
+    container-type: size;
+    background: linear-gradient(var(--marmol) 0%, var(--oro-cielo) 60%, var(--oro-luz) 100%);
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+
+  /* El escenario guarda la proporción de los planos (16:9) y cubre el marco
+     anclado a la derecha, para que el faro nunca se salga del cuadro. */
+  .escena__escenario {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    aspect-ratio: 16 / 9;
+    width: max(100cqw, 100cqh * 16 / 9);
+    translate: 0 -50%;
+  }
+
+  .plano {
+    position: absolute;
+    inset: 0;
+    transform-origin: var(--linterna-x) 80%;
+    will-change: transform;
+  }
+
+  .plano img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .plano--faro {
+    --subida-faro: -18%;
+    transform-origin: var(--linterna-x) var(--linterna-y);
+  }
+
+  /* El mar crece desde abajo: al subir no deja ver lo que hay detrás. */
+  .plano--mar {
+    transform-origin: var(--linterna-x) 100%;
+  }
+
+  /* Halo de la linterna: luz, no rayos. */
+  .linterna {
+    position: absolute;
+    left: var(--linterna-x);
+    top: var(--linterna-y);
+    width: 9%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 236 186 / 0.85), rgb(242 200 107 / 0.35) 45%, transparent);
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+
+  /* Un solo haz que sale de la linterna hacia la izquierda. El ápice se
+     centra con top y no con translate: el minificador descarta ese translate
+     junto al transform de la animación. */
+  .haz {
+    position: absolute;
+    left: var(--linterna-x);
+    top: calc(var(--linterna-y) - 11%);
+    width: 70%;
+    height: 22%;
+    transform-origin: 0 50%;
+    transform: rotate(188deg);
+    clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%);
+    background: linear-gradient(90deg, rgb(255 236 186 / 0.75), rgb(242 200 107 / 0.25) 45%, transparent 85%);
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+
+  .escena__cel {
+    position: relative;
+    z-index: 1;
+  }
+
+  .escena__cel--texto {
+    align-self: start;
+    width: min(54rem, 62cqw);
+    padding: clamp(var(--espacio-4), 5cqh, var(--espacio-8)) var(--margen-lateral) var(--espacio-6);
+    color: var(--azul-egeo);
+  }
+
+  .portada__lema {
+    font-size: min(var(--texto-cartel), 8.2cqh);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: 0.01em;
+  }
+
+  .portada__propuesta {
+    margin-block-start: clamp(var(--espacio-4), 3cqh, var(--espacio-6));
+    max-width: 34rem;
+    font-size: var(--texto-lg);
+    font-weight: 500;
+    line-height: 1.55;
+    color: var(--azul-trazo);
+  }
+
+  .portada__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-3);
+    margin-block-start: clamp(var(--espacio-5), 4cqh, var(--espacio-7));
+  }
+
+  /* Vertical: escenario 9:16 con el cielo tranquilo arriba para el texto. */
+  @media (max-aspect-ratio: 6/5) {
+    .escena__marco {
+      --linterna-x: 76.8%;
+      --linterna-y: 50.5%;
+      min-height: 40rem;
+    }
+
+    /* El escenario baja para que la linterna quede debajo de los botones, y
+       el cielo se alarga hacia arriba para tapar lo que deja libre. */
+    .escena__escenario {
+      top: auto;
+      bottom: 0;
+      translate: 0 14%;
+      aspect-ratio: 9 / 16;
+      width: max(100cqw, 100cqh * 9 / 16);
+    }
+
+    .plano--cielo {
+      inset: -30% 0 0;
+    }
+
+    .plano--cielo img {
+      object-position: 50% 100%;
+    }
+
+    .escena__cel--texto {
+      width: auto;
+      max-width: 36rem;
+      padding-block-start: var(--espacio-3);
+    }
+
+    .portada__lema {
+      font-size: min(var(--texto-cartel), 6.4cqh);
+    }
+
+    .portada__propuesta {
+      font-size: var(--texto-base);
+    }
+
+    .haz {
+      width: 120%;
+    }
+
+    .plano--faro {
+      --subida-faro: -10%;
+    }
+  }
+
+  /* Celulares bajos: los botones llegan más abajo, y el faro también. */
+  @media (max-aspect-ratio: 6/5) and (max-height: 700px) {
+    .escena__escenario {
+      translate: 0 22%;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .portada__acciones {
+      gap: var(--espacio-2);
+    }
+
+    .portada__acciones > :global(button) {
+      flex: 1 1 100%;
+    }
+
+    /* En el celular, "Ver planes" es un enlace: deja ver la costa. */
+    .portada__planes {
+      min-height: 2.75rem;
+      padding: 0;
+      border: 0;
+      text-decoration: underline;
+      text-decoration-color: var(--bronce);
+    }
+  }
+
+  /* La cámara se hunde: solo con animaciones por scroll, sin movimiento
+     reducido y si el marco cabe en la pantalla (36rem en horizontal, 40rem
+     en vertical). En una pantalla más baja que el marco, el texto se iría
+     antes de que se alcance a ver el botón. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) and (min-height: 36rem) and ((not (max-aspect-ratio: 6/5)) or (min-height: 40rem)) {
+      .escena {
+        height: 165svh;
+        view-timeline: --escena block;
+      }
+
+      .escena__marco {
+        position: sticky;
+        top: 0;
+      }
+
+      .plano,
+      .haz,
+      .escena__cel--texto,
+      .escena__cel--arriba {
+        animation-duration: 1ms;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: --escena;
+        animation-range: contain 0% contain 100%;
+      }
+
+      .plano--cielo { animation-name: hundir-cielo; }
+      .plano--islas { animation-name: hundir-islas; }
+      .plano--bruma { animation-name: abrir-bruma; }
+      .plano--mar { animation-name: hundir-mar; }
+      .plano--faro { animation-name: hundir-faro; }
+      .haz { animation-name: barrer-haz; }
+      .escena__cel--texto { animation-name: alejar-texto; animation-range: contain 0% contain 55%; }
+      .escena__cel--arriba { animation-name: alejar-arriba; animation-range: contain 0% contain 40%; }
+    }
+  }
+
+  @keyframes hundir-cielo {
+    to { transform: translateY(-3%) scale(1.04); filter: blur(2px); }
+  }
+
+  @keyframes hundir-islas {
+    to { transform: translateY(-5%) scale(1.1); filter: blur(3px); }
+  }
+
+  @keyframes abrir-bruma {
+    to { transform: translateY(-4%) scale(1.7, 1.2); opacity: 0; }
+  }
+
+  @keyframes hundir-mar {
+    to { transform: scale(1.22); }
+  }
+
+  @keyframes hundir-faro {
+    to { transform: translateY(var(--subida-faro)) scale(1.34); }
+  }
+
+  @keyframes barrer-haz {
+    to { transform: rotate(146deg) scaleX(1.3); }
+  }
+
+  /* Al final quedan ocultos: un botón invisible no recibe foco ni clics. */
+  @keyframes alejar-texto {
+    to { transform: translateY(-40%); opacity: 0; visibility: hidden; }
+  }
+
+  @keyframes alejar-arriba {
+    to { transform: translateY(-100%); opacity: 0; visibility: hidden; }
+  }
+</style>

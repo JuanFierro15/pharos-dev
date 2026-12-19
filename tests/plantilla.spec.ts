@@ -198,8 +198,15 @@ test('6. canonical y og:url usan SITIO_URL, salvo en páginas con noindex', asyn
     'content',
     'https://ejemplo.com/',
   );
-  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary');
-  await expect(page.locator('meta[property="og:image"]')).toHaveCount(0);
+  // El inicio de Pharos Dev lleva la imagen para compartir de la escena.
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    'content',
+    'summary_large_image',
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    'https://ejemplo.com/og.jpg',
+  );
   await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
 
   await page.goto('/404.html');

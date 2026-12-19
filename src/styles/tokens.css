@@ -1,23 +1,52 @@
+/*
+  Sistema visual de Pharos Dev: "Amanecer en capas".
+  Los siete colores de marca son fijos (PRODUCT.md); los demás son tintes
+  derivados de ellos. Las secciones nuevas usan solo estos tokens.
+*/
 :root {
-  /* Colores */
-  --color-fondo: #ffffff;
-  --color-texto: #1f2937;
-  --color-texto-secundario: #4b5563;
-  --color-primario: #1d4ed8;
-  --color-acento: #b45309;
+  /* Marca */
+  --azul-egeo: #112f48;
+  --azul-trazo: #1f3b50;
+  --oro-pharos: #c9a45c;
+  --oro-luz: #f2c86b;
+  --bronce: #8a6a2b;
+  --marmol: #fdfbf5;
+  --pizarra: #4f5b63;
 
-  /* Escala tipográfica */
-  --texto-xs: 0.75rem;
-  --texto-sm: 0.875rem;
-  --texto-base: 1rem;
-  --texto-lg: 1.125rem;
-  --texto-xl: 1.25rem;
-  --texto-2xl: 1.5rem;
-  --texto-3xl: 1.875rem;
+  /* Tintes derivados */
+  --azul-noche: #0b2236;          /* fondo más hondo, bajo el mar */
+  --azul-bruma: #8c9aa3;          /* islas lejanas */
+  --marmol-sombra: #f5f1e6;       /* campo claro alterno */
+  --marmol-linea: #e3dccb;        /* filetes sobre claro */
+  --marmol-tenue: #c9d2d8;        /* texto secundario sobre azul */
+  --oro-cielo: #faebc8;           /* cielo a media altura */
+
+  /* Papeles por campo */
+  --tinta: var(--azul-egeo);
+  --tinta-suave: var(--pizarra);
+  --tinta-oro-claro: var(--bronce);        /* dorado legible sobre claro */
+  --tinta-sobre-oscuro: var(--marmol);
+  --tinta-suave-sobre-oscuro: var(--marmol-tenue);
+  --tinta-oro-oscuro: var(--oro-luz);      /* dorado legible sobre azul */
 
   /* Familias */
-  --fuente-titulos: 'Inter', system-ui, sans-serif;
-  --fuente-texto: 'Inter', system-ui, sans-serif;
+  --fuente-titulos: 'Cinzel Variable', 'Cinzel', Georgia, serif;
+  --fuente-texto: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
+
+  /* Escala tipográfica (fluida entre 360 y 1440 px) */
+  --texto-xs: 0.8125rem;
+  --texto-sm: 0.9375rem;
+  --texto-base: clamp(1rem, 0.96rem + 0.19vw, 1.0625rem);
+  --texto-lg: clamp(1.125rem, 1.06rem + 0.3vw, 1.3125rem);
+  --texto-xl: clamp(1.3125rem, 1.2rem + 0.5vw, 1.625rem);
+  --texto-2xl: clamp(1.625rem, 1.4rem + 1vw, 2.25rem);
+  --texto-3xl: clamp(2rem, 1.6rem + 1.8vw, 3.25rem);
+  --texto-cartel: clamp(2.25rem, 1.4rem + 4.2vw, 5.25rem);
+
+  --interlinea-titulo: 1.08;
+  --interlinea-texto: 1.6;
+  --espaciado-titulo: 0.02em;     /* Cinzel es de capitales: respira abierta */
+  --espaciado-rotulo: 0.12em;
 
   /* Espaciados */
   --espacio-1: 0.25rem;
@@ -28,13 +57,32 @@
   --espacio-6: 2rem;
   --espacio-7: 3rem;
   --espacio-8: 4rem;
+  --espacio-9: 6rem;
+  --espacio-seccion: clamp(4.5rem, 3rem + 6vw, 9rem);
+  --margen-lateral: clamp(1.25rem, 0.5rem + 3.4vw, 4.5rem);
+  --ancho-max: 76rem;
+  --medida-texto: 62ch;
 
-  /* Radios */
-  --radio-sm: 0.25rem;
-  --radio-md: 0.5rem;
-  --radio-lg: 1rem;
+  /* Radios: la marca es de piedra y filete, casi recta */
+  --radio-sm: 2px;
+  --radio-md: 4px;
+  --radio-boton: 3px;
 
-  /* Sombras */
-  --sombra-sm: 0 1px 2px rgb(0 0 0 / 0.08);
-  --sombra-md: 0 4px 12px rgb(0 0 0 / 0.12);
+  /* Filetes */
+  --filete: 1px;
+  --filete-grueso: 2px;
+
+  /* Sombras: tinta azul, nunca negra */
+  --sombra-sm: 0 1px 2px rgb(11 34 54 / 0.12);
+  --sombra-md: 0 8px 22px -8px rgb(11 34 54 / 0.32);
+  --sombra-boton: 0 10px 24px -10px rgb(138 106 43 / 0.6);
+
+  /* Movimiento */
+  --curva-salida: cubic-bezier(0.16, 1, 0.3, 1);
+  --duracion-corta: 160ms;
+  --duracion-media: 320ms;
+
+  /* Escena: punto de la linterna en el escenario, en % del plano */
+  --linterna-x: 77.6%;
+  --linterna-y: 31.2%;
 }

@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T05:24:26.272Z",
+  "title": "Design System: Pharos Dev",
+  "extensions": {
+    "colorMeta": {
+      "azul-egeo": {
+        "role": "primary",
+        "displayName": "Azul Egeo",
+        "canonical": "#112f48",
+        "tonalRamp": [
+          "#0d263b",
+          "#0e293f",
+          "#0f2b43",
+          "#102d46",
+          "#4c6273",
+          "#87959f",
+          "#c2c8ca",
+          "#e5e7e4"
+        ]
+      },
+      "azul-trazo": {
+        "role": "primary",
+        "displayName": "Azul trazo",
+        "canonical": "#1f3b50",
+        "tonalRamp": [
+          "#112a3e",
+          "#152f43",
+          "#193448",
+          "#1d384d",
+          "#576b79",
+          "#8e9ba3",
+          "#c6cbcc",
+          "#e7e8e5"
+        ]
+      },
+      "azul-noche": {
+        "role": "primary",
+        "displayName": "Azul noche",
+        "canonical": "#0b2236",
+        "tonalRamp": [
+          "#0b2236",
+          "#0b2236",
+          "#0b2236",
+          "#0b2236",
+          "#485866",
+          "#848f96",
+          "#c1c5c5",
+          "#e5e5e2"
+        ]
+      },
+      "oro-luz": {
+        "role": "secondary",
+        "displayName": "Oro luz",
+        "canonical": "#f2c86b",
+        "tonalRamp": [
+          "#505446",
+          "#7f7551",
+          "#ad965b",
+          "#d6b465",
+          "#f5d58e",
+          "#f8e2b0",
+          "#faeed3",
+          "#fcf6e7"
+        ]
+      },
+      "oro-pharos": {
+        "role": "secondary",
+        "displayName": "Oro Pharos",
+        "canonical": "#c9a45c",
+        "tonalRamp": [
+          "#444941",
+          "#6a6349",
+          "#907d51",
+          "#b29457",
+          "#d6ba82",
+          "#e3d0a9",
+          "#f0e5cf",
+          "#f8f2e6"
+        ]
+      },
+      "bronce": {
+        "role": "secondary",
+        "displayName": "Bronce",
+        "canonical": "#8a6a2b",
+        "tonalRamp": [
+          "#313833",
+          "#4b4631",
+          "#64542e",
+          "#7b612c",
+          "#a78e5e",
+          "#c4b390",
+          "#e0d7c3",
+          "#f2ede1"
+        ]
+      },
+      "oro-cielo": {
+        "role": "secondary",
+        "displayName": "Oro cielo",
+        "canonical": "#faebc8",
+        "tonalRamp": [
+          "#535e62",
+          "#83877f",
+          "#b2af9c",
+          "#ddd3b6",
+          "#fbefd3",
+          "#fcf3df",
+          "#fcf7ea",
+          "#fdf9f1"
+        ]
+      },
+      "marmol": {
+        "role": "neutral",
+        "displayName": "Mármol",
+        "canonical": "#fdfbf5",
+        "tonalRamp": [
+          "#54636f",
+          "#848f96",
+          "#b4babc",
+          "#e0e1de",
+          "#fdfbf5",
+          "#fdfbf5",
+          "#fdfbf5",
+          "#fdfbf5"
+        ]
+      },
+      "marmol-sombra": {
+        "role": "neutral",
+        "displayName": "Mármol en sombra",
+        "canonical": "#f5f1e6",
+        "tonalRamp": [
+          "#51606b",
+          "#808a8e",
+          "#afb3b1",
+          "#d9d8d1",
+          "#f7f4ea",
+          "#f9f6ee",
+          "#fbf9f1",
+          "#fcfaf4"
+        ]
+      },
+      "marmol-linea": {
+        "role": "neutral",
+        "displayName": "Línea de mármol",
+        "canonical": "#e3dccb",
+        "tonalRamp": [
+          "#4c5a63",
+          "#777f81",
+          "#a2a49e",
+          "#c9c6b9",
+          "#eae4d6",
+          "#f0ece0",
+          "#f7f3eb",
+          "#faf8f1"
+        ]
+      },
+      "marmol-tenue": {
+        "role": "neutral",
+        "displayName": "Mármol tenue",
+        "canonical": "#c9d2d8",
+        "tonalRamp": [
+          "#445767",
+          "#6a7a87",
+          "#909da7",
+          "#b2bdc5",
+          "#d6dcdf",
+          "#e3e7e7",
+          "#f0f1ee",
+          "#f8f7f2"
+        ]
+      },
+      "pizarra": {
+        "role": "neutral",
+        "displayName": "Pizarra",
+        "canonical": "#4f5b63",
+        "tonalRamp": [
+          "#1f3344",
+          "#2d3f4d",
+          "#3b4a56",
+          "#47545e",
+          "#7b8388",
+          "#a6abac",
+          "#d2d3d1",
+          "#ecebe6"
+        ]
+      },
+      "azul-bruma": {
+        "role": "neutral",
+        "displayName": "Azul bruma",
+        "canonical": "#8c9aa3",
+        "tonalRamp": [
+          "#324657",
+          "#4c5e6d",
+          "#657682",
+          "#7d8c96",
+          "#a8b2b8",
+          "#c5cbcc",
+          "#e1e3e1",
+          "#f2f1ed"
+        ]
+      },
+      "luz-linterna": {
+        "role": "secondary",
+        "displayName": "Luz de linterna",
+        "canonical": "#ffecba",
+        "tonalRamp": [
+          "#545f5e",
+          "#858778",
+          "#b6af92",
+          "#e2d4aa",
+          "#fff0c9",
+          "#fef4d8",
+          "#fef7e6",
+          "#fdfaef"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Cartel",
+        "purpose": "Solo el lema del primer viewport."
+      },
+      "headline": {
+        "displayName": "Título de sección",
+        "purpose": "El h2 de cada sección."
+      },
+      "title": {
+        "displayName": "Título interno",
+        "purpose": "Un plan, un paso, un trabajo."
+      },
+      "lead": {
+        "displayName": "Propuesta",
+        "purpose": "La propuesta del primer viewport y la entrada de cada sección."
+      },
+      "body": {
+        "displayName": "Texto",
+        "purpose": "Todo el texto corrido."
+      },
+      "label": {
+        "displayName": "Rótulo de acción",
+        "purpose": "Botones y navegación."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sombra-sm",
+        "value": "0 1px 2px rgb(11 34 54 / 0.12)",
+        "purpose": "Filetes que necesitan peso."
+      },
+      {
+        "name": "sombra-md",
+        "value": "0 8px 22px -8px rgb(11 34 54 / 0.32)",
+        "purpose": "Paneles que flotan, como el selector de WhatsApp."
+      },
+      {
+        "name": "sombra-boton",
+        "value": "0 10px 24px -10px rgb(138 106 43 / 0.6)",
+        "purpose": "El botón dorado."
+      }
+    ],
+    "motion": [
+      {
+        "name": "curva-salida",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Entradas y el botón que sube en hover."
+      },
+      {
+        "name": "duracion-corta",
+        "value": "160ms",
+        "purpose": "Cambios de color."
+      },
+      {
+        "name": "duracion-media",
+        "value": "320ms",
+        "purpose": "Sombras y desplazamientos."
+      },
+      {
+        "name": "escena-por-scroll",
+        "value": "view-timeline --escena, 165svh",
+        "purpose": "Los planos se hunden a velocidades distintas al bajar; fija con movimiento reducido."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "celular",
+        "value": "30rem"
+      },
+      {
+        "name": "menu",
+        "value": "52rem"
+      },
+      {
+        "name": "escena-vertical",
+        "value": "max-aspect-ratio 6/5"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón oro",
+      "kind": "button",
+      "refersTo": "boton-oro",
+      "description": "La acción principal: escribir por WhatsApp.",
+      "html": "<a class=\"ds-boton-oro\" href=\"#\">Escríbenos por WhatsApp</a>",
+      "css": ".ds-boton-oro { display: inline-flex; align-items: center; min-height: 3.25rem; padding: 0 1.5rem; font: 600 0.9375rem/1.2 var(--fuente-texto, Montserrat, sans-serif); letter-spacing: 0.02em; text-decoration: none; color: #112f48; background: #f2c86b; border: 1px solid #c3a057; border-radius: 3px; box-shadow: 0 10px 24px -10px rgb(138 106 43 / 0.6); transition: background-color 160ms ease-out, box-shadow 320ms cubic-bezier(0.16, 1, 0.3, 1), translate 320ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-boton-oro:hover { background: #f6d690; translate: 0 -1px; box-shadow: 0 14px 28px -12px rgb(138 106 43 / 0.7); } .ds-boton-oro:focus-visible { outline: 2px solid #8a6a2b; outline-offset: 3px; }"
+    },
+    {
+      "name": "Botón filete",
+      "kind": "button",
+      "refersTo": "boton-filete",
+      "description": "La acción secundaria, como \"Ver planes\".",
+      "html": "<a class=\"ds-boton-filete\" href=\"#\">Ver planes</a>",
+      "css": ".ds-boton-filete { display: inline-flex; align-items: center; min-height: 3.25rem; padding: 0 1.5rem; font: 600 0.9375rem/1.2 var(--fuente-texto, Montserrat, sans-serif); letter-spacing: 0.02em; text-decoration: none; color: #112f48; background: transparent; border: 1px solid currentColor; border-radius: 3px; transition: background-color 160ms ease-out; } .ds-boton-filete:hover { background: color-mix(in srgb, currentColor 8%, transparent); } .ds-boton-filete:focus-visible { outline: 2px solid #8a6a2b; outline-offset: 3px; }"
+    },
+    {
+      "name": "Navegación",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Logotipo y cuatro enlaces sobre el cielo.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-nav__logo\">PHAROS <b>DEV</b></span><a href=\"#\">Planes</a><a href=\"#\">Cómo trabajamos</a><a href=\"#\">Trabajos</a><a href=\"#\">Contacto</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 2rem; padding: 1rem 2rem; background: #fdfbf5; font: 500 0.9375rem var(--fuente-texto, Montserrat, sans-serif); } .ds-nav__logo { margin-right: auto; font: 600 1.25rem var(--fuente-titulos, Cinzel, serif); letter-spacing: 0.12em; color: #112f48; } .ds-nav__logo b { color: #8a6a2b; font-weight: 600; } .ds-nav a { color: #112f48; text-decoration: none; } .ds-nav a:hover { text-decoration: underline; text-decoration-color: #8a6a2b; text-underline-offset: 0.3em; }"
+    },
+    {
+      "name": "Cabeza de sección oscura",
+      "kind": "card",
+      "refersTo": "campo-oscuro",
+      "description": "Campo Azul Egeo con greca y título en Cinzel.",
+      "html": "<section class=\"ds-campo\"><div class=\"ds-greca\"></div><h2>Planes con el precio a la vista</h2><p>Escoge el que le sirve a tu negocio.</p></section>",
+      "css": ".ds-campo { padding: 4.5rem 2rem; background: #112f48; color: #fdfbf5; } .ds-greca { height: 10px; margin-bottom: 3rem; background: repeating-linear-gradient(90deg, #c9a45c 0 2px, transparent 2px 12px); opacity: 0.6; } .ds-campo h2 { margin: 0; font: 600 clamp(2rem, 1.6rem + 1.8vw, 3.25rem)/1.08 var(--fuente-titulos, Cinzel, serif); letter-spacing: 0.02em; max-width: 22ch; } .ds-campo p { max-width: 52ch; font: 500 1.125rem/1.55 var(--fuente-texto, Montserrat, sans-serif); color: #c9d2d8; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Amanecer en capas",
+    "overview": "El sitio es una costa mediterránea al amanecer pintada en planos de gouache\nmate, como un fondo de animación de cel. El visitante baja entre esos planos\nhasta la linterna del faro encendida, que es su negocio visto desde lejos.\nLa marca del cliente (logo de faro y columnas, azul marino y dorado) fija los\ncolores; el mundo los convierte en mar, piedra y luz.\n\nLa densidad es baja y la voz es de cartel: títulos en capitales de Cinzel,\ntexto en Montserrat, mucho campo alrededor. El dorado se gana su lugar: es la\nluz de la linterna y la acción principal, y casi nada más. Los detalles\ngriegos (greca, columna, olas) son filetes y señales pequeñas, nunca\ndecoración de relleno.",
+    "keyCharacteristics": [
+      "Escena de cinco planos pintados con profundidad real al bajar.",
+      "Azul Egeo como tinta y como campo oscuro; Mármol como papel.",
+      "Oro luz reservado para la linterna y el botón de WhatsApp.",
+      "Formas casi rectas (2 a 4 px), filetes de 1 px, sombras teñidas de azul."
+    ],
+    "rules": [
+      {
+        "name": "The Una Sola Luz Rule",
+        "body": "Oro luz es luz: la linterna y la acción principal. Si un segundo elemento de la pantalla pide dorado, usa Bronce sobre claro o un filete, no Oro luz.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tinta Azul Rule",
+        "body": "Ningún texto ni sombra es negro: el texto es Azul Egeo o Pizarra, y las sombras son Azul noche o Bronce con transparencia.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cinzel No Se Corre Rule",
+        "body": "Cinzel solo va en títulos (h1 a h3) y en el logotipo. Un párrafo, un precio o un botón en Cinzel se vuelve ilegible.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sin Rótulo Rule",
+        "body": "Nada de rótulos pequeños en mayúsculas encima de un título: el título en Cinzel ya es la capital.",
+        "section": "typography"
+      },
+      {
+        "name": "The Profundidad Pintada Rule",
+        "body": "La profundidad la da la escena. Las secciones no apilan tarjetas con sombra para fingir capas.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** usar Oro luz solo en la linterna y el botón principal (The Una Sola Luz Rule).",
+      "**Do** mantener todo título en Cinzel y todo lo demás en Montserrat.",
+      "**Do** alternar campos (claro, claro alterno, oscuro) para separar secciones, con la greca como filete.",
+      "**Do** usar radios de 2 a 4 px y filetes de 1 px.",
+      "**Do** dibujar en código lo que se anima (el haz, el halo) y dejar en los planos pintados solo lo que no cambia."
+    ],
+    "donts": [
+      "**Don't** poner rótulos pequeños en mayúsculas sobre los títulos.",
+      "**Don't** usar texto con degradado ni sombras negras.",
+      "**Don't** pintar rayos de sol ni resplandores con rayos en los planos: la luz es un halo y un haz.",
+      "**Don't** armar secciones como filas de tarjetas iguales con sombra.",
+      "**Don't** redondear botones en pastilla."
+    ]
+  }
+}

@@ -1,0 +1,64 @@
+/* Armazón de las secciones: campo, márgenes, cabeza y contenido.
+   Las secciones (P3) se escriben dentro de .seccion__contenido. */
+.seccion {
+  padding: var(--espacio-seccion) var(--margen-lateral);
+  scroll-margin-top: 0;
+}
+
+.seccion__cabeza,
+.seccion__contenido {
+  max-width: var(--ancho-max);
+  margin-inline: auto;
+}
+
+.seccion__cabeza {
+  display: grid;
+  gap: var(--espacio-4);
+}
+
+.seccion__cabeza h2 {
+  font-size: var(--texto-3xl);
+  max-width: 22ch;
+}
+
+.seccion__cabeza p {
+  max-width: 52ch;
+  font-size: var(--texto-lg);
+  color: var(--tinta-suave);
+}
+
+.seccion__contenido {
+  margin-block-start: var(--espacio-7);
+}
+
+.seccion .greca {
+  max-width: var(--ancho-max);
+  margin: 0 auto var(--espacio-7);
+}
+
+.campo-claro {
+  background: var(--marmol);
+  color: var(--tinta);
+}
+
+.campo-claro-alterno {
+  background: var(--marmol-sombra);
+  color: var(--tinta);
+}
+
+.campo-oscuro {
+  background: var(--azul-egeo);
+  color: var(--tinta-sobre-oscuro);
+}
+
+.campo-oscuro .seccion__cabeza p {
+  color: var(--tinta-suave-sobre-oscuro);
+}
+
+.campo-oscuro h2 {
+  color: var(--marmol);
+}
+
+.campo-trazo {
+  background: var(--azul-trazo);
+}

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<title>Estándar · Pharos Dev</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@400;500;600;700&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1440px; height: 900px; overflow: hidden; }
+  body { font-family: Montserrat, sans-serif; background: #FDFBF5; color: #112F48; }
+  header { height: 84px; display: flex; align-items: center; gap: 14px; padding: 0 96px; border-bottom: 1px solid #ece6d6; }
+  header b { font-family: Cinzel, serif; font-size: 22px; letter-spacing: .1em; }
+  nav { margin-left: auto; display: flex; gap: 32px; font-size: 15px; color: #4F5B63; align-items: center; }
+  nav span.b { background: #112F48; color: #FDFBF5; padding: 12px 22px; border-radius: 8px; font-weight: 600; }
+  .hero { display: grid; grid-template-columns: 1fr 640px; gap: 56px; padding: 72px 96px 0; align-items: center; }
+  h1 { font-family: Cinzel, serif; font-size: 58px; line-height: 1.1; }
+  .hero p { margin-top: 20px; font-size: 19px; line-height: 1.6; color: #4F5B63; max-width: 520px; }
+  .btns { display: flex; gap: 14px; margin-top: 30px; }
+  .btns span { padding: 16px 26px; border-radius: 8px; font-weight: 700; }
+  .p1 { background: #112F48; color: #FDFBF5; }
+  .p2 { border: 1.5px solid #112F48; }
+  .laptop { width: 640px; }
+  .screen { height: 380px; border: 14px solid #1F3B50; border-radius: 14px 14px 0 0; background: #fff; padding: 18px; display: grid; gap: 12px; grid-template-rows: 22px 120px 1fr; }
+  .screen i { display: block; background: #e9e4d6; border-radius: 4px; }
+  .screen .h { background: #112F48; }
+  .screen .g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .base { height: 18px; background: #4F5B63; border-radius: 0 0 18px 18px; margin: 0 -30px; }
+  .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 70px 96px 0; }
+  .feat { border: 1px solid #ece6d6; border-radius: 12px; padding: 24px; }
+  .feat b { display: block; font-size: 18px; margin-bottom: 8px; }
+  .feat p { font-size: 15px; color: #4F5B63; line-height: 1.5; }
+  .ico { width: 40px; height: 40px; border-radius: 10px; background: #f3ead2; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+  <header>
+    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" fill="none" stroke="#112F48" stroke-width="1.5"/>
+      <path d="M16 34 L17.5 15 H22.5 L24 34 Z" fill="#112F48"/>
+      <rect x="16.5" y="10" width="7" height="5" fill="#F2C86B" stroke="#112F48"/>
+    </svg>
+    <b>PHAROS DEV</b>
+    <nav><span>Servicios</span><span>Planes</span><span>Trabajos</span><span class="b">Contáctanos</span></nav>
+  </header>
+  <section class="hero">
+    <div>
+      <h1>Que tu negocio se vea desde lejos.</h1>
+      <p>Páginas web, Google Maps, WhatsApp Business y apps a la medida para pymes y emprendedores. Planes desde $400.000.</p>
+      <div class="btns"><span class="p1">Escríbenos por WhatsApp</span><span class="p2">Ver planes</span></div>
+    </div>
+    <div class="laptop">
+      <div class="screen"><i class="h"></i><i></i><div class="g"><i></i><i></i><i></i></div></div>
+      <div class="base"></div>
+    </div>
+  </section>
+  <section class="feats">
+    <div class="feat"><div class="ico"></div><b>Precios claros</b><p>Cada plan con su precio desde el principio.</p></div>
+    <div class="feat"><div class="ico"></div><b>Trato directo</b><p>Hablas con quien construye tu sitio.</p></div>
+    <div class="feat"><div class="ico"></div><b>Diseño propio</b><p>Dos direcciones para elegir, nada de plantillas.</p></div>
+  </section>
+</body>
+</html>

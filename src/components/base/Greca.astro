@@ -1,0 +1,26 @@
+---
+// Separador de greca fina. Toma el color del texto donde se pone
+// (bronce sobre claro, oro sobre azul) con la clase de su campo.
+interface Props {
+  class?: string;
+}
+const { class: clase } = Astro.props;
+---
+
+<div class:list={['greca', clase]} aria-hidden="true"></div>
+
+<style>
+  .greca {
+    height: 12px;
+    color: var(--tinta-oro-claro);
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12' viewBox='0 0 16 12'%3E%3Cpath d='M0 11.25H16M2.75 11.25V.75H13.25V8.25H6.25V4.25H9.75' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E")
+      0 0 / 16px 12px repeat-x;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12' viewBox='0 0 16 12'%3E%3Cpath d='M0 11.25H16M2.75 11.25V.75H13.25V8.25H6.25V4.25H9.75' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E")
+      0 0 / 16px 12px repeat-x;
+  }
+
+  :global(.campo-oscuro) .greca {
+    color: var(--oro-pharos);
+  }
+</style>

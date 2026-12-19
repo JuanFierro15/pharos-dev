@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<title>La conversación · Pharos Dev</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@400;500;600;700&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1440px; height: 900px; overflow: hidden; }
+  body {
+    font-family: Montserrat, sans-serif; color: #FDFBF5; background: #112F48;
+    position: relative;
+  }
+  .rays {
+    position: absolute; inset: 0; pointer-events: none;
+    background: repeating-conic-gradient(from 95deg at 96px 44px, rgba(242,200,107,.10) 0deg 2deg, transparent 2deg 9deg);
+    -webkit-mask-image: radial-gradient(circle at 96px 44px, #000 0, #000 30%, transparent 75%);
+            mask-image: radial-gradient(circle at 96px 44px, #000 0, #000 30%, transparent 75%);
+  }
+  header {
+    position: relative; height: 88px; display: flex; align-items: center; gap: 18px;
+    padding: 0 64px; border-bottom: 1px solid rgba(201,164,92,.35);
+  }
+  .avatar { width: 60px; height: 60px; border-radius: 50%; background: #FDFBF5; display: grid; place-items: center; box-shadow: 0 0 0 2px #C9A45C; }
+  .who b { font-family: Cinzel, serif; font-weight: 700; font-size: 24px; letter-spacing: .06em; display: block; }
+  .who span { font-size: 14px; color: #F2C86B; }
+  nav { margin-left: auto; display: flex; gap: 36px; font-size: 15px; font-weight: 500; }
+  nav a { color: #FDFBF5; text-decoration: none; opacity: .85; }
+  .thread { position: relative; width: 1120px; margin: 0 auto; padding-top: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .day { align-self: center; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #C9A45C; border: 1px solid rgba(201,164,92,.5); padding: 4px 14px; border-radius: 99px; }
+  .msg { max-width: 760px; border-radius: 4px 22px 22px 22px; padding: 18px 24px 12px; position: relative; }
+  .msg time { display: block; text-align: right; font-size: 12px; opacity: .6; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .from { font-size: 13px; font-weight: 600; color: #8A6A2B; margin-bottom: 4px; }
+  .pharos { background: #FDFBF5; color: #112F48; align-self: flex-start; border-left: 3px solid #C9A45C; }
+  .lema { max-width: 980px; padding: 26px 34px 14px; }
+  .lema p { font-family: Cinzel, serif; font-weight: 700; font-size: 64px; line-height: 1.08; letter-spacing: .01em; }
+  .lema small { display: block; margin-top: 12px; font-size: 18px; color: #4F5B63; }
+  .visitor { background: #1F3B50; color: #FDFBF5; align-self: flex-end; border-radius: 22px 4px 22px 22px; border: 1px solid rgba(242,200,107,.35); font-size: 18px; line-height: 1.45; max-width: 560px; }
+  .offer { display: grid; grid-template-columns: 1fr auto; gap: 8px 32px; align-items: end; font-size: 17px; line-height: 1.5; max-width: 820px; }
+  .offer ul { list-style: none; display: grid; gap: 4px; }
+  .offer li { padding-left: 18px; position: relative; }
+  .offer li::before { content: ""; position: absolute; left: 0; top: .72em; width: 10px; height: 1px; background: #C9A45C; }
+  .price { text-align: right; border-left: 1px solid #C9A45C; padding-left: 28px; }
+  .price span { font-size: 13px; text-transform: uppercase; letter-spacing: .16em; color: #4F5B63; }
+  .price b { display: block; font-family: Cinzel, serif; font-size: 44px; color: #8A6A2B; font-variant-numeric: tabular-nums; }
+  .price em { font-style: normal; font-family: Cinzel, serif; font-size: 18px; color: #112F48; }
+  .chips { display: flex; gap: 10px; align-self: flex-start; }
+  .chips span { border: 1px solid #F2C86B; color: #F2C86B; border-radius: 99px; padding: 8px 18px; font-size: 15px; font-weight: 500; }
+  .composer {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 112px; background: #0C2337;
+    border-top: 1px solid rgba(201,164,92,.45); display: flex; align-items: center; gap: 16px; padding: 0 160px;
+  }
+  .field { flex: 1; background: #FDFBF5; color: #112F48; border-radius: 99px; padding: 16px 26px; font-size: 17px; position: relative; }
+  .field::before { content: "Este es el mensaje que vas a enviar"; position: absolute; top: -26px; left: 22px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #C9A45C; }
+  .btn { border-radius: 99px; padding: 16px 28px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .gold { background: #F2C86B; color: #112F48; }
+  .line { border: 1.5px solid #F2C86B; color: #F2C86B; }
+</style>
+</head>
+<body>
+  <div class="rays"></div>
+  <header>
+    <div class="avatar">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="18" fill="none" stroke="#112F48" stroke-width="1.5"/>
+        <path d="M16 34 L17.5 15 H22.5 L24 34 Z" fill="#112F48"/>
+        <rect x="16.5" y="10" width="7" height="5" fill="#F2C86B" stroke="#112F48"/>
+        <path d="M20 7 L20 5 M13 12 L9 10 M27 12 L31 10" stroke="#C9A45C" stroke-width="1.5"/>
+        <path d="M6 33 q3 -2 6 0 t6 0 t6 0 t6 0 t6 0" fill="none" stroke="#112F48" stroke-width="1.2"/>
+      </svg>
+    </div>
+    <div class="who"><b>Pharos Dev</b><span>Juan y Miguel · responden desde Neiva, Huila</span></div>
+    <nav><a>Planes</a><a>Cómo trabajamos</a><a>Trabajos</a><a>Contacto</a></nav>
+  </header>
+
+  <main class="thread">
+    <span class="day">Hoy</span>
+    <div class="msg pharos lema">
+      <p>Que tu negocio se vea desde lejos.</p>
+      <small>Páginas, Google Maps, WhatsApp y apps para pymes. Con precio a la vista y hablando directo con quien lo construye.</small>
+      <time>9:40</time>
+    </div>
+    <div class="msg visitor">Hola, tengo una barbería en Neiva y todavía no tengo página. ¿Cuánto me sale?<time>9:41</time></div>
+    <div class="msg pharos offer">
+      <div>
+        <div class="from">Juan · Pharos Dev</div>
+        <ul>
+          <li>Landing page con el diseño propio de tu barbería</li>
+          <li>Perfil de Google Maps optimizado y SEO local básico</li>
+          <li>Dominio y hosting el primer año</li>
+        </ul>
+      </div>
+      <div class="price"><span>Plan</span> <em>Faro</em><b>$400.000</b></div>
+    </div>
+    <div class="chips"><span>Tengo un restaurante</span><span>Tengo una tienda</span><span>Tengo un consultorio</span><span>Necesito una app</span></div>
+  </main>
+
+  <div class="composer">
+    <div class="field">Hola Juan, tengo una barbería y me interesa el plan Faro.</div>
+    <span class="btn gold">Enviar a Juan</span>
+    <span class="btn line">Enviar a Miguel</span>
+  </div>
+</body>
+</html>

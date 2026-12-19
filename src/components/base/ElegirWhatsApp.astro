@@ -1,0 +1,171 @@
+---
+// Llamado principal: abre la elección entre Juan y Miguel (popover nativo,
+// sin JavaScript). Cada enlace abre WhatsApp con un saludo ya escrito.
+import IconoWhatsApp from './IconoWhatsApp.astro';
+import { equipo, enlaceWhatsApp } from '../../lib/contacto';
+
+interface Props {
+  id: string;
+  texto?: string;
+  plan?: string;
+  variante?: 'oro' | 'filete';
+  class?: string;
+}
+
+const {
+  id,
+  texto = 'Escríbenos por WhatsApp',
+  plan,
+  variante = 'oro',
+  class: clase,
+} = Astro.props;
+const ancla = `--ancla-${id}`;
+---
+
+<button
+  type="button"
+  class:list={['boton', `boton--${variante}`, clase]}
+  popovertarget={id}
+  aria-haspopup="dialog"
+  style={`anchor-name: ${ancla}`}
+>
+  <IconoWhatsApp />
+  <span>{texto}</span>
+</button>
+<div
+  id={id}
+  popover
+  class="eleccion"
+  role="dialog"
+  aria-label="¿Con quién quieres hablar?"
+  style={`position-anchor: ${ancla}`}
+>
+  <p class="eleccion__titulo">¿Con quién quieres hablar?</p>
+  <ul class="eleccion__lista">
+    {
+      equipo.map((persona) => (
+        <li>
+          <a
+            class="eleccion__persona"
+            href={enlaceWhatsApp(persona, plan)}
+            target="_blank"
+            rel="noopener"
+            data-persona={persona.id}
+          >
+            <IconoWhatsApp tamano={22} />
+            <span class="eleccion__nombre">{persona.nombre}</span>
+            <span class="eleccion__numero">{persona.visible}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="eleccion__nota">Los dos construimos cada proyecto: te responde quien escojas.</p>
+</div>
+
+<style>
+  .eleccion {
+    inset: auto;
+    margin: 0;
+    width: min(22rem, calc(100vw - 2 * var(--espacio-4)));
+    padding: var(--espacio-5);
+    background: var(--marmol);
+    color: var(--azul-egeo);
+    border: var(--filete) solid var(--marmol-linea);
+    border-top: var(--filete-grueso) solid var(--oro-pharos);
+    border-radius: var(--radio-md);
+    box-shadow: var(--sombra-md);
+    /* Debajo del botón, alineado a su borde izquierdo */
+    position-area: bottom span-right;
+    margin-block-start: var(--espacio-2);
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+
+  /* El texto de la portada se oculta al bajar; el panel abierto no. */
+  .eleccion:popover-open {
+    visibility: visible;
+    /* Sigue a la vista aunque su botón ya no se vea. */
+    position-visibility: always;
+  }
+
+  .eleccion::backdrop {
+    background: rgb(11 34 54 / 0.18);
+  }
+
+  .eleccion__titulo {
+    font: 600 var(--texto-lg) / 1.2 var(--fuente-titulos);
+    letter-spacing: var(--espaciado-titulo);
+    margin-block-end: var(--espacio-4);
+  }
+
+  .eleccion__lista {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--espacio-2);
+  }
+
+  .eleccion__persona {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--espacio-3);
+    min-height: 3.25rem;
+    padding: 0 var(--espacio-4);
+    border: var(--filete) solid var(--marmol-linea);
+    border-radius: var(--radio-boton);
+    text-decoration: none;
+    transition:
+      border-color var(--duracion-corta) ease-out,
+      background-color var(--duracion-corta) ease-out;
+  }
+
+  /* El panel es claro aunque el botón esté en un campo oscuro: foco en bronce. */
+  .eleccion .eleccion__persona:focus-visible {
+    outline-color: var(--bronce);
+  }
+
+  .eleccion__persona:hover {
+    border-color: var(--bronce);
+    background-color: var(--marmol-sombra);
+  }
+
+  .eleccion__persona :global(svg) {
+    color: var(--bronce);
+  }
+
+  .eleccion__nombre {
+    font-weight: 600;
+  }
+
+  .eleccion__numero {
+    font-size: var(--texto-sm);
+    color: var(--pizarra);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eleccion__nota {
+    margin-block-start: var(--espacio-4);
+    font-size: var(--texto-xs);
+    color: var(--pizarra);
+  }
+
+  /* Sin posicionamiento por ancla: hoja abajo, centrada */
+  @supports not (position-area: bottom) {
+    .eleccion {
+      position: fixed;
+      inset: auto 0 var(--espacio-4) 0;
+      margin-inline: auto;
+    }
+  }
+
+  /* En el celular, siempre como hoja abajo, al alcance del pulgar */
+  @media (max-width: 40rem) {
+    .eleccion {
+      position: fixed;
+      position-area: none;
+      inset: auto 0 var(--espacio-4) 0;
+      margin-inline: auto;
+    }
+  }
+</style>

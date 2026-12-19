@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<title>La calle de los avisos · Pharos Dev</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@400;500;600;700&family=Oswald:wght@600&family=Pacifico&family=Alfa+Slab+One&family=Nunito:wght@700&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1440px; height: 900px; overflow: hidden; }
+  body { font-family: Montserrat, sans-serif; background: #FDFBF5; color: #112F48; position: relative; }
+  header { height: 84px; display: flex; align-items: center; gap: 14px; padding: 0 72px; }
+  header b { font-family: Cinzel, serif; font-size: 22px; letter-spacing: .1em; }
+  nav { margin-left: auto; display: flex; gap: 34px; font-size: 15px; font-weight: 500; color: #4F5B63; }
+  .top { display: grid; grid-template-columns: 820px 1fr; padding: 34px 72px 0; align-items: end; }
+  h1 { font-family: Cinzel, serif; font-weight: 700; font-size: 84px; line-height: 1.02; }
+  .side p { font-size: 19px; line-height: 1.55; color: #4F5B63; max-width: 420px; }
+  .side p b { color: #8A6A2B; }
+  .cta { display: inline-block; margin-top: 22px; background: #112F48; color: #FDFBF5; padding: 17px 30px; border-radius: 99px; font-weight: 700; font-size: 16px; }
+  .street { position: absolute; left: 0; right: 0; bottom: 0; height: 430px; }
+  .beam {
+    position: absolute; left: 0; bottom: 70px; width: 1440px; height: 360px;
+    background: linear-gradient(100deg, rgba(242,200,107,.55), rgba(242,200,107,.12) 70%, transparent);
+    clip-path: polygon(0 52%, 100% 0, 100% 100%, 0 58%);
+  }
+  .tower { position: absolute; left: 34px; bottom: 70px; }
+  .row { position: absolute; left: 150px; right: 56px; bottom: 96px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; align-items: end; }
+  .sign { height: 210px; border-radius: 6px; position: relative; display: grid; place-items: center; text-align: center; padding: 18px; box-shadow: 0 18px 30px -18px rgba(17,47,72,.5); }
+  .sign i { position: absolute; top: 10px; right: 12px; font-style: normal; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; background: rgba(253,251,245,.9); color: #4F5B63; padding: 3px 8px; border-radius: 99px; font-family: Montserrat, sans-serif; }
+  .s1 { background: #161616; color: #fff; font-family: Oswald, sans-serif; font-size: 46px; letter-spacing: .04em; border-top: 14px solid; border-image: repeating-linear-gradient(90deg, #c8242b 0 18px, #fff 18px 36px, #1d4fa3 36px 54px) 14; }
+  .s1 small { display: block; font-size: 16px; letter-spacing: .3em; opacity: .8; }
+  .s2 { background: #f3d9a8; color: #7a3b12; font-family: Pacifico, cursive; font-size: 44px; height: 180px; border-radius: 90px 90px 8px 8px; }
+  .s3 { background: #e6f2ee; color: #1e5f55; font-family: Nunito, sans-serif; font-size: 30px; height: 150px; border: 2px solid #1e5f55; }
+  .s3 small { display: block; font-size: 15px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .s4 { background: #ffd23a; color: #c2271d; font-family: "Alfa Slab One", serif; font-size: 40px; line-height: 1.05; height: 230px; transform: rotate(-1.2deg); }
+  .curb { position: absolute; left: 0; right: 0; bottom: 70px; height: 14px; background:
+    repeating-linear-gradient(90deg, #112F48 0 2px, transparent 2px 22px) 0 0/100% 2px no-repeat,
+    linear-gradient(#C9A45C, #C9A45C) 0 100%/100% 2px no-repeat; }
+  .note { position: absolute; left: 150px; bottom: 30px; font-size: 13px; color: #4F5B63; letter-spacing: .04em; }
+</style>
+</head>
+<body>
+  <header>
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" fill="none" stroke="#112F48" stroke-width="1.5"/>
+      <path d="M16 34 L17.5 15 H22.5 L24 34 Z" fill="#112F48"/>
+      <rect x="16.5" y="10" width="7" height="5" fill="#F2C86B" stroke="#112F48"/>
+    </svg>
+    <b>PHAROS DEV</b>
+    <nav><span>Planes</span><span>Cómo trabajamos</span><span>Trabajos</span><span>Contacto</span></nav>
+  </header>
+  <section class="top">
+    <h1>Que tu negocio se vea desde lejos.</h1>
+    <div class="side">
+      <p>Cada negocio con su propio aviso: landing, Google Maps y WhatsApp <b>desde $400.000</b>, con diseño hecho para ti y no copiado de otro.</p>
+      <span class="cta">Escríbenos por WhatsApp</span>
+    </div>
+  </section>
+  <section class="street">
+    <div class="beam"></div>
+    <svg class="tower" width="96" height="300" viewBox="0 0 96 300" aria-hidden="true">
+      <path d="M30 300 L40 70 H56 L66 300 Z" fill="#112F48"/>
+      <rect x="36" y="40" width="24" height="30" fill="#F2C86B" stroke="#112F48" stroke-width="3"/>
+      <path d="M32 40 L48 20 L64 40 Z" fill="#112F48"/>
+      <path d="M40 120 H56 M38 180 H58 M36 240 H60" stroke="#C9A45C" stroke-width="3"/>
+    </svg>
+    <div class="row">
+      <div class="sign s1"><i>ejemplo</i><span>EL FILO<small>BARBERÍA</small></span></div>
+      <div class="sign s2"><i>ejemplo</i>La Espiga</div>
+      <div class="sign s3"><i>ejemplo</i><span><small>Consultorio</small>Dra. Rojas</span></div>
+      <div class="sign s4"><i>ejemplo</i>TIENDA DOÑA ROSA</div>
+    </div>
+    <div class="curb"></div>
+    <p class="note">Avisos de ejemplo: así de distinto se ve cada cliente.</p>
+  </section>
+</body>
+</html>

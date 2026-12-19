@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<title>El directorio · Pharos Dev</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@400;500;600;700&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1440px; height: 900px; overflow: hidden; }
+  body { font-family: Montserrat, sans-serif; background: #FDFBF5; color: #112F48; padding: 0 92px 0 56px; position: relative; }
+  header { height: 78px; display: flex; align-items: center; gap: 12px; border-bottom: 3px double #8A6A2B; }
+  header b { font-family: Cinzel, serif; font-size: 20px; letter-spacing: .14em; }
+  header .run { margin-left: 28px; font-size: 12px; letter-spacing: .3em; color: #4F5B63; font-weight: 600; }
+  header nav { margin-left: auto; display: flex; gap: 26px; font-size: 14px; font-weight: 600; }
+  .tabs { position: absolute; right: 0; top: 0; bottom: 0; width: 56px; background: #112F48; display: grid; align-content: center; gap: 10px; }
+  .tabs span { color: #F2C86B; font-family: Cinzel, serif; font-weight: 700; text-align: center; font-size: 15px; opacity: .55; }
+  .tabs span.on { opacity: 1; background: #F2C86B; color: #112F48; padding: 6px 0; }
+  .page { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 26px; padding-top: 18px; position: relative; }
+  .colm h3 { font-family: Cinzel, serif; font-size: 14px; letter-spacing: .2em; color: #8A6A2B; border-bottom: 1px solid #8A6A2B; padding: 4px 0; margin: 10px 0 6px; }
+  .colm p { font-size: 11px; line-height: 1.85; color: #4F5B63; display: flex; gap: 4px; white-space: nowrap; overflow: hidden; }
+  .colm p::after { content: "000 000 0000"; margin-left: auto; font-variant-numeric: tabular-nums; }
+  .ad {
+    position: absolute; left: calc(25% + 6px); width: calc(50% - 12px); top: 64px; height: 560px;
+    background: #112F48; color: #FDFBF5; padding: 34px 40px; border: 1px solid #112F48; outline: 2px solid #C9A45C; outline-offset: -12px;
+    display: grid; align-content: space-between;
+  }
+  .ad .k { font-size: 11px; letter-spacing: .32em; color: #F2C86B; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+  .ad h1 { font-family: Cinzel, serif; font-weight: 700; font-size: 58px; line-height: 1.04; color: #F2C86B; }
+  .ad p { font-size: 18px; line-height: 1.5; max-width: 500px; }
+  .ad p b { color: #F2C86B; }
+  .ad .acts { display: flex; gap: 12px; align-items: center; }
+  .ad .acts span { background: #F2C86B; color: #112F48; padding: 16px 26px; border-radius: 99px; font-weight: 700; }
+  .ad .acts small { font-size: 14px; opacity: .8; }
+  .note { position: absolute; left: 56px; bottom: 18px; font-size: 12px; color: #4F5B63; }
+</style>
+</head>
+<body>
+  <header>
+    <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="#112F48" stroke-width="1.5"/><path d="M16 34 L17.5 15 H22.5 L24 34 Z" fill="#112F48"/><rect x="16.5" y="10" width="7" height="5" fill="#F2C86B" stroke="#112F48"/></svg>
+    <b>PHAROS DEV</b><span class="run">DIRECTORIO DE NEGOCIOS · NEIVA Y TODA COLOMBIA</span>
+    <nav><span>Planes</span><span>Cómo trabajamos</span><span>Trabajos</span><span>Contacto</span></nav>
+  </header>
+  <div class="tabs"><span>A</span><span>B</span><span class="on">P</span><span>R</span><span>T</span></div>
+  <div class="page">
+    <div class="colm">
+      <h3>BARBERÍAS</h3>
+      <p>Barbería ejemplo uno</p><p>Barbería ejemplo dos</p><p>Barbería ejemplo tres</p><p>Barbería ejemplo cuatro</p><p>Barbería ejemplo cinco</p><p>Barbería ejemplo seis</p><p>Barbería ejemplo siete</p>
+      <h3>CONSULTORIOS</h3>
+      <p>Consultorio ejemplo uno</p><p>Consultorio ejemplo dos</p><p>Consultorio ejemplo tres</p><p>Consultorio ejemplo cuatro</p><p>Consultorio ejemplo cinco</p><p>Consultorio ejemplo seis</p>
+      <h3>FERRETERÍAS</h3>
+      <p>Ferretería ejemplo uno</p><p>Ferretería ejemplo dos</p><p>Ferretería ejemplo tres</p><p>Ferretería ejemplo cuatro</p><p>Ferretería ejemplo cinco</p>
+    </div>
+    <div class="colm"></div><div class="colm"></div>
+    <div class="colm">
+      <h3>PANADERÍAS</h3>
+      <p>Panadería ejemplo uno</p><p>Panadería ejemplo dos</p><p>Panadería ejemplo tres</p><p>Panadería ejemplo cuatro</p><p>Panadería ejemplo cinco</p><p>Panadería ejemplo seis</p><p>Panadería ejemplo siete</p>
+      <h3>RESTAURANTES</h3>
+      <p>Restaurante ejemplo uno</p><p>Restaurante ejemplo dos</p><p>Restaurante ejemplo tres</p><p>Restaurante ejemplo cuatro</p><p>Restaurante ejemplo cinco</p><p>Restaurante ejemplo seis</p>
+      <h3>TIENDAS</h3>
+      <p>Tienda ejemplo uno</p><p>Tienda ejemplo dos</p><p>Tienda ejemplo tres</p><p>Tienda ejemplo cuatro</p><p>Tienda ejemplo cinco</p>
+    </div>
+    <article class="ad">
+      <div class="k">PÁGINAS WEB · GOOGLE MAPS · WHATSAPP · APPS</div>
+      <h1>Que tu negocio se vea desde lejos.</h1>
+      <p>Que no seas una línea gris más: página con diseño propio, perfil de Google Maps y WhatsApp, <b>desde $400.000</b>.</p>
+      <div class="acts"><span>Escríbenos por WhatsApp</span><small>Te atienden Juan o Miguel</small></div>
+    </article>
+  </div>
+  <p class="note">Listados de ejemplo.</p>
+</body>
+</html>

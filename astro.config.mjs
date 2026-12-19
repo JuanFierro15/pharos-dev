@@ -55,6 +55,8 @@ export default defineConfig({
   site: sitioUrl,
   output: 'static',
   outDir: incluirPruebas ? 'dist-pruebas' : 'dist',
+  // Nada en línea: la CSP de _headers solo permite scripts del propio sitio.
+  vite: { build: { assetsInlineLimit: 0 } },
   integrations: [
     sitemap({
       filter: (page) => {

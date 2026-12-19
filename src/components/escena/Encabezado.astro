@@ -1,0 +1,177 @@
+---
+// Logo y navegación en su propio cel, sobre el cielo de la escena.
+import { Image } from 'astro:assets';
+import marca from '../../assets/marca/pharos-marca.png';
+
+const enlaces = [
+  { href: '#planes', texto: 'Planes' },
+  { href: '#como-trabajamos', texto: 'Cómo trabajamos' },
+  { href: '#trabajos', texto: 'Trabajos' },
+  { href: '#contacto', texto: 'Contacto' },
+];
+---
+
+<header class="encabezado" role="banner">
+  <a class="marca" href="/" aria-label="Pharos Dev, inicio">
+    <Image src={marca} alt="" width={74} densities={[1, 2]} loading="eager" class="marca__emblema" />
+    <span class="marca__nombre" aria-hidden="true">Pharos <span>Dev</span></span>
+  </a>
+
+  <nav class="navegacion" aria-label="Principal">
+    <ul>
+      {enlaces.map((e) => <li><a href={e.href}>{e.texto}</a></li>)}
+    </ul>
+  </nav>
+
+  <button type="button" class="menu-boton" popovertarget="menu-principal" aria-haspopup="dialog">
+    <span class="menu-boton__lineas" aria-hidden="true"></span>
+    Menú
+  </button>
+  <div id="menu-principal" popover class="menu" role="dialog" aria-label="Menú">
+    <nav aria-label="Principal en el celular">
+      <ul>
+        {enlaces.map((e) => <li><a href={e.href}>{e.texto}</a></li>)}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .encabezado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espacio-5);
+    padding: var(--espacio-4) var(--margen-lateral);
+    color: var(--azul-egeo);
+  }
+
+  .marca {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espacio-3);
+    text-decoration: none;
+  }
+
+  .marca__emblema {
+    width: clamp(2.5rem, 2rem + 1.4vw, 3.25rem);
+    height: auto;
+  }
+
+  .marca__nombre {
+    font: 700 clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem) / 1 var(--fuente-titulos);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .marca__nombre span {
+    color: var(--bronce);
+  }
+
+  .navegacion ul {
+    display: flex;
+    gap: clamp(var(--espacio-4), 2.4vw, var(--espacio-7));
+    list-style: none;
+    padding: 0;
+  }
+
+  /* El encabezado se oculta al bajar; el menú abierto no se va con él. */
+  .menu:popover-open {
+    visibility: visible;
+  }
+
+  .navegacion a,
+  .menu a {
+    font-weight: 500;
+    font-size: var(--texto-sm);
+    letter-spacing: 0.02em;
+    text-decoration-color: transparent;
+  }
+
+  .navegacion a:hover {
+    text-decoration-color: var(--bronce);
+  }
+
+  .menu-boton {
+    display: none;
+    align-items: center;
+    gap: var(--espacio-2);
+    min-height: 2.75rem;
+    padding: 0 var(--espacio-3);
+    font: 600 var(--texto-sm) / 1 var(--fuente-texto);
+    color: inherit;
+    background: color-mix(in srgb, var(--marmol) 70%, transparent);
+    border: var(--filete) solid color-mix(in srgb, var(--azul-egeo) 35%, transparent);
+    border-radius: var(--radio-boton);
+    cursor: pointer;
+  }
+
+  .menu-boton__lineas,
+  .menu-boton__lineas::before {
+    display: block;
+    width: 1rem;
+    height: var(--filete-grueso);
+    background: currentColor;
+  }
+
+  .menu-boton__lineas {
+    position: relative;
+    translate: 0 -3px;
+  }
+
+  .menu-boton__lineas::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+  }
+
+  .menu {
+    inset: 0 0 auto auto;
+    margin: var(--espacio-3);
+    width: min(18rem, calc(100vw - 2 * var(--espacio-3)));
+    padding: var(--espacio-5);
+    background: var(--marmol);
+    color: var(--azul-egeo);
+    border: var(--filete) solid var(--marmol-linea);
+    border-top: var(--filete-grueso) solid var(--oro-pharos);
+    border-radius: var(--radio-md);
+    box-shadow: var(--sombra-md);
+  }
+
+  .menu::backdrop {
+    background: rgb(11 34 54 / 0.18);
+  }
+
+  .menu ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+  }
+
+  .menu a {
+    display: flex;
+    align-items: center;
+    min-height: 3rem;
+    font-size: var(--texto-lg);
+    border-bottom: var(--filete) solid var(--marmol-linea);
+  }
+
+  @media (max-width: 52rem) {
+    .navegacion {
+      display: none;
+    }
+
+    .menu-boton {
+      display: inline-flex;
+    }
+  }
+</style>
+
+<script>
+  // Al tocar un enlace del menú se cierra el menú, para que no tape la sección.
+  for (const enlace of document.querySelectorAll<HTMLAnchorElement>('#menu-principal a')) {
+    enlace.addEventListener('click', () => {
+      document.getElementById('menu-principal')?.hidePopover();
+    });
+  }
+</script>
