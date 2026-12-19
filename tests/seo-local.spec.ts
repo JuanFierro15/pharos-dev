@@ -169,18 +169,15 @@ test('P3. Los íconos se enlazan en inicio y 404, y existen con tipo de imagen',
 
     const ico = page.locator('link[rel="icon"][href="/favicon.ico"]');
     await expect(ico, `favicon.ico en ${url}`).toHaveCount(1);
-    await expect(ico).toHaveAttribute('href', '/favicon.ico');
     await expect(ico).toHaveAttribute('sizes', '48x48');
 
     const png = page.locator('link[rel="icon"][href="/favicon.png"]');
     await expect(png, `favicon.png en ${url}`).toHaveCount(1);
-    await expect(png).toHaveAttribute('href', '/favicon.png');
     await expect(png).toHaveAttribute('type', 'image/png');
     await expect(png).toHaveAttribute('sizes', '96x96');
 
     const apple = page.locator('link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]');
     await expect(apple, `apple-touch-icon en ${url}`).toHaveCount(1);
-    await expect(apple).toHaveAttribute('href', '/apple-touch-icon.png');
   }
 
   for (const href of ['/favicon.ico', '/favicon.png', '/apple-touch-icon.png']) {
@@ -221,7 +218,7 @@ test('P5. formatearPrecio da el texto exacto de cada combinación de precio', ()
 
 test('P6. formatearPrecio lanza Error ante montos inválidos o ausentes y nombra el concepto', () => {
   const sinMontos = capturarError(() => formatearPrecio({ desde: false }));
-  expect(sinMontos.message).toMatch(/unico|mensual/);
+  expect(sinMontos.message).toContain('debe tener "unico" o "mensual"');
 
   const sinMontosConConcepto = capturarError(() =>
     formatearPrecio({ desde: true, concepto: 'WhatsApp Business y agendamiento' }),

@@ -23,7 +23,7 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
                       {precio.concepto && (
                         <span class="plan__concepto">{precio.concepto}</span>
                       )}
-                      <span class="plan__valor">{formatearPrecio(precio)}</span>
+                      <span class="plan__valor">{formatearPrecio({ ...precio, concepto: precio.concepto ?? plan.nombre })}</span>
                     </li>
                   ))}
                 </ul>
@@ -44,7 +44,7 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
                 {extras.map((extra) => (
                   <li class="extras__item">
                     <span class="extras__nombre">{extra.nombre}</span>
-                    <span class="extras__precio">{formatearPrecio({ desde: false, unico: extra.unico })}</span>
+                    <span class="extras__precio">{formatearPrecio({ desde: false, unico: extra.unico, concepto: extra.nombre })}</span>
                   </li>
                 ))}
               </ul>
