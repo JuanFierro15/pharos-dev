@@ -84,6 +84,8 @@ const ancla = `--ancla-${id}`;
   /* El texto de la portada se oculta al bajar; el panel abierto no. */
   .eleccion:popover-open {
     visibility: visible;
+    /* Sigue a la vista aunque su botón ya no se vea. */
+    position-visibility: always;
   }
 
   .eleccion::backdrop {

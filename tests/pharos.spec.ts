@@ -82,6 +82,9 @@ for (const [ancho, alto, anima] of [
   [1024, 576, true],
   [360, 639, false],
   [360, 640, true],
+  // 720x600 es justo 6/5 (vertical, pide 640); 721x600 ya es horizontal.
+  [720, 600, false],
+  [721, 600, true],
 ] as const) {
   test(`P7. A ${ancho}x${alto} la escena ${anima ? 'anima' : 'queda fija'}`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: alto });
@@ -127,10 +130,32 @@ test('P6. Saltar al contenido lleva al lema, después de la navegación', async 
   await expect(page.locator('#titulo-portada')).toBeInViewport();
 });
 
+async function sePinta(page: Page, selector: string) {
+  return page.evaluate((sel) => {
+    const panel = document.querySelector(sel) as HTMLElement;
+    const r = panel.getBoundingClientRect();
+    const punto = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return punto !== null && panel.contains(punto);
+  }, selector);
+}
+
 test('P8. Un panel abierto sigue a la vista al bajar', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
-  await page.locator('[popovertarget="whatsapp-portada"]').click();
+  const boton = page.locator('[popovertarget="whatsapp-portada"]');
+  await boton.click();
   await bajarAlFinalDeLaEscena(page);
+  await expect(boton).toHaveCSS('visibility', 'hidden');
   await expect(page.locator('#whatsapp-portada')).toHaveCSS('visibility', 'visible');
+  expect(await sePinta(page, '#whatsapp-portada')).toBe(true);
+});
+
+test('P9. El menú abierto sigue a la vista al bajar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Menú' }).click();
+  await bajarAlFinalDeLaEscena(page);
+  await expect(page.locator('.escena__cel--arriba')).toHaveCSS('visibility', 'hidden');
+  await expect(page.locator('#menu-principal')).toHaveCSS('visibility', 'visible');
+  expect(await sePinta(page, '#menu-principal')).toBe(true);
 });
