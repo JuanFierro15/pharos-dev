@@ -174,10 +174,21 @@ const faro = await plano('faro', hFaro, vFaro);
     height: 22%;
     transform-origin: 0 50%;
     transform: rotate(188deg);
-    clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%);
-    background: linear-gradient(90deg, rgb(255 236 186 / 0.75), rgb(242 200 107 / 0.25) 45%, transparent 85%);
+    /* Luz y no forma: el desenfoque va aquí y el recorte en ::before, porque
+       clip-path recorta después del filtro y dejaría el borde duro. */
+    filter: blur(5px);
+    -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+    mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
     mix-blend-mode: screen;
     pointer-events: none;
+  }
+
+  .haz::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%);
+    background: linear-gradient(90deg, rgb(255 236 186 / 0.7), rgb(242 200 107 / 0.2) 40%, transparent 75%);
   }
 
   .escena__cel {
@@ -206,6 +217,17 @@ const faro = await plano('faro', hFaro, vFaro);
     font-weight: 500;
     line-height: 1.55;
     color: var(--azul-trazo);
+  }
+
+  /* "Ver planes" cae en el horizonte, que cambia con el ancho: un fondo de
+     mármol le asegura el contraste sobre el mar y la bruma. */
+  .portada__planes {
+    background-color: rgb(253 251 245 / 0.82);
+    backdrop-filter: blur(2px);
+  }
+
+  .portada__planes:hover {
+    background-color: var(--marmol);
   }
 
   .portada__acciones {
@@ -272,8 +294,20 @@ const faro = await plano('faro', hFaro, vFaro);
   }
 
   @media (max-width: 30rem) {
+    /* Celular: el lema y la propuesta más compactos, para que la linterna
+       quede libre debajo de los botones también en pantallas bajas. */
+    .portada__lema {
+      font-size: clamp(1.75rem, 8.6vw, 2.25rem);
+    }
+
+    .portada__propuesta {
+      margin-block-start: var(--espacio-3);
+      line-height: 1.45;
+    }
+
     .portada__acciones {
       gap: var(--espacio-2);
+      margin-block-start: var(--espacio-4);
     }
 
     .portada__acciones > :global(button) {
@@ -281,10 +315,13 @@ const faro = await plano('faro', hFaro, vFaro);
     }
 
     /* En el celular, "Ver planes" es un enlace: deja ver la costa. */
-    .portada__planes {
+    .portada__planes,
+    .portada__planes:hover {
       min-height: 2.75rem;
       padding: 0;
       border: 0;
+      background: none;
+      backdrop-filter: none;
       text-decoration: underline;
       text-decoration-color: var(--bronce);
     }

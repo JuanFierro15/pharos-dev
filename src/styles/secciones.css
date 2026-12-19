@@ -31,6 +31,18 @@
   margin-block-start: var(--espacio-7);
 }
 
+/* Rótulo de sección que no es título (los h2 son de los grupos de abajo):
+   se ve como tal, pero sigue siendo parte del párrafo. */
+.seccion__rotulo {
+  display: block;
+  margin-block-end: var(--espacio-2);
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-2xl);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--marmol);
+}
+
 .seccion .greca {
   max-width: var(--ancho-max);
   margin: 0 auto var(--espacio-7);

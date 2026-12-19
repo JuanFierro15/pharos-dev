@@ -181,7 +181,9 @@ corrido. Las dos se sirven desde el propio sitio.
 - **Display** (600, `texto-cartel`, 1.04): solo el lema del primer viewport.
   En el primer viewport su tamaño también se limita por la altura del marco
   (8.2 % en horizontal, 6.4 % en vertical) para que los botones queden sobre
-  el cielo.
+  el cielo. En el celular (30rem o menos) va por el ancho,
+  `clamp(1.75rem, 8.6vw, 2.25rem)`, para que el lema quepa en tres líneas y la
+  linterna quede libre debajo de los botones.
 - **Headline** (600, `texto-3xl`, 1.08): el título de cada sección, máximo
   22 caracteres de ancho.
 - **Title** (600, `texto-xl`, 1.08): títulos dentro de una sección (un plan,
@@ -193,11 +195,16 @@ corrido. Las dos se sirven desde el propio sitio.
 - **Label** (600, 0.9375rem, +0.02em): botones y navegación.
 
 ### Named Rules
-**The Cinzel No Se Corre Rule.** Cinzel solo va en títulos (h1 a h3) y en el
-logotipo. Un párrafo, un precio o un botón en Cinzel se vuelve ilegible.
+**The Cinzel No Se Corre Rule.** Cinzel solo va en títulos (h1 a h3), en el
+logotipo, en el rótulo de Planes, en los numerales romanos de los pasos y en
+dos frases cortas de una línea: "¿Con quién quieres hablar?" del selector de
+WhatsApp y el lema del pie. Un párrafo de verdad, un precio o un botón en
+Cinzel se vuelve ilegible.
 
 **The Sin Rótulo Rule.** Nada de rótulos pequeños en mayúsculas encima de un
-título: el título en Cinzel ya es la capital.
+título: el título en Cinzel ya es la capital. La excepción es Planes: sus
+`h2` son los de cada grupo (por SEO), y "Planes con el precio a la vista" es
+un rótulo dentro del párrafo, en Cinzel al tamaño `texto-2xl`, no pequeño.
 
 ## Layout
 
@@ -234,7 +241,9 @@ sombras solo para despegar lo que se toca.
 - **Sombra media** (`0 8px 22px -8px rgb(11 34 54 / 0.32)`): paneles que
   flotan, como el selector de WhatsApp.
 - **Sombra del botón** (`0 10px 24px -10px rgb(138 106 43 / 0.6)`): el botón
-  dorado; en hover sube 1 px y la sombra crece.
+  dorado; en hover sube 1 px y la sombra crece. Sobre campo oscuro va en azul
+  noche (`0 10px 24px -10px rgb(11 34 54 / 0.7)`, más grande en hover): la
+  bronce sobre azul se lee como resplandor.
 
 ### Named Rules
 **The Profundidad Pintada Rule.** La profundidad la da la escena. Las
