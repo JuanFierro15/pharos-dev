@@ -335,4 +335,39 @@ final class NotificadorCorreoTest extends TestCase
             $this->assertContains('Teléfono: ' . $telefono, $lineas, $telefono);
         }
     }
+
+    public function testPuertoYEsperaFueraDeRangoLanzanExcepcionQueNombraLaClave(): void
+    {
+        $casos = [
+            ['puerto', 0],
+            ['puerto', 65536],
+            ['puerto', '465'],
+            ['segundos_espera', 0],
+            ['segundos_espera', -1],
+            ['segundos_espera', '10'],
+        ];
+        foreach ($casos as [$clave, $valor]) {
+            $configuracion = $this->configuracion();
+            $configuracion[$clave] = $valor;
+            $error = null;
+            try {
+                new NotificadorCorreo($configuracion);
+            } catch (InvalidArgumentException $excepcion) {
+                $error = $excepcion;
+            }
+            $caso = $clave . '=' . var_export($valor, true);
+            $this->assertInstanceOf(InvalidArgumentException::class, $error, $caso);
+            $this->assertSame(
+                "La clave '{$clave}' de la configuración de correo no es válida.",
+                $error->getMessage(),
+                $caso,
+            );
+        }
+
+        foreach ([['puerto', 1], ['puerto', 65535], ['segundos_espera', 1]] as [$clave, $valor]) {
+            $configuracion = $this->configuracion();
+            $configuracion[$clave] = $valor;
+            $this->assertInstanceOf(NotificadorCorreo::class, new NotificadorCorreo($configuracion));
+        }
+    }
 }

@@ -75,6 +75,16 @@ final class NotificadorCorreo implements Notificador
         if (!is_string($seguridad) || !in_array($seguridad, ['smtps', 'starttls', 'ninguna'], true)) {
             throw new InvalidArgumentException("La clave 'seguridad' de la configuración de correo no es válida.");
         }
+        $puerto = $configuracion['puerto'];
+        if (!is_int($puerto) || $puerto < 1 || $puerto > 65535) {
+            throw new InvalidArgumentException("La clave 'puerto' de la configuración de correo no es válida.");
+        }
+        // Con 0, PHPMailer espera sin límite: un servidor de correo colgado
+        // dejaría colgado el envío del formulario.
+        $espera = $configuracion['segundos_espera'];
+        if (!is_int($espera) || $espera < 1) {
+            throw new InvalidArgumentException("La clave 'segundos_espera' de la configuración de correo no es válida.");
+        }
         $destinatarios = $configuracion['destinatarios'];
         if (!is_array($destinatarios) || $destinatarios === []) {
             throw new InvalidArgumentException("La clave 'destinatarios' de la configuración de correo no puede estar vacía.");
@@ -89,14 +99,14 @@ final class NotificadorCorreo implements Notificador
 
         $this->configuracion = [
             'host' => $host,
-            'puerto' => (int) $configuracion['puerto'],
+            'puerto' => $puerto,
             'seguridad' => $seguridad,
             'usuario' => (string) $configuracion['usuario'],
             'contrasena' => (string) $configuracion['contrasena'],
             'remitente' => (string) $configuracion['remitente'],
             'nombre_remitente' => (string) $configuracion['nombre_remitente'],
             'destinatarios' => $lista,
-            'segundos_espera' => (int) $configuracion['segundos_espera'],
+            'segundos_espera' => $espera,
         ];
     }
 
