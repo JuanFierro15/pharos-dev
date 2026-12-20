@@ -135,7 +135,7 @@ final class ProcesadorSolicitud
         try {
             $this->notificador->notificar($guardada);
         } catch (Throwable $excepcion) {
-            error_log('solicitud: fallo el aviso de la solicitud');
+            error_log('solicitud: fallo el aviso de la solicitud ' . $radicado);
         }
 
         return new Respuesta(201, ['radicado' => $radicado, 'fecha' => $fechaRespuesta]);

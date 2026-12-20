@@ -213,6 +213,62 @@ final class Soporte
     }
 
     /**
+     * Corre la acción con error_log apuntando a un archivo y devuelve las
+     * líneas escritas, sin la fecha que les antepone PHP.
+     *
+     * @return array{resultado: mixed, lineas: list<string>}
+     */
+    public static function capturarLog(callable $accion): array
+    {
+        $ruta = sys_get_temp_dir() . '/pharos-log-' . bin2hex(random_bytes(4)) . '.log';
+        $anterior = ini_get('error_log');
+        ini_set('error_log', $ruta);
+        try {
+            $resultado = $accion();
+        } finally {
+            ini_set('error_log', $anterior === false ? '' : $anterior);
+        }
+
+        return ['resultado' => $resultado, 'lineas' => self::leerLog($ruta)];
+    }
+
+    /**
+     * @return list<string> las líneas del log sin fecha; el archivo se borra
+     */
+    public static function leerLog(string $ruta): array
+    {
+        if (!is_file($ruta)) {
+            return [];
+        }
+        $contenido = (string) file_get_contents($ruta);
+        unlink($ruta);
+        $lineas = [];
+        foreach (preg_split('/\r\n|\n|\r/', rtrim($contenido, "\r\n")) ?: [] as $linea) {
+            $lineas[] = (string) preg_replace('/^\[[^\]]*\] /', '', $linea);
+        }
+
+        return $lineas;
+    }
+
+    /**
+     * @return array<string, string> $_SERVER mínimo de un envío válido
+     */
+    public static function servidorValido(): array
+    {
+        return [
+            'REQUEST_METHOD' => 'POST',
+            'CONTENT_TYPE' => 'application/json',
+            'REMOTE_ADDR' => '127.0.0.1',
+            'HTTP_USER_AGENT' => 'Agente',
+        ];
+    }
+
+    public static function contar(string $tabla): int
+    {
+        return (int) self::pdoAdmin()->query("SELECT COUNT(*) FROM {$tabla}")->fetchColumn();
+    }
+
+    /**
      * @param list<string> $argumentos
      * @return array{codigo: int, salida: string, error: string}
      */

@@ -5,6 +5,10 @@ declare(strict_types=1);
 use Pharos\Formulario\Conexion;
 use Pharos\Formulario\Migrador;
 
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
 require __DIR__ . '/vendor/autoload.php';
 
 try {

@@ -932,6 +932,8 @@ final class TitularTest extends TestCase
                 $errorSupresion = $excepcion;
             }
             $this->assertInstanceOf(PDOException::class, $errorSupresion);
+            $this->assertSame('45000', (string) $errorSupresion->getCode());
+            $this->assertStringContainsString('falla de prueba', $errorSupresion->getMessage());
             $this->assertFalse($pdo->inTransaction());
             $solicitud = $this->solicitud('PH-20261219-0001');
             $this->assertSame('nueva', $solicitud['estado']);
@@ -945,6 +947,8 @@ final class TitularTest extends TestCase
                 $errorEvento = $excepcion;
             }
             $this->assertInstanceOf(PDOException::class, $errorEvento);
+            $this->assertSame('45000', (string) $errorEvento->getCode());
+            $this->assertStringContainsString('falla de prueba', $errorEvento->getMessage());
             $this->assertFalse($pdo->inTransaction());
             $this->assertSame([], $this->eventos());
         } finally {

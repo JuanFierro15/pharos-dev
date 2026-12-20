@@ -328,7 +328,7 @@ final class ValidadorSolicitud
         }
         $valida = false;
         foreach ($this->origenes as $origen) {
-            if (is_string($origen) && str_starts_with($valor, $origen . '/')) {
+            if (is_string($origen) && str_starts_with($valor, rtrim($origen, '/') . '/')) {
                 $valida = true;
                 break;
             }

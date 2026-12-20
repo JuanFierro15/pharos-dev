@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pharos\Formulario;
 
+use Closure;
 use JsonException;
 use RuntimeException;
 use stdClass;
@@ -11,6 +12,8 @@ use Throwable;
 
 final class ControladorSolicitud
 {
+    private const MAXIMO_CUERPO = 16384;
+
     /**
      * @param array<string, mixed> $config
      */
@@ -23,17 +26,20 @@ final class ControladorSolicitud
 
     public function atender(): void
     {
-        $cuerpo = file_get_contents('php://input');
-        if ($cuerpo === false) {
-            $cuerpo = '';
-        }
-        $this->emitir($this->manejar($_SERVER, $cuerpo));
+        $leer = static function (int $maximo): string {
+            $cuerpo = file_get_contents('php://input', false, null, 0, $maximo);
+
+            return $cuerpo === false ? '' : $cuerpo;
+        };
+        $this->emitir($this->manejar($_SERVER, $leer));
     }
 
     /**
      * @param array<string, mixed> $servidor
+     * @param string|Closure(int): string $cuerpo el cuerpo, o la función que lo
+     *        lee hasta un máximo de bytes; solo se llama si pasan los controles
      */
-    public function manejar(array $servidor, string $cuerpo): Respuesta
+    public function manejar(array $servidor, string|Closure $cuerpo): Respuesta
     {
         try {
             $metodo = $servidor['REQUEST_METHOD'] ?? '';
@@ -43,7 +49,11 @@ final class ControladorSolicitud
 
             if (array_key_exists('HTTP_ORIGIN', $servidor)) {
                 $origen = $servidor['HTTP_ORIGIN'];
-                if (!is_string($origen) || !in_array($origen, $this->config['origenes'], true)) {
+                $permitidos = array_map(
+                    static fn (string $permitido): string => rtrim($permitido, '/'),
+                    $this->config['origenes'],
+                );
+                if (!is_string($origen) || !in_array($origen, $permitidos, true)) {
                     return new Respuesta(403, ['error' => 'origen']);
                 }
             }
@@ -54,7 +64,15 @@ final class ControladorSolicitud
                 return new Respuesta(415, ['error' => 'tipo']);
             }
 
-            if (strlen($cuerpo) > 16384) {
+            $declarado = $servidor['CONTENT_LENGTH'] ?? null;
+            if (is_numeric($declarado) && (int) $declarado > self::MAXIMO_CUERPO) {
+                return new Respuesta(413, ['error' => 'tamano']);
+            }
+            // Un byte de más basta para saber que se pasó sin leer el resto.
+            if ($cuerpo instanceof Closure) {
+                $cuerpo = $cuerpo(self::MAXIMO_CUERPO + 1);
+            }
+            if (strlen($cuerpo) > self::MAXIMO_CUERPO) {
                 return new Respuesta(413, ['error' => 'tamano']);
             }
 
@@ -111,6 +129,25 @@ final class ControladorSolicitud
             || !is_array($vigentes['casillas'])
         ) {
             throw new RuntimeException('vigentes.json no tiene la forma esperada');
+        }
+        foreach (['terminos', 'datos-personales'] as $nombre) {
+            $documento = $vigentes['documentos'][$nombre] ?? null;
+            $version = $documento['version'] ?? null;
+            $huella = $documento['huella'] ?? null;
+            if (
+                !is_int($version)
+                || $version < 1
+                || !is_string($huella)
+                || preg_match('/^[0-9a-f]{64}$/D', $huella) !== 1
+            ) {
+                throw new RuntimeException("vigentes.json: documento {$nombre} incompleto");
+            }
+        }
+        foreach (['terminos', 'datos', 'publicidad'] as $nombre) {
+            $texto = $vigentes['casillas'][$nombre] ?? null;
+            if (!is_string($texto) || $texto === '') {
+                throw new RuntimeException("vigentes.json: casilla {$nombre} incompleta");
+            }
         }
 
         return $vigentes;

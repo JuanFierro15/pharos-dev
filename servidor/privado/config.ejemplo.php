@@ -6,6 +6,7 @@ declare(strict_types=1);
 // Este archivo de ejemplo no tiene claves reales.
 
 return [
+    // Sin barra final: 'https://pharos.example', no 'https://pharos.example/'.
     'origenes' => [
         'https://pharos.example',
     ],
