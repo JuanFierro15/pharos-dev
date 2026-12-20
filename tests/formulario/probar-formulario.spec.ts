@@ -18,6 +18,7 @@ const SCRIPT = path.join(RAIZ, 'scripts', 'probar-formulario.mjs');
 const FAKE = pathToFileURL(
   path.join(RAIZ, 'tests', 'formulario', 'fake-child-process.mjs'),
 ).href;
+const RELOJ = pathToFileURL(path.join(RAIZ, 'tests', 'formulario', 'reloj-simulado.mjs')).href;
 const BASE = path.join(RAIZ, 'test-results', 'probar-formulario');
 
 interface Evento {
@@ -74,7 +75,7 @@ function ejecutarSimulado(
   for (const [clave, valor] of Object.entries(envExtra)) {
     env[clave] = valor;
   }
-  const resultado = spawnSync(process.execPath, ['--import', FAKE, copia?.script ?? SCRIPT], {
+  const resultado = spawnSync(process.execPath, ['--import', RELOJ, '--import', FAKE, copia?.script ?? SCRIPT], {
     cwd: copia?.raiz ?? RAIZ,
     env,
     encoding: 'utf8',
@@ -366,4 +367,23 @@ test('El script probar-formulario en Windows cierra el árbol de Playwright con 
   expect(taskkill[0].args).toEqual(['/pid', '4242', '/T', '/F']);
   expect(posteriores.some((evento) => evento.tipo === 'kill')).toBe(false);
   expect(posteriores.some((evento) => evento.kind === 'docker-down')).toBe(true);
+});
+
+test('El script probar-formulario genera vigentes.json con la fecha del build y para si el build cruza la medianoche', () => {
+  // 15:00 UTC del 20 de diciembre son las 10:00 del 20 en Bogotá.
+  const mismoDia = ejecutarSimulado({}, { FAKE_FECHAS: JSON.stringify(['2026-12-20T15:00:00Z']) });
+  expect(mismoDia.resultado.status, mismoDia.salida).toBe(0);
+  const vigentes = mismoDia.eventos.find((evento) => evento.kind === 'vigentes')!;
+  expect(vigentes.args.slice(-2)).toEqual(['--fecha', '2026-12-20']);
+
+  // 04:59:59 UTC del 21 es el 20 en Bogotá; 05:00:00 UTC ya es el 21.
+  const cruza = ejecutarSimulado(
+    {},
+    { FAKE_FECHAS: JSON.stringify(['2026-12-21T04:59:59Z', '2026-12-21T05:00:00Z']) },
+  );
+  expect(cruza.resultado.status, cruza.salida).toBe(1);
+  expect(cruza.eventos.some((evento) => evento.kind === 'vigentes')).toBe(false);
+  expect(cruza.eventos.some((evento) => evento.kind === 'docker-up')).toBe(false);
+  expect(cruza.eventos.at(-1)?.kind).toBe('docker-down');
+  expect(cruza.salida).toContain('empezó el 2026-12-20 y terminó el 2026-12-21');
 });

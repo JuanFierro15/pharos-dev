@@ -86,8 +86,8 @@ test('BF3. Un build que cruza la medianoche de Bogotá falla sin generar vigente
   expect(salida).toContain('empezó el 2026-12-20 y terminó el 2026-12-21');
 });
 
-test('BF4. Si vigentes.mjs falla, build-final termina con error', () => {
-  const { status, eventos, salida } = correr(['2026-12-20T15:00:00Z'], { vigentesStatus: 1 });
-  expect(status, salida).toBe(1);
+test('BF4. Si vigentes.mjs falla, build-final termina con su código', () => {
+  const { status, eventos, salida } = correr(['2026-12-20T15:00:00Z'], { vigentesStatus: 4 });
+  expect(status, salida).toBe(4);
   expect(eventos.map((evento) => evento.kind)).toEqual(['build', 'vigentes']);
 });

@@ -42,6 +42,17 @@ function correrDocker(argumentos) {
   });
 }
 
+function fechaHoyBogota() {
+  const partes = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const valor = (tipo) => partes.find((parte) => parte.type === tipo)?.value ?? '';
+  return `${valor('year')}-${valor('month')}-${valor('day')}`;
+}
+
 function fallo(codigo) {
   return typeof codigo === 'number' && codigo !== 0 ? codigo : 1;
 }
@@ -136,12 +147,22 @@ async function ejecutar() {
     env.SITIO_URL = `http://localhost:${puerto}`;
 
     const astro = path.join(raiz, 'node_modules', 'astro', 'bin', 'astro.mjs');
+    // Como en build-final: vigentes.json usa la fecha del build, y si el
+    // build cruza la medianoche de Bogotá se para en vez de desfasarlos.
+    const fechaAntes = fechaHoyBogota();
     const build = spawnSync(
       process.execPath,
       [astro, 'build', '--outDir', 'dist-formulario'],
       { cwd: raiz, env, stdio: 'inherit' },
     );
     if (build.status !== 0) return fallo(build.status ?? 1);
+    const fechaDespues = fechaHoyBogota();
+    if (fechaDespues !== fechaAntes) {
+      process.stderr.write(
+        `El build empezó el ${fechaAntes} y terminó el ${fechaDespues} (hora de Colombia): vuelve a correr npm run test:formulario.\n`,
+      );
+      return 1;
+    }
 
     const vigentes = spawnSync(
       process.execPath,
@@ -149,6 +170,8 @@ async function ejecutar() {
         path.join(raiz, 'scripts', 'vigentes.mjs'),
         '--salida',
         'tests/formulario/.generado/vigentes.json',
+        '--fecha',
+        fechaAntes,
       ],
       { cwd: raiz, env, stdio: 'inherit' },
     );
