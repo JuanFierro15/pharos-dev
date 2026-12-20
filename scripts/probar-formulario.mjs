@@ -78,6 +78,7 @@ function bajarTodo() {
 
 function detenerProcesoActual() {
   const hijo = procesoActual;
+  if (hijo === null) return;
   try {
     if (process.platform === 'win32') {
       spawnSync('taskkill', ['/pid', String(hijo.pid), '/T', '/F'], {

@@ -1519,3 +1519,49 @@ test('F32. Un 422 con un solo campo, valores no texto o combinaciones aplica sol
     }
   }
 });
+
+test('F33. Un error del servidor con cuerpo HTML se responde según el código y no como fallo de conexión', async ({
+  page,
+}) => {
+  let estado = 500;
+  const peticiones = await interceptar(page, (route) =>
+    route.fulfill({
+      status: estado,
+      contentType: 'text/html',
+      body: '<html><body>Internal Server Error</body></html>',
+    }),
+  );
+  const datos: DatosFormulario = {
+    nombre: 'Persona con error HTML',
+    telefono: '310 774 0572',
+    servicio: 'faro',
+    mensaje: 'Mensaje conservado tras un error HTML.',
+  };
+  for (const [codigo, mensaje] of [
+    [500, MSG.general],
+    [502, MSG.general],
+    [429, MSG.limite],
+  ] as const) {
+    estado = codigo;
+    await abrir(page);
+    await llenar(page, datos);
+    const antes = peticiones.length;
+    await botonEnviar(page).click();
+    await expect(page.locator('#contacto [role="alert"]'), String(codigo)).toHaveText(mensaje);
+    await comprobarConservado(page, datos);
+    expect(peticiones.length).toBe(antes + 1);
+  }
+});
+
+test('F34. Los enlaces del aviso de privacidad dicen a los lectores de pantalla que abren otra pestaña', async ({
+  page,
+}) => {
+  await abrir(page);
+  const enlaces = page.locator('#contacto .formulario__aviso a');
+  const total = await enlaces.count();
+  expect(total).toBeGreaterThan(0);
+  for (let i = 0; i < total; i += 1) {
+    await expect(enlaces.nth(i).locator('.solo-lectores')).toHaveText('(abre en una pestaña nueva)');
+    await expect(enlaces.nth(i)).toHaveAttribute('target', '_blank');
+  }
+});

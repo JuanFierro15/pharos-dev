@@ -21,7 +21,9 @@ const versionDatos = vigente('datos-personales').version;
 const aviso = vigente('aviso-privacidad');
 
 function enlacesEnNuevaPestana(html: string): string {
-  return html.replaceAll('<a ', '<a target="_blank" rel="noopener" ');
+  return html
+    .replace(/<a(?=\s)/g, '<a target="_blank" rel="noopener"')
+    .replace(/<\/a>/g, ' <span class="solo-lectores">(abre en una pestaña nueva)</span></a>');
 }
 
 const avisoHtml = enlacesEnNuevaPestana(resaltarMarcas(aviso.html));
@@ -764,8 +766,14 @@ const planes = gruposPlanes.flatMap((grupo) => grupo.planes);
           signal: controlador.signal,
         });
         estado = respuesta.status;
-        datos = await respuesta.json();
-        recibido = true;
+        try {
+          datos = await respuesta.json();
+          recibido = true;
+        } catch {
+          // Un error del servidor con cuerpo HTML (Apache, un proxy) no es
+          // un problema de conexión: se responde según el código.
+          recibido = estado >= 400;
+        }
       } catch {
         recibido = false;
       } finally {
