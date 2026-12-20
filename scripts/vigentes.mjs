@@ -114,6 +114,9 @@ function leerCasillas(ruta) {
     if (typeof casillas[clave] !== 'string' || casillas[clave].trim() === '') {
       fallar(`El archivo de casillas ${ruta} debe tener un texto no vacío en ${clave}`);
     }
+    if ([...casillas[clave]].length > 300) {
+      fallar(`El texto de la casilla ${clave} no puede pasar de 300 caracteres`);
+    }
   }
   return {
     terminos: casillas.terminos,

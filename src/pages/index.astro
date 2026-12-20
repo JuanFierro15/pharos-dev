@@ -8,6 +8,7 @@ import Planes from '../components/secciones/Planes.astro';
 import ComoTrabajamos from '../components/secciones/ComoTrabajamos.astro';
 import Trabajos from '../components/secciones/Trabajos.astro';
 import Contacto from '../components/secciones/Contacto.astro';
+import Formulario from '../components/formulario/Formulario.astro';
 import { negocioJsonLd } from '../lib/datos-estructurados';
 import '../styles/botones.css';
 import '../styles/secciones.css';
@@ -70,7 +71,9 @@ const descripcion =
         </div>
         <Contacto />
       </div>
-      <div class="seccion__contenido" data-seccion="formulario"></div>
+      <div class="seccion__contenido" data-seccion="formulario">
+        <Formulario />
+      </div>
     </section>
   </main>
 

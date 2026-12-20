@@ -985,3 +985,55 @@ test('ignora archivos sueltos en el origen y archivos que no son versiones', () 
   expect(resultado.codigo).toBe(0);
   expect(leerSalida(salida).documentos.terminos.version).toBe(1);
 });
+
+test('acepta textos de casilla de 300 caracteres justos, también con emojis', () => {
+  const dir = temporal();
+  const archivoCasillas = path.join(dir, 'casillas-300.json');
+  const casillasLimite = {
+    terminos: 'a'.repeat(300),
+    datos: 'é'.repeat(300),
+    publicidad: '😀'.repeat(300),
+  };
+  writeFileSync(archivoCasillas, JSON.stringify(casillasLimite), 'utf8');
+  const salida = path.join(dir, 'salida.json');
+  const resultado = correr([
+    '--origen',
+    legalFixture,
+    '--fecha',
+    '2026-03-01',
+    '--casillas',
+    archivoCasillas,
+    '--salida',
+    salida,
+  ]);
+  expect(resultado.codigo).toBe(0);
+  expect(leerSalida(salida).casillas).toEqual(casillasLimite);
+});
+
+test('rechaza una casilla que pasa de 300 caracteres y nombra la casilla y el tope', () => {
+  for (const clave of ['terminos', 'datos', 'publicidad']) {
+    const dir = temporal();
+    const archivoCasillas = path.join(dir, 'casillas-301.json');
+    const casillasExcedidas = {
+      ...CASILLAS_ESPERADAS,
+      [clave]: 'x'.repeat(301),
+    };
+    writeFileSync(archivoCasillas, JSON.stringify(casillasExcedidas), 'utf8');
+    const salida = path.join(dir, 'salida.json');
+    const resultado = correr([
+      '--origen',
+      legalFixture,
+      '--fecha',
+      '2026-03-01',
+      '--casillas',
+      archivoCasillas,
+      '--salida',
+      salida,
+    ]);
+    afirmarError(
+      resultado,
+      salida,
+      `El texto de la casilla ${clave} no puede pasar de 300 caracteres`,
+    );
+  }
+});

@@ -358,7 +358,7 @@ test('S8. Trabajos muestra los dos proyectos universitarios con sus enlaces exte
   await expect(trabajos.locator('.boton--oro')).toHaveCount(0);
 });
 
-test('S9. Contacto conserva el selector, agrega los dos WhatsApp directos y deja el formulario vacío', async ({
+test('S9. Contacto conserva el selector, agrega los dos WhatsApp directos y lleva el formulario', async ({
   page,
 }) => {
   await page.goto('/');
@@ -396,8 +396,7 @@ test('S9. Contacto conserva el selector, agrega los dos WhatsApp directos y deja
 
   const formulario = contacto.locator('div[data-seccion="formulario"]');
   await expect(formulario).toHaveCount(1);
-  await expect(formulario).toBeEmpty();
-  expect((await formulario.textContent())?.trim()).toBe('');
+  await expect(formulario.locator('form')).toHaveCount(1);
 });
 
 test('S11. El pie identifica a los responsables antes del cierre y conserva enlaces legales y año', async ({
