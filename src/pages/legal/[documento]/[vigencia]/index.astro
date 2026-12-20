@@ -3,10 +3,8 @@ import PaginaLegal, { type EnlaceVersion } from '../../../../components/legal/Pa
 import { cargarVersionesLegales } from '../../../../components/legal/coleccion.ts';
 import {
   DOCUMENTOS_CON_PAGINA,
-  elegirVigente,
   fechaLegalDelBuild,
   resaltarMarcas,
-  versionesAnteriores,
   versionesPublicadas,
   type DocumentoLegal,
 } from '../../../../lib/legal.ts';
@@ -27,12 +25,13 @@ export async function getStaticPaths() {
   const fecha = fechaLegalDelBuild();
   return DOCUMENTOS_CON_PAGINA.flatMap((documento) => {
     const versiones = grupos.get(documento) ?? [];
-    const vigente = elegirVigente(documento, versiones, fecha);
-    return versionesPublicadas(documento, versiones, fecha)
+    const publicadas = versionesPublicadas(documento, versiones, fecha);
+    const vigente = publicadas[publicadas.length - 1];
+    return publicadas
       .map((entrada) => {
         const esVigente = entrada.version === vigente.version;
         const anteriores: EnlaceVersion[] = esVigente
-          ? versionesAnteriores(versiones, vigente, fecha).map((version) => ({
+          ? publicadas.slice(0, -1).reverse().map((version) => ({
               version: version.version,
               vigencia: version.vigencia,
               href: `/legal/${documento}/${version.vigencia}/`,

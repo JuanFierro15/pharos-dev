@@ -1434,10 +1434,8 @@ test('24. La vigencia debe crecer con el número de versión', () => {
     writeFileSync(path.join(carpetaTerminos, 'v2.md'), contenidoTerminos(2, '2025-06-03', false), 'utf8');
     expect(() => validarFechasCrudas(copia.origen)).not.toThrow();
     writeFileSync(path.join(carpetaTerminos, 'v1.md'), contenidoTerminos(1, '2025-01-01', false), 'utf8');
-    writeFileSync(path.join(carpetaTerminos, 'v3.md'), contenidoTerminos(3, '2025-03-01', false), 'utf8');
 
     // v10 va antes que v2 en orden alfabético: la regla compara por número.
-    rmSync(path.join(carpetaTerminos, 'v3.md'));
     writeFileSync(path.join(carpetaTerminos, 'v2.md'), contenidoTerminos(2, '2025-03-01', false), 'utf8');
     writeFileSync(path.join(carpetaTerminos, 'v10.md'), contenidoTerminos(10, '2025-06-01', false), 'utf8');
     const decima = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaDecima)}`, {

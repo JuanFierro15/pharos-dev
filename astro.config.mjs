@@ -30,7 +30,7 @@ function validarFrenoFinal() {
   const problemas = problemasFrenoFinal(undefined, fechaLegalDelBuild());
   if (problemas.length > 0) {
     throw new Error(
-      `El build final se detuvo: la versión vigente de los documentos legales no está lista para publicar.\n${problemas.join('\n')}`,
+      `El build final se detuvo: las versiones de los documentos legales que se van a publicar no están listas.\n${problemas.join('\n')}`,
     );
   }
 }
