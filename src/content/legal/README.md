@@ -20,22 +20,39 @@ src/content/legal/
   publicado).
 - La versión vigente es la de número mayor cuya `vigencia` ya llegó.
   `borrador: true` marca que esa versión todavía no está aprobada.
+- **Nombres de archivo:** en el origen legal solo se permiten
+  `<documento>/v<n>.md` (con `<documento>` uno de `terminos`,
+  `datos-personales`, `cookies`, `reembolso` o `aviso-privacidad`, y `<n>` un
+  entero desde 1 sin ceros a la izquierda) y `README.md` en la raíz. Cualquier
+  otro `.md`, en cualquier profundidad, detiene el build.
 - Front matter de cada archivo:
   - `titulo`: el título visible.
   - `documento`: el id de la carpeta (`terminos`, `datos-personales`,
     `cookies`, `reembolso`, `aviso-privacidad`).
-  - `version`: entero, empieza en 1.
+  - `version`: entero, empieza en 1, y coincide con `<n>` del nombre del
+    archivo.
   - `vigencia`: fecha `AAAA-MM-DD` desde la que rige (también es la ruta de
-    la versión).
+    la versión). La vigencia crece con la versión: si `vN` tiene número mayor
+    que `vM`, su vigencia es posterior.
   - `borrador`: `true` mientras no la apruebe Juan y la revise la abogada.
+- `vigencia`, `version`, `documento` y `borrador` se escriben **sin comillas
+  ni comentarios `#`**; si llevan comillas o comentarios, el build se detiene.
 - **Marcas:**
   - `[[PENDIENTE: …]]`: un dato que falta y que la ley pide (cédula o NIT,
     dirección, correo, IVA). La demo puede mostrarlas; el sitio final no.
   - `[[EJEMPLO: …]]`: una condición comercial propuesta, para que Juan la
     confirme o la corrija en un borrador.
-  - Un build sin `SITIO_DEMO=1` debe fallar si la versión vigente de algún
-    documento tiene `borrador: true` o alguna de las dos marcas (lo
-    implementa F2).
+  - El freno es `npm run build:final`: falla si la versión vigente de algún
+    documento tiene `borrador: true` o alguna de las dos marcas (sin
+    distinguir mayúsculas).
+- **La versión vigente se decide al compilar.** El día en que entra en vigor
+  una versión nueva hay que volver a compilar el sitio y regenerar
+  `servidor/privado/vigentes.json` con `node scripts/vigentes.mjs`, y subir los
+  dos juntos. Si no, el servidor rechaza los envíos con "Recarga la página: el
+  documento cambió.".
+- **Subida en binario:** los archivos se suben en binario (cPanel con `.zip`,
+  SFTP o FTP binario), nunca FTP en modo ASCII, que cambia los saltos de línea
+  y la huella.
 - Las cédulas no se publican en la demo: van solo en el sitio final.
 
 No es asesoría jurídica: los textos se redactaron con el marco de

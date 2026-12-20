@@ -112,12 +112,12 @@ const fechaLarga = formatearFechaLarga(vigencia);
 
     <Pie />
   </div>
-</Base>
 
-<script>
-  for (const boton of document.querySelectorAll<HTMLButtonElement>('[data-accion="imprimir"]')) {
-    boton.addEventListener('click', () => {
-      window.print();
-    });
-  }
-</script>
+  <script>
+    for (const boton of document.querySelectorAll<HTMLButtonElement>('[data-accion="imprimir"]')) {
+      boton.addEventListener('click', () => {
+        window.print();
+      });
+    }
+  </script>
+</Base>

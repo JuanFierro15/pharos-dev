@@ -114,6 +114,19 @@ export function fechaHoyBogota(ahora: Date = new Date()): string {
   return `${mapa.year}-${mapa.month}-${mapa.day}`;
 }
 
+const CLAVE_FECHA_LEGAL_BUILD = Symbol.for('pharos.legal.fechaBuild');
+
+export function fechaLegalDelBuild(): string {
+  const almacen = globalThis as unknown as Record<symbol, string | undefined>;
+  const guardada = almacen[CLAVE_FECHA_LEGAL_BUILD];
+  if (guardada !== undefined) {
+    return guardada;
+  }
+  const fecha = fechaHoyBogota();
+  almacen[CLAVE_FECHA_LEGAL_BUILD] = fecha;
+  return fecha;
+}
+
 export function formatearFechaLarga(fecha: string): string {
   if (!fechaValida(fecha)) {
     throw new Error(`La fecha "${fecha}" no es una fecha AAAA-MM-DD válida.`);
@@ -146,7 +159,7 @@ export function versionVigente<T extends VersionConFecha>(
 export function elegirVigente<T extends VersionConFecha>(
   documento: DocumentoLegal | string,
   versiones: readonly T[],
-  fecha: string = fechaHoyBogota(),
+  fecha: string = fechaLegalDelBuild(),
 ): T {
   const vigente = versionVigente(versiones, fecha);
   if (vigente === null) {
@@ -166,8 +179,11 @@ export function ordenarVersiones<T extends { version: number }>(
 export function versionesAnteriores<T extends VersionConFecha>(
   versiones: readonly T[],
   vigente: VersionConFecha,
+  fecha: string = fechaLegalDelBuild(),
 ): T[] {
-  return ordenarVersiones(versiones).filter((version) => version.version < vigente.version);
+  return ordenarVersiones(versiones).filter(
+    (version) => version.version < vigente.version && version.vigencia <= fecha,
+  );
 }
 
 export function resaltarMarcas(html: string): string {
@@ -274,47 +290,145 @@ function leerMapaFrontMatter(contenido: string, archivo: string): Map<string, st
  * fechas imposibles (2026-02-30 pasa a ser 2026-03-02) antes de que las vea el
  * esquema. Esta revisión sobre el texto crudo evita que un error así se cuele.
  */
+interface ArchivoVersionCruda {
+  documento: DocumentoLegal;
+  numeroArchivo: number;
+  archivo: string;
+  vigencia: string;
+  documentoCrudo: string | null;
+  version: number;
+}
+
+function recorrerArchivosMd(
+  carpeta: string,
+  prefijo: string,
+  salida: Array<{ relativa: string; absoluta: string }>,
+): void {
+  for (const nombre of readdirSync(carpeta).sort()) {
+    const absoluta = path.join(carpeta, nombre);
+    const info = statSync(absoluta);
+    const relativa = prefijo === '' ? nombre : `${prefijo}/${nombre}`;
+    if (info.isDirectory()) {
+      recorrerArchivosMd(absoluta, relativa, salida);
+    } else if (info.isFile() && nombre.endsWith('.md')) {
+      salida.push({ relativa, absoluta });
+    }
+  }
+}
+
 export function validarFechasCrudas(origen: string = origenLegal()): void {
   if (!existsSync(origen)) return;
-  for (const nombre of readdirSync(origen).sort()) {
-    if (!(DOCUMENTOS as readonly string[]).includes(nombre)) continue;
-    const rutaCarpeta = path.join(origen, nombre);
-    if (!statSync(rutaCarpeta).isDirectory()) continue;
-    const archivosVersion = readdirSync(rutaCarpeta)
-      .filter((archivo) => /^v\d+\.md$/.test(archivo))
-      .sort();
-    for (const archivoVersion of archivosVersion) {
-      const rutaAbsoluta = path.join(rutaCarpeta, archivoVersion);
-      if (!statSync(rutaAbsoluta).isFile()) continue;
-      const vista = rutaVisible(rutaAbsoluta);
-      const lineas = normalizarSaltos(readFileSync(rutaAbsoluta, 'utf8')).split('\n');
-      if (lineas[0] !== '---') {
-        throw new Error(`${vista} no tiene un front matter válido.`);
+  const archivosMd: Array<{ relativa: string; absoluta: string }> = [];
+  recorrerArchivosMd(origen, '', archivosMd);
+
+  const versiones: ArchivoVersionCruda[] = [];
+  for (const { relativa, absoluta } of archivosMd) {
+    const vista = rutaVisible(absoluta);
+    if (relativa === 'README.md') continue;
+    const partes = relativa.split('/');
+    const coincidencia = partes.length === 2 ? /^v([1-9]\d*)\.md$/.exec(partes[1]) : null;
+    if (
+      coincidencia === null ||
+      !(DOCUMENTOS as readonly string[]).includes(partes[0])
+    ) {
+      throw new Error(
+        `${vista}: el nombre de archivo no está permitido. Los documentos legales deben llamarse <documento>/v<n>.md, con <n> un entero desde 1 sin ceros a la izquierda; en la raíz solo se permite README.md.`,
+      );
+    }
+    const documento = partes[0] as DocumentoLegal;
+    const numeroArchivo = Number(coincidencia[1]);
+    const lineas = normalizarSaltos(readFileSync(absoluta, 'utf8')).split('\n');
+    if (lineas[0] !== '---') {
+      throw new Error(`${vista} no tiene un front matter válido.`);
+    }
+    const cierre = lineas.indexOf('---', 1);
+    if (cierre === -1) {
+      throw new Error(`${vista} no tiene un front matter válido.`);
+    }
+    let vigenciaCruda: string | null = null;
+    let documentoCrudo: string | null = null;
+    let versionCruda: string | null = null;
+    for (let indice = 1; indice < cierre; indice += 1) {
+      const linea = lineas[indice];
+      const posicion = linea.indexOf(':');
+      if (posicion === -1) continue;
+      const campoCrudo = linea.slice(0, posicion).trim();
+      const campo = campoCrudo.replace(/["']/g, '');
+      if (
+        campo !== 'vigencia' &&
+        campo !== 'version' &&
+        campo !== 'documento' &&
+        campo !== 'borrador'
+      ) {
+        continue;
       }
-      const cierre = lineas.indexOf('---', 1);
-      if (cierre === -1) {
-        throw new Error(`${vista} no tiene un front matter válido.`);
-      }
-      let vigenciaCruda: string | null = null;
-      for (let indice = 1; indice < cierre; indice += 1) {
-        const linea = lineas[indice];
-        const posicion = linea.indexOf(':');
-        if (posicion === -1) continue;
-        if (linea.slice(0, posicion).trim() !== 'vigencia') continue;
-        let valor = linea.slice(posicion + 1).trim();
-        if (
-          (valor.startsWith('"') && valor.endsWith('"')) ||
-          (valor.startsWith("'") && valor.endsWith("'"))
-        ) {
-          valor = valor.slice(1, -1);
-        }
-        valor = valor.replace(/\s+#.*$/, '').trim();
-        vigenciaCruda = valor;
-      }
-      if (vigenciaCruda === null || !fechaValida(vigenciaCruda)) {
-        const mostrado = vigenciaCruda === null ? '(falta)' : `"${vigenciaCruda}"`;
+      if (campo !== campoCrudo) {
         throw new Error(
-          `${vista}: la vigencia ${mostrado} no es una fecha AAAA-MM-DD válida.`,
+          `${vista}: el campo ${campo} no puede llevar comillas ni comentarios. Escríbelo sin comillas ni comentarios.`,
+        );
+      }
+      const valor = linea.slice(posicion + 1).trim();
+      if (/["'#]/.test(valor)) {
+        throw new Error(
+          `${vista}: el valor de ${campo} no puede llevar comillas ni comentarios. Escríbelo sin comillas ni comentarios (# elimina el resto de la línea).`,
+        );
+      }
+      if (campo === 'vigencia') vigenciaCruda = valor;
+      if (campo === 'documento') documentoCrudo = valor;
+      if (campo === 'version') versionCruda = valor;
+    }
+    const vigencia = vigenciaCruda ?? '';
+    if (!fechaValida(vigencia)) {
+      const mostrado = vigenciaCruda === null ? '(falta)' : `"${vigencia}"`;
+      throw new Error(
+        `${vista}: la vigencia ${mostrado} no es una fecha AAAA-MM-DD válida.`,
+      );
+    }
+    const versionTexto = versionCruda ?? '';
+    if (!/^(?:0|[1-9]\d*)$/.test(versionTexto)) {
+      const mostrado = versionCruda === null ? '(falta)' : `"${versionTexto}"`;
+      throw new Error(
+        `${vista}: el campo version ${mostrado} no es un entero sin ceros a la izquierda.`,
+      );
+    }
+    versiones.push({
+      documento,
+      numeroArchivo,
+      archivo: vista,
+      vigencia,
+      documentoCrudo,
+      version: Number(versionTexto),
+    });
+  }
+
+  for (const version of versiones) {
+    if (version.documentoCrudo !== null && version.documentoCrudo !== version.documento) {
+      throw new Error(
+        `${version.archivo}: el campo documento ("${version.documentoCrudo}") no coincide con la carpeta "${version.documento}".`,
+      );
+    }
+  }
+
+  validarVersionesUnicas(versiones);
+
+  for (const version of versiones) {
+    if (version.version > 0 && version.version !== version.numeroArchivo) {
+      throw new Error(
+        `${version.archivo}: el campo version (${version.version}) no coincide con el número del archivo (${version.numeroArchivo}).`,
+      );
+    }
+  }
+
+  for (const documento of DOCUMENTOS) {
+    const delDocumento = versiones
+      .filter((version) => version.documento === documento)
+      .sort((a, b) => a.version - b.version);
+    for (let indice = 1; indice < delDocumento.length; indice += 1) {
+      const anterior = delDocumento[indice - 1];
+      const actual = delDocumento[indice];
+      if (actual.vigencia < anterior.vigencia) {
+        throw new Error(
+          `El documento ${documento} tiene la versión ${actual.version} (${actual.archivo}) con vigencia ${actual.vigencia}, anterior a la versión ${anterior.version} (${anterior.archivo}) con vigencia ${anterior.vigencia}; la vigencia debe crecer con la versión.`,
         );
       }
     }
@@ -365,13 +479,13 @@ export function leerArchivosLegales(origen: string = origenLegal()): ArchivoLega
 }
 
 function contarMarcas(contenido: string, marca: 'PENDIENTE' | 'EJEMPLO'): number {
-  const coincidencias = contenido.match(new RegExp(`\\[\\[${marca}:`, 'g'));
+  const coincidencias = contenido.match(new RegExp(`\\[\\[${marca}:`, 'gi'));
   return coincidencias ? coincidencias.length : 0;
 }
 
 export function problemasFrenoFinal(
   origen: string = origenLegal(),
-  fecha: string = fechaHoyBogota(),
+  fecha: string = fechaLegalDelBuild(),
 ): string[] {
   const archivos = leerArchivosLegales(origen);
   validarVersionesUnicas(archivos);
@@ -395,8 +509,6 @@ export function problemasFrenoFinal(
         partes.push(`${ejemplos} ${ejemplos === 1 ? 'marca' : 'marcas'} EJEMPLO`);
       }
       motivos.push(`tiene ${partes.join(' y ')}`);
-    } else if (vigente.borrador) {
-      motivos.push('tiene 0 marcas PENDIENTE');
     }
     if (motivos.length > 0) {
       problemas.push(`${vigente.archivo}: ${motivos.join(' y ')}`);

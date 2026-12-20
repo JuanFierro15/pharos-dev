@@ -2,7 +2,11 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { fileURLToPath } from 'node:url';
 import { configuracionSeo } from './src/lib/configuracion-seo.ts';
-import { esProblemaTituloLegalPermitido, problemasFrenoFinal } from './src/lib/legal.ts';
+import {
+  esProblemaTituloLegalPermitido,
+  fechaLegalDelBuild,
+  problemasFrenoFinal,
+} from './src/lib/legal.ts';
 import {
   esPaginaRevisable,
   formatearProblema,
@@ -17,13 +21,13 @@ const esPruebaSeo = esPruebas && process.env.SITIO_PRUEBA_SEO === '1';
 const esBuild = process.argv.includes('build');
 const esFinal = process.env.SITIO_FINAL === '1';
 
-if (esBuild && esFinal) {
+function validarFrenoFinal() {
   if (esDemo || esPruebas) {
     throw new Error(
       'El build final no puede ser demo ni de pruebas: quita SITIO_DEMO=1 y SITIO_PRUEBAS=1 antes de compilar con SITIO_FINAL=1.',
     );
   }
-  const problemas = problemasFrenoFinal();
+  const problemas = problemasFrenoFinal(undefined, fechaLegalDelBuild());
   if (problemas.length > 0) {
     throw new Error(
       `El build final se detuvo: la versión vigente de los documentos legales no está lista para publicar.\n${problemas.join('\n')}`,
@@ -31,7 +35,11 @@ if (esBuild && esFinal) {
   }
 }
 
-function esRutaLegalFechada(valor) {
+if (esBuild && esFinal) {
+  validarFrenoFinal();
+}
+
+export function esRutaLegalFechada(valor) {
   let pathname = String(valor);
   if (/^https?:\/\//i.test(pathname)) {
     try {
@@ -40,7 +48,9 @@ function esRutaLegalFechada(valor) {
       pathname = String(valor);
     }
   }
-  return /^\/legal\/[^/]+\/\d{4}-\d{2}-\d{2}\/?$/.test(pathname);
+  return /^\/legal\/(?:terminos|datos-personales|cookies|reembolso)\/\d{4}-\d{2}-\d{2}\/?$/.test(
+    pathname,
+  );
 }
 
 function resolverSitioUrl(valor) {
@@ -121,12 +131,20 @@ export default defineConfig({
       },
     },
     {
+      name: 'freno-build-final',
+      hooks: {
+        'astro:build:start': () => {
+          if (esFinal) {
+            validarFrenoFinal();
+          }
+        },
+      },
+    },
+    {
       name: 'revision-seo',
       hooks: {
         'astro:build:done': ({ dir, pages }) => {
-          const paginas = leerPaginasHtml(fileURLToPath(dir), pages).filter(
-            (pagina) => !esRutaLegalFechada(pagina.ruta),
-          );
+          const paginas = leerPaginasHtml(fileURLToPath(dir), pages);
           const resultado = revisarSeo(paginas, { configuracion: configuracionSeo, esDemo });
           const problemas = resultado.problemas.filter(
             (problema) => !esProblemaTituloLegalPermitido(problema),

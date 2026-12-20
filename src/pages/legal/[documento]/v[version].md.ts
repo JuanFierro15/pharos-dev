@@ -1,16 +1,19 @@
 import type { APIRoute } from 'astro';
 import { cargarVersionesLegales } from '../../../components/legal/coleccion.ts';
-import { DOCUMENTOS_CON_PAGINA } from '../../../lib/legal.ts';
+import { DOCUMENTOS_CON_PAGINA, fechaLegalDelBuild } from '../../../lib/legal.ts';
 
 export const prerender = true;
 
 export async function getStaticPaths() {
   const grupos = await cargarVersionesLegales();
+  const fecha = fechaLegalDelBuild();
   return DOCUMENTOS_CON_PAGINA.flatMap((documento) =>
-    (grupos.get(documento) ?? []).map((entrada) => ({
-      params: { documento, version: String(entrada.version) },
-      props: { contenido: entrada.contenido },
-    })),
+    (grupos.get(documento) ?? [])
+      .filter((entrada) => entrada.vigencia <= fecha)
+      .map((entrada) => ({
+        params: { documento, version: String(entrada.version) },
+        props: { contenido: entrada.contenido },
+      })),
   );
 }
 

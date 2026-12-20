@@ -4,10 +4,12 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -19,6 +21,7 @@ import {
   elegirVigente,
   esProblemaTituloLegalPermitido,
   fechaHoyBogota,
+  fechaLegalDelBuild,
   fechaValida,
   formatearFechaLarga,
   leerArchivosLegales,
@@ -27,6 +30,7 @@ import {
   validarFechasCrudas,
   validarVersionesUnicas,
   versionVigente,
+  versionesAnteriores,
 } from '../src/lib/legal.ts';
 import { esquemaLegal } from '../src/components/legal/esquema.ts';
 
@@ -100,6 +104,41 @@ function crearCopiaLegal(nombre: string): { carpeta: string; origen: string } {
   const origen = path.join(carpeta, 'legal');
   cpSync(path.join(RAIZ, 'src', 'content', 'legal'), origen, { recursive: true });
   return { carpeta, origen };
+}
+
+function crearCopiaLimpiaV1(nombre: string): { carpeta: string; origen: string } {
+  const copia = crearCopiaLegal(nombre);
+  for (const documento of DOCUMENTOS) {
+    const carpetaDocumento = path.join(copia.origen, documento);
+    for (const archivo of readdirSync(carpetaDocumento)) {
+      if (/^v\d+\.md$/.test(archivo)) {
+        rmSync(path.join(carpetaDocumento, archivo), { force: true });
+      }
+    }
+    const original = readFileSync(
+      path.join(RAIZ, 'src', 'content', 'legal', documento, 'v1.md'),
+      'utf8',
+    ).replace(/\r\n/g, '\n');
+    const v1 = original
+      .replace(/^vigencia: .*$/m, 'vigencia: 2025-01-01')
+      .replace(/^borrador: true$/m, 'borrador: false')
+      .replace(/\[\[(?:PENDIENTE|EJEMPLO):\s*([\s\S]*?)\]\]/gi, '$1');
+    writeFileSync(path.join(carpetaDocumento, 'v1.md'), v1, 'utf8');
+  }
+  return copia;
+}
+
+function contenidoTerminos(numero: number, vigencia: string, borrador: boolean, extra = ''): string {
+  const base = readFileSync(
+    path.join(RAIZ, 'src', 'content', 'legal', 'terminos', 'v1.md'),
+    'utf8',
+  )
+    .replace(/\r\n/g, '\n')
+    .replace(/^version: \d+$/m, `version: ${numero}`)
+    .replace(/^vigencia: .*$/m, `vigencia: ${vigencia}`)
+    .replace(/^borrador: .*$/m, `borrador: ${borrador ? 'true' : 'false'}`)
+    .replace(/\[\[(?:PENDIENTE|EJEMPLO):\s*([\s\S]*?)\]\]/gi, '$1');
+  return extra === '' ? base : `${base}\n${extra}\n`;
 }
 
 function prepararCopiaLimpia(nombre: string): { carpeta: string; origen: string } {
@@ -461,6 +500,7 @@ test('9. La vigencia elige la versión correcta en los límites de fecha y avisa
   expect(fechaValida('2024-02-29')).toBe(true);
   expect(fechaValida('2025-02-29')).toBe(false);
   expect(fechaHoyBogota(new Date('2026-12-20T04:30:00Z'))).toBe('2026-12-19');
+  expect(fechaHoyBogota(new Date('2026-12-20T04:59:59.999Z'))).toBe('2026-12-19');
   expect(fechaHoyBogota(new Date('2026-12-20T05:00:00Z'))).toBe('2026-12-20');
 });
 
@@ -547,7 +587,7 @@ test('12. El freno del build final falla con los documentos reales y con demo o 
       'src/content/legal/reembolso/v1.md: es borrador y tiene 1 marca PENDIENTE',
     );
     expect(real.salida).toContain(
-      'src/content/legal/aviso-privacidad/v1.md: es borrador y tiene 0 marcas PENDIENTE',
+      'src/content/legal/aviso-privacidad/v1.md: es borrador',
     );
 
     const demo = ejecutarBuild(
@@ -703,7 +743,7 @@ test('14. Duplicados de versión o vigencia y front matter inválido detienen el
   }
 });
 
-test('15. La excepción de título legal permite hasta 70 caracteres solo en páginas legales vigentes', () => {
+test('15. La excepción de título legal permite hasta 70 caracteres solo en páginas legales', () => {
   const mensaje = (largo: number): string =>
     `el <title> mide ${largo} caracteres (máximo 60)`;
   expect(
@@ -964,6 +1004,10 @@ test('17. La lectura legal valida rutas externas, front matter mal formado y ent
     expect(leidosRaros.some((archivo) => archivo.documento === 'cookies')).toBe(false);
     expect(leidosRaros.some((archivo) => archivo.archivo.endsWith('/v9.md'))).toBe(false);
     expect(leidosRaros.some((archivo) => archivo.archivo.includes('/otro/'))).toBe(false);
+    renameSync(
+      path.join(carpetaExtra, 'v1.md'),
+      path.join(carpetaExtra, 'notas.txt'),
+    );
     expect(() => validarFechasCrudas(raras.origen)).not.toThrow();
 
     const inexistente = path.join(TEST_RESULTS, 'legal-carpeta-que-no-existe');
@@ -976,5 +1020,641 @@ test('17. La lectura legal valida rutas externas, front matter mal formado y ent
     for (const ruta of externos) {
       rmSync(ruta, { recursive: true, force: true });
     }
+  }
+});
+
+test('18. El freno cuenta PENDIENTE y EJEMPLO sin distinguir mayúsculas en el build final', () => {
+  test.setTimeout(300_000);
+  const copia = crearCopiaLimpiaV1('legal-freno-mayusculas');
+  const rutasTerminos = path.join(copia.origen, 'terminos', 'v1.md');
+  const limpio = readFileSync(rutasTerminos, 'utf8');
+  const salidas = [copia.carpeta];
+  try {
+    const casos = [
+      { nombre: 'pendiente', marca: '[[Pendiente: NIT]]', esperado: 'terminos/v1.md: tiene 1 marca PENDIENTE' },
+      { nombre: 'ejemplo', marca: '[[ejemplo: $50.000]]', esperado: 'terminos/v1.md: tiene 1 marca EJEMPLO' },
+    ];
+    for (const caso of casos) {
+      writeFileSync(rutasTerminos, `${limpio}\n${caso.marca}\n`, 'utf8');
+      const salida = path.join(TEST_RESULTS, `legal-freno-mayus-${caso.nombre}`);
+      salidas.push(salida);
+      const resultado = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salida)}`, {
+        SITIO_FINAL: '1',
+        LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+      });
+      expect(resultado.estado, resultado.salida).not.toBe(0);
+      expect(resultado.salida).toContain(caso.esperado);
+      expect(resultado.salida).not.toContain('es borrador');
+    }
+
+    writeFileSync(rutasTerminos, limpio, 'utf8');
+    const salidaLimpia = path.join(TEST_RESULTS, 'legal-freno-mayus-limpia');
+    salidas.push(salidaLimpia);
+    const limpia = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaLimpia)}`, {
+      SITIO_FINAL: '1',
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(limpia.estado, limpia.salida).toBe(0);
+    expect(limpia.salida).toMatch(/Revisión SEO: \d+ páginas sin problemas/);
+  } finally {
+    for (const ruta of salidas) {
+      rmSync(ruta, { recursive: true, force: true });
+    }
+  }
+});
+
+test('19. Solo se permiten README.md en la raíz y <documento>/v<n>.md desde 1 sin ceros a la izquierda', () => {
+  test.setTimeout(240_000);
+  const copia = crearCopiaLimpiaV1('legal-nombres-archivo');
+  const salidas: string[] = [copia.carpeta];
+  try {
+    expect(() => validarFechasCrudas(copia.origen)).not.toThrow();
+    const casos = [
+      { rel: 'terminos/v2-borrador.md', regex: /terminos\/v2-borrador\.md: el nombre de archivo no está permitido/ },
+      { rel: 'borradores/v2.md', regex: /borradores\/v2\.md: el nombre de archivo no está permitido/ },
+      { rel: 'terminos/v02.md', regex: /terminos\/v02\.md: el nombre de archivo no está permitido/ },
+      { rel: 'terminos/sub/v2.md', regex: /terminos\/sub\/v2\.md: el nombre de archivo no está permitido/ },
+      { rel: 'terminos/v2.md/v2.md', regex: /terminos\/v2\.md\/v2\.md: el nombre de archivo no está permitido/ },
+      { rel: 'terminos/rev2.md', regex: /terminos\/rev2\.md: el nombre de archivo no está permitido/ },
+      { rel: 'notas.md', regex: /notas\.md: el nombre de archivo no está permitido/ },
+      { rel: 'otro/terminos/v2.md', regex: /otro\/terminos\/v2\.md: el nombre de archivo no está permitido/ },
+      { rel: 'terminos/v2.md.copia.md', regex: /terminos\/v2\.md\.copia\.md: el nombre de archivo no está permitido/ },
+      { rel: 'terminos/v2xmd.md', regex: /terminos\/v2xmd\.md: el nombre de archivo no está permitido/ },
+      { rel: 'terminos/zz-ultimo.md', regex: /terminos\/zz-ultimo\.md: el nombre de archivo no está permitido/ },
+    ];
+    for (const caso of casos) {
+      const ruta = path.join(copia.origen, ...caso.rel.split('/'));
+      mkdirSync(path.dirname(ruta), { recursive: true });
+      writeFileSync(ruta, 'contenido cualquiera', 'utf8');
+      expect(() => validarFechasCrudas(copia.origen), caso.rel).toThrow(caso.regex);
+      rmSync(ruta, { force: true });
+    }
+
+    const rutaV10 = path.join(copia.origen, 'terminos', 'v10.md');
+    writeFileSync(rutaV10, contenidoTerminos(10, '2025-06-01', false), 'utf8');
+    expect(() => validarFechasCrudas(copia.origen)).not.toThrow();
+    rmSync(rutaV10, { force: true });
+
+    const conSegundo = path.join(copia.origen, 'terminos', 'v2-borrador.md');
+    writeFileSync(conSegundo, 'contenido cualquiera', 'utf8');
+    const salidaSegundo = path.join(TEST_RESULTS, 'legal-nombres-segundo');
+    salidas.push(salidaSegundo);
+    const rSegundo = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaSegundo)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(rSegundo.estado, rSegundo.salida).not.toBe(0);
+    expect(rSegundo.salida).toContain('terminos/v2-borrador.md');
+    rmSync(conSegundo, { force: true });
+
+    const conUltimo = path.join(copia.origen, 'terminos', 'zz-ultimo.md');
+    writeFileSync(conUltimo, 'contenido cualquiera', 'utf8');
+    const salidaUltimo = path.join(TEST_RESULTS, 'legal-nombres-ultimo');
+    salidas.push(salidaUltimo);
+    const rUltimo = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaUltimo)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(rUltimo.estado, rUltimo.salida).not.toBe(0);
+    expect(rUltimo.salida).toContain('terminos/zz-ultimo.md');
+  } finally {
+    for (const ruta of salidas) {
+      rmSync(ruta, { recursive: true, force: true });
+    }
+  }
+});
+
+test('20. Un v<n>.md con documento o version que no coincide con su carpeta o nombre detiene el build', () => {
+  test.setTimeout(240_000);
+  const copia = crearCopiaLimpiaV1('legal-coherencia-campos');
+  const rutaV1 = path.join(copia.origen, 'terminos', 'v1.md');
+  const baseV1 = readFileSync(rutaV1, 'utf8');
+  const rutaV2 = path.join(copia.origen, 'terminos', 'v2.md');
+  const salidas: string[] = [copia.carpeta];
+  try {
+    const documentoIncorrecto = contenidoTerminos(2, '2025-06-01', false).replace(
+      /^documento: terminos$/m,
+      'documento: cookies',
+    );
+    writeFileSync(rutaV2, documentoIncorrecto, 'utf8');
+    const salidaDocumento = path.join(TEST_RESULTS, 'legal-coherencia-documento');
+    salidas.push(salidaDocumento);
+    const rDocumento = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaDocumento)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(rDocumento.estado, rDocumento.salida).not.toBe(0);
+    expect(rDocumento.salida).toContain('terminos/v2.md');
+    expect(rDocumento.salida).toMatch(/campo documento/i);
+
+    const versionIncorrecta = contenidoTerminos(3, '2025-06-01', false);
+    writeFileSync(rutaV2, versionIncorrecta, 'utf8');
+    const salidaVersion = path.join(TEST_RESULTS, 'legal-coherencia-version');
+    salidas.push(salidaVersion);
+    const rVersion = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaVersion)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(rVersion.estado, rVersion.salida).not.toBe(0);
+    expect(rVersion.salida).toContain('terminos/v2.md');
+    expect(rVersion.salida).toMatch(/campo version/i);
+
+    const baseV2 = contenidoTerminos(2, '2025-06-01', false);
+    for (const valor of ['3.0', '03', '+3', '0x3']) {
+      writeFileSync(
+        rutaV2,
+        baseV2.replace(/^version: \d+$/m, `version: ${valor}`),
+        'utf8',
+      );
+      expect(() => validarFechasCrudas(copia.origen), valor).toThrow(
+        /terminos\/v2\.md: el campo version .* no es un entero sin ceros a la izquierda\./,
+      );
+    }
+    writeFileSync(
+      rutaV2,
+      baseV2.replace(/^version: \d+$/m, '"version": 2'),
+      'utf8',
+    );
+    expect(() => validarFechasCrudas(copia.origen)).toThrow(
+      /terminos\/v2\.md: el campo version no puede llevar comillas ni comentarios/,
+    );
+    rmSync(rutaV2, { force: true });
+
+    writeFileSync(
+      rutaV1,
+      baseV1.replace(/^documento: .*\n/m, ''),
+      'utf8',
+    );
+    expect(() => validarFechasCrudas(copia.origen)).not.toThrow();
+    writeFileSync(
+      rutaV1,
+      baseV1.replace(/^version: .*\n/m, ''),
+      'utf8',
+    );
+    expect(() => validarFechasCrudas(copia.origen)).toThrow(
+      /terminos\/v1\.md: el campo version \(falta\) no es un entero sin ceros a la izquierda\./,
+    );
+    writeFileSync(rutaV1, baseV1, 'utf8');
+  } finally {
+    for (const ruta of salidas) {
+      rmSync(ruta, { recursive: true, force: true });
+    }
+  }
+});
+
+test('21. Comillas o comentarios en vigencia, version, documento o borrador detienen el build', () => {
+  test.setTimeout(240_000);
+  const copia = crearCopiaLimpiaV1('legal-sin-comillas');
+  const rutaV1 = path.join(copia.origen, 'terminos', 'v1.md');
+  const base = readFileSync(rutaV1, 'utf8');
+  const salidas: string[] = [copia.carpeta];
+  try {
+    const casos: Array<{ campo: string; contenido: string }> = [
+      { campo: 'vigencia', contenido: base.replace(/^vigencia: .*$/m, 'vigencia: "2026-12-19"') },
+      { campo: 'vigencia', contenido: base.replace(/^vigencia: .*$/m, "vigencia: '2026-12-19'") },
+      { campo: 'vigencia', contenido: base.replace(/^vigencia: .*$/m, 'vigencia: 2026-12-19 # nota') },
+      { campo: 'version', contenido: base.replace(/^version: \d+$/m, 'version: "1"') },
+      { campo: 'documento', contenido: base.replace(/^documento: .*$/m, 'documento: "terminos"') },
+      { campo: 'borrador', contenido: base.replace(/^borrador: .*$/m, 'borrador: "false"') },
+    ];
+    for (const caso of casos) {
+      writeFileSync(rutaV1, caso.contenido, 'utf8');
+      expect(() => validarFechasCrudas(copia.origen), caso.contenido).toThrow(
+        new RegExp(`terminos/v1\\.md: el valor de ${caso.campo} no puede llevar comillas ni comentarios`),
+      );
+    }
+
+    writeFileSync(rutaV1, base.replace(/^vigencia: .*\n/m, ''), 'utf8');
+    expect(() => validarFechasCrudas(copia.origen)).toThrow(
+      /terminos\/v1\.md: la vigencia \(falta\) no es una fecha AAAA-MM-DD válida\./,
+    );
+
+    for (const [campo, contenido] of [
+      ['documento', base.replace(/^documento: .*$/m, "'documento': terminos")],
+      ['borrador', base.replace(/^borrador: .*$/m, "'borrador': false")],
+    ] as const) {
+      writeFileSync(rutaV1, contenido, 'utf8');
+      expect(() => validarFechasCrudas(copia.origen), contenido).toThrow(
+        new RegExp(
+          `terminos/v1\\.md: el campo ${campo} no puede llevar comillas ni comentarios`,
+        ),
+      );
+    }
+
+    const comentario = base.replace(/^vigencia: .*$/m, 'vigencia: 2026-12-19 # nota');
+    writeFileSync(rutaV1, comentario, 'utf8');
+    const salidaComentario = path.join(TEST_RESULTS, 'legal-comillas-comentario');
+    salidas.push(salidaComentario);
+    const rComentario = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaComentario)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(rComentario.estado, rComentario.salida).not.toBe(0);
+    expect(rComentario.salida).toContain('terminos/v1.md');
+    expect(rComentario.salida).toMatch(/sin comillas ni comentarios/i);
+
+    writeFileSync(rutaV1, base, 'utf8');
+    const salidaLimpia = path.join(TEST_RESULTS, 'legal-comillas-limpia');
+    salidas.push(salidaLimpia);
+    const rLimpia = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaLimpia)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(rLimpia.estado, rLimpia.salida).toBe(0);
+  } finally {
+    for (const ruta of salidas) {
+      rmSync(ruta, { recursive: true, force: true });
+    }
+  }
+});
+
+test('22. Una versión con vigencia futura no se publica ni cuenta para el freno', () => {
+  test.setTimeout(240_000);
+  const copia = crearCopiaLimpiaV1('legal-vigencia-futura');
+  const futura = contenidoTerminos(2, '2099-01-01', true, '[[PENDIENTE: correo]]');
+  writeFileSync(path.join(copia.origen, 'terminos', 'v2.md'), futura, 'utf8');
+  const salida = path.join(TEST_RESULTS, 'legal-build-vigencia-futura');
+  try {
+    const resultado = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salida)}`, {
+      SITIO_FINAL: '1',
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(resultado.estado, resultado.salida).toBe(0);
+    expect(existsSync(path.join(salida, 'legal', 'terminos', '2099-01-01'))).toBe(false);
+    expect(existsSync(path.join(salida, 'legal', 'terminos', 'v2.md'))).toBe(false);
+
+    const pagina = readFileSync(path.join(salida, 'legal', 'terminos', 'index.html'), 'utf8');
+    expect(pagina).toContain('Versión 1 · Vigente desde el 1 de enero de 2025');
+    expect(pagina).not.toContain('Versiones anteriores');
+    expect(pagina).not.toContain('Esta versión ya no está vigente.');
+    expect(pagina).not.toContain('2099');
+
+    const sitemap = readFileSync(path.join(salida, 'sitemap-0.xml'), 'utf8');
+    expect(sitemap).not.toContain('2099');
+  } finally {
+    rmSync(copia.carpeta, { recursive: true, force: true });
+    rmSync(salida, { recursive: true, force: true });
+  }
+});
+
+test('23. Las versiones anteriores en vigor se listan de la más nueva a la más vieja', () => {
+  test.setTimeout(240_000);
+  const copia = crearCopiaLimpiaV1('legal-varias-versiones');
+  const carpetaTerminos = path.join(copia.origen, 'terminos');
+  writeFileSync(path.join(carpetaTerminos, 'v1.md'), contenidoTerminos(1, '2024-01-01', false), 'utf8');
+  writeFileSync(path.join(carpetaTerminos, 'v2.md'), contenidoTerminos(2, '2024-06-01', false), 'utf8');
+  writeFileSync(path.join(carpetaTerminos, 'v3.md'), contenidoTerminos(3, '2025-01-01', false), 'utf8');
+  writeFileSync(
+    path.join(carpetaTerminos, 'v4.md'),
+    contenidoTerminos(4, '2099-01-01', true, '[[PENDIENTE: correo]]'),
+    'utf8',
+  );
+  const salida = path.join(TEST_RESULTS, 'legal-build-varias-versiones');
+  try {
+    const resultado = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salida)}`, {
+      SITIO_FINAL: '1',
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(resultado.estado, resultado.salida).toBe(0);
+
+    const pagina = readFileSync(path.join(salida, 'legal', 'terminos', 'index.html'), 'utf8');
+    expect(pagina).toContain('Versión 3 · Vigente desde el 1 de enero de 2025');
+    expect(pagina).not.toContain('Versión 4');
+    expect(pagina).not.toContain('2099');
+    const enlacesFechados = [...pagina.matchAll(/href="(\/legal\/terminos\/\d{4}-\d{2}-\d{2}\/)"/g)].map(
+      (coincidencia) => coincidencia[1],
+    );
+    expect(enlacesFechados).toEqual([
+      '/legal/terminos/2024-06-01/',
+      '/legal/terminos/2024-01-01/',
+    ]);
+    expect(pagina).toContain('Versiones anteriores');
+
+    const paginaV1 = readFileSync(
+      path.join(salida, 'legal', 'terminos', '2024-01-01', 'index.html'),
+      'utf8',
+    );
+    expect(paginaV1).toContain('Versión 1 · Vigente desde el 1 de enero de 2024');
+    expect(paginaV1).toContain('Esta versión ya no está vigente.');
+    expect(paginaV1).toContain('href="/legal/terminos/"');
+
+    const paginaV2 = readFileSync(
+      path.join(salida, 'legal', 'terminos', '2024-06-01', 'index.html'),
+      'utf8',
+    );
+    expect(paginaV2).toContain('Versión 2 · Vigente desde el 1 de junio de 2024');
+    expect(paginaV2).toContain('Esta versión ya no está vigente.');
+    expect(paginaV2).toContain('href="/legal/terminos/"');
+
+    expect(existsSync(path.join(salida, 'legal', 'terminos', '2099-01-01'))).toBe(false);
+    expect(existsSync(path.join(salida, 'legal', 'terminos', 'v4.md'))).toBe(false);
+
+    const vigente = { version: 3, vigencia: '2025-01-01' };
+    const versiones = [
+      { version: 4, vigencia: '2099-01-01' },
+      { version: 2, vigencia: '2024-06-01' },
+      { version: 1, vigencia: '2024-01-01' },
+      { version: 3, vigencia: '2025-01-01' },
+    ];
+    expect(
+      versionesAnteriores(versiones, vigente, '2026-12-19').map((version) => version.version),
+    ).toEqual([2, 1]);
+    const conFuturaMenor = [
+      { version: 3, vigencia: '2025-01-01' },
+      { version: 2, vigencia: '2099-01-01' },
+      { version: 1, vigencia: '2024-01-01' },
+    ];
+    expect(
+      versionesAnteriores(conFuturaMenor, vigente, '2026-12-19').map((version) => version.version),
+    ).toEqual([1]);
+    const mismaFecha = [
+      { version: 2, vigencia: '2026-06-01' },
+      { version: 1, vigencia: '2026-01-01' },
+    ];
+    expect(
+      versionesAnteriores(mismaFecha, { version: 3, vigencia: '2026-12-19' }, '2026-06-01').map(
+        (version) => version.version,
+      ),
+    ).toEqual([2, 1]);
+    expect(
+      versionesAnteriores(
+        [
+          { version: 2, vigencia: '2099-01-01' },
+          { version: 1, vigencia: '2020-01-01' },
+        ],
+        { version: 3, vigencia: '2020-01-01' },
+      ).map((version) => version.version),
+    ).toEqual([1]);
+  } finally {
+    rmSync(copia.carpeta, { recursive: true, force: true });
+    rmSync(salida, { recursive: true, force: true });
+  }
+});
+
+test('24. La vigencia debe crecer con el número de versión', () => {
+  test.setTimeout(240_000);
+  const copia = crearCopiaLimpiaV1('legal-vigencia-decreciente');
+  const carpetaTerminos = path.join(copia.origen, 'terminos');
+  writeFileSync(path.join(carpetaTerminos, 'v1.md'), contenidoTerminos(1, '2025-06-01', false), 'utf8');
+  writeFileSync(path.join(carpetaTerminos, 'v2.md'), contenidoTerminos(2, '2025-01-01', false), 'utf8');
+  const salida = path.join(TEST_RESULTS, 'legal-build-vigencia-decreciente');
+  const salidaTercera = path.join(TEST_RESULTS, 'legal-build-vigencia-tercera');
+  const salidaDecima = path.join(TEST_RESULTS, 'legal-build-vigencia-decima');
+  try {
+    const resultado = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salida)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(resultado.estado, resultado.salida).not.toBe(0);
+    expect(resultado.salida).toContain('terminos/v1.md');
+    expect(resultado.salida).toContain('terminos/v2.md');
+    expect(resultado.salida).toMatch(/vigencia debe crecer con la versión/i);
+
+    writeFileSync(path.join(carpetaTerminos, 'v1.md'), contenidoTerminos(1, '2025-01-01', false), 'utf8');
+    writeFileSync(path.join(carpetaTerminos, 'v2.md'), contenidoTerminos(2, '2025-06-01', false), 'utf8');
+    writeFileSync(path.join(carpetaTerminos, 'v3.md'), contenidoTerminos(3, '2025-03-01', false), 'utf8');
+    const tercera = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaTercera)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(tercera.estado, tercera.salida).not.toBe(0);
+    expect(tercera.salida).toContain('terminos/v2.md');
+    expect(tercera.salida).toContain('terminos/v3.md');
+    expect(tercera.salida).toMatch(/vigencia debe crecer con la versión/i);
+
+    // v10 va antes que v2 en orden alfabético: la regla compara por número.
+    rmSync(path.join(carpetaTerminos, 'v3.md'));
+    writeFileSync(path.join(carpetaTerminos, 'v2.md'), contenidoTerminos(2, '2025-03-01', false), 'utf8');
+    writeFileSync(path.join(carpetaTerminos, 'v10.md'), contenidoTerminos(10, '2025-06-01', false), 'utf8');
+    const decima = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaDecima)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(decima.estado, decima.salida).toBe(0);
+  } finally {
+    rmSync(copia.carpeta, { recursive: true, force: true });
+    rmSync(salida, { recursive: true, force: true });
+    rmSync(salidaTercera, { recursive: true, force: true });
+    rmSync(salidaDecima, { recursive: true, force: true });
+  }
+});
+
+test('25. El freno del build final corre también en astro:build:start con build() programático', () => {
+  test.setTimeout(240_000);
+  const carpeta = path.join(TEST_RESULTS, 'legal-build-programatico');
+  rmSync(carpeta, { recursive: true, force: true });
+  mkdirSync(carpeta, { recursive: true });
+  const script = path.join(carpeta, 'script.mjs');
+  const codigo = [
+    "import { build } from 'astro';",
+    '',
+    'try {',
+    '  await build({',
+    '    root: process.cwd(),',
+    '    outDir: process.argv[2],',
+    "    logLevel: 'silent',",
+    '  });',
+    "  console.log('BUILD_COMPLETADO');",
+    '} catch (error) {',
+    '  console.error(error instanceof Error ? error.message : String(error));',
+    '  process.exitCode = 1;',
+    '}',
+    '',
+  ].join('\n');
+  writeFileSync(script, codigo, 'utf8');
+  const scriptRel = rutaRelativa(script);
+  try {
+    const salidaReal = path.join(carpeta, 'salida-real');
+    const real = ejecutarBuild(`node ${scriptRel} ${rutaRelativa(salidaReal)}`, {
+      SITIO_FINAL: '1',
+    });
+    expect(real.estado, real.salida).not.toBe(0);
+    expect(real.salida).toMatch(/build final se detuvo/i);
+    expect(real.salida).toContain(
+      'src/content/legal/terminos/v1.md: es borrador y tiene 6 marcas PENDIENTE',
+    );
+
+    const salidaDemo = path.join(carpeta, 'salida-demo');
+    const demo = ejecutarBuild(`node ${scriptRel} ${rutaRelativa(salidaDemo)}`, {
+      SITIO_FINAL: '1',
+      SITIO_DEMO: '1',
+    });
+    expect(demo.estado, demo.salida).not.toBe(0);
+    expect(demo.salida).toMatch(/build final no puede ser demo ni de pruebas/i);
+
+    const salidaPruebas = path.join(carpeta, 'salida-pruebas');
+    const pruebas = ejecutarBuild(`node ${scriptRel} ${rutaRelativa(salidaPruebas)}`, {
+      SITIO_FINAL: '1',
+      SITIO_PRUEBAS: '1',
+    });
+    expect(pruebas.estado, pruebas.salida).not.toBe(0);
+    expect(pruebas.salida).toMatch(/build final no puede ser demo ni de pruebas/i);
+  } finally {
+    rmSync(carpeta, { recursive: true, force: true });
+  }
+});
+
+test('26. build-final no hereda LEGAL_ORIGEN_PRUEBAS y sigue fallando por los documentos reales', () => {
+  test.setTimeout(180_000);
+  const copia = crearCopiaLimpiaV1('legal-final-no-hereda-origen');
+  const salida = path.join(TEST_RESULTS, 'legal-build-final-no-hereda');
+  const salidaMinusculas = path.join(TEST_RESULTS, 'legal-build-final-no-hereda-minusculas');
+  try {
+    const resultado = ejecutarBuild(`node scripts/build-final.mjs --outDir ${rutaRelativa(salida)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(resultado.estado, resultado.salida).not.toBe(0);
+    expect(resultado.salida).toContain(
+      'src/content/legal/terminos/v1.md: es borrador y tiene 6 marcas PENDIENTE',
+    );
+    expect(resultado.salida).toContain('src/content/legal/aviso-privacidad/v1.md: es borrador');
+
+    const minusculas = ejecutarBuild(
+      `node scripts/build-final.mjs --outDir ${rutaRelativa(salidaMinusculas)}`,
+      { legal_origen_pruebas: rutaRelativa(copia.origen) },
+    );
+    expect(minusculas.estado, minusculas.salida).not.toBe(0);
+    expect(minusculas.salida).toContain(
+      'src/content/legal/terminos/v1.md: es borrador y tiene 6 marcas PENDIENTE',
+    );
+  } finally {
+    rmSync(copia.carpeta, { recursive: true, force: true });
+    rmSync(salida, { recursive: true, force: true });
+    rmSync(salidaMinusculas, { recursive: true, force: true });
+  }
+});
+
+test('27. La fecha del build se calcula una sola vez por proceso', () => {
+  const clave = Symbol.for('pharos.legal.fechaBuild');
+  const almacen = globalThis as unknown as Record<symbol, string | undefined>;
+  const globalMutable = globalThis as unknown as { Date: DateConstructor };
+  const fechaPrevia = almacen[clave];
+  const DateReal = globalMutable.Date;
+  const dateFijo = (iso: string): DateConstructor => {
+    function FechaFija(...args: unknown[]): Date {
+      if (args.length === 0) return new DateReal(iso);
+      return new (DateReal as unknown as new (...valores: unknown[]) => Date)(...args);
+    }
+    const constructorFecha = FechaFija as unknown as DateConstructor;
+    constructorFecha.now = () => new DateReal(iso).getTime();
+    constructorFecha.parse = DateReal.parse;
+    constructorFecha.UTC = DateReal.UTC;
+    return constructorFecha;
+  };
+  try {
+    delete almacen[clave];
+    globalMutable.Date = dateFijo('2026-12-20T04:30:00.000Z');
+    const primera = fechaLegalDelBuild();
+    expect(primera).toBe('2026-12-19');
+    globalMutable.Date = dateFijo('2026-12-21T04:30:00.000Z');
+    expect(fechaHoyBogota()).toBe('2026-12-20');
+    expect(fechaLegalDelBuild()).toBe(primera);
+    expect(fechaLegalDelBuild()).toBe('2026-12-19');
+  } finally {
+    globalMutable.Date = DateReal;
+    if (fechaPrevia === undefined) {
+      delete almacen[clave];
+    } else {
+      almacen[clave] = fechaPrevia;
+    }
+  }
+});
+
+test('28. El script de Imprimir queda dentro de body y antes de </body>', async ({ request }) => {
+  const urls = PAGINAS.flatMap((pagina) => [
+    `/legal/${pagina.documento}/`,
+    `/legal/${pagina.documento}/${FECHA_VERSION}/`,
+  ]);
+  for (const url of urls) {
+    const respuesta = await request.get(url);
+    expect(respuesta.status(), url).toBe(200);
+    const html = await respuesta.text();
+    const ultimoScript = html.lastIndexOf('<script');
+    const cierreBody = html.indexOf('</body>');
+    const cierreHtml = html.indexOf('</html>');
+    expect(ultimoScript, `${url} debe tener script`).toBeGreaterThanOrEqual(0);
+    expect(cierreBody, `${url} debe cerrar body`).toBeGreaterThanOrEqual(0);
+    expect(ultimoScript, `${url} script antes de </body>`).toBeLessThan(cierreBody);
+    expect(cierreBody, `${url} body antes de </html>`).toBeLessThan(cierreHtml);
+    expect(html.slice(cierreBody), `${url} sin scripts después de body`).not.toContain('<script');
+  }
+});
+
+test('29. esRutaLegalFechada reconoce solo los cuatro documentos con página', async () => {
+  const modulo = (await import(new URL('../astro.config.mjs', import.meta.url).href)) as {
+    esRutaLegalFechada: (valor: string) => boolean;
+  };
+  const { esRutaLegalFechada } = modulo;
+  for (const valor of [
+    '/legal/terminos/2026-12-19/',
+    '/legal/reembolso/2026-12-19',
+    '/legal/datos-personales/2026-12-19/',
+    '/legal/cookies/2026-12-19/',
+    'https://ejemplo.com/legal/terminos/2026-12-19/',
+  ]) {
+    expect(esRutaLegalFechada(valor), valor).toBe(true);
+  }
+  for (const valor of [
+    '/legal/otro/2026-12-19/',
+    '/legal/terminos/2026-12-19/x',
+    '/legal/terminos/2026-1-19/',
+    '/legal/terminos/2026-12-1/',
+    '/legal/terminos/12026-12-19/',
+    '/x/legal/terminos/2026-12-19/',
+    '/legal/aviso-privacidad/2026-12-19/',
+  ]) {
+    expect(esRutaLegalFechada(valor), valor).toBe(false);
+  }
+});
+
+test('30. Con SITIO_DEMO=1 la revisión SEO también detecta problemas en las páginas fechadas', () => {
+  test.setTimeout(300_000);
+  const copia = crearCopiaLimpiaV1('legal-demo-seo-fechada');
+  const carpetaTerminos = path.join(copia.origen, 'terminos');
+  writeFileSync(
+    path.join(carpetaTerminos, 'v1.md'),
+    contenidoTerminos(1, '2025-01-01', false, '# Encabezado extra'),
+    'utf8',
+  );
+  writeFileSync(path.join(carpetaTerminos, 'v2.md'), contenidoTerminos(2, '2025-12-19', false), 'utf8');
+  const salidaCopia = path.join(TEST_RESULTS, 'legal-build-demo-seo-fechada');
+  const salidaReal = path.join(TEST_RESULTS, 'legal-build-demo-seo-real');
+  try {
+    const copiaDemo = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaCopia)}`, {
+      SITIO_DEMO: '1',
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(copiaDemo.estado, copiaDemo.salida).not.toBe(0);
+    expect(copiaDemo.salida).toContain('/legal/terminos/2025-01-01/');
+    expect(copiaDemo.salida).toMatch(/ R1 \(/);
+
+    const realDemo = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaReal)}`, {
+      SITIO_DEMO: '1',
+    });
+    expect(realDemo.estado, realDemo.salida).toBe(0);
+    expect(realDemo.salida).toMatch(/Revisión SEO: \d+ páginas sin problemas/);
+  } finally {
+    rmSync(copia.carpeta, { recursive: true, force: true });
+    rmSync(salidaCopia, { recursive: true, force: true });
+    rmSync(salidaReal, { recursive: true, force: true });
+  }
+});
+
+test('31. Una versión con vigencia igual a la fecha del build se publica y genera su .md', () => {
+  test.setTimeout(240_000);
+  const hoy = fechaHoyBogota();
+  const copia = crearCopiaLimpiaV1('legal-vigencia-hoy');
+  const contenidoV2 = contenidoTerminos(2, hoy, false);
+  writeFileSync(path.join(copia.origen, 'terminos', 'v2.md'), contenidoV2, 'utf8');
+  const salida = path.join(TEST_RESULTS, 'legal-build-vigencia-hoy');
+  try {
+    const resultado = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salida)}`, {
+      SITIO_FINAL: '1',
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(resultado.estado, resultado.salida).toBe(0);
+
+    const rutaPagina = path.join(salida, 'legal', 'terminos', hoy, 'index.html');
+    expect(existsSync(rutaPagina)).toBe(true);
+    const pagina = readFileSync(rutaPagina, 'utf8');
+    expect(pagina).toContain(`Versión 2 · Vigente desde el ${formatearFechaLarga(hoy)}`);
+
+    const rutaMd = path.join(salida, 'legal', 'terminos', 'v2.md');
+    expect(existsSync(rutaMd)).toBe(true);
+    expect(readFileSync(rutaMd, 'utf8')).toBe(contenidoV2);
+  } finally {
+    rmSync(copia.carpeta, { recursive: true, force: true });
+    rmSync(salida, { recursive: true, force: true });
   }
 });

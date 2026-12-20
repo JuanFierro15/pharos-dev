@@ -4,7 +4,7 @@ import { cargarVersionesLegales } from '../../../../components/legal/coleccion.t
 import {
   DOCUMENTOS_CON_PAGINA,
   elegirVigente,
-  fechaHoyBogota,
+  fechaLegalDelBuild,
   resaltarMarcas,
   versionesAnteriores,
   type DocumentoLegal,
@@ -23,34 +23,36 @@ interface Props {
 
 export async function getStaticPaths() {
   const grupos = await cargarVersionesLegales();
-  const fecha = fechaHoyBogota();
+  const fecha = fechaLegalDelBuild();
   return DOCUMENTOS_CON_PAGINA.flatMap((documento) => {
     const versiones = grupos.get(documento) ?? [];
     const vigente = elegirVigente(documento, versiones, fecha);
-    return versiones.map((entrada) => {
-      const esVigente = entrada.version === vigente.version;
-      const anteriores: EnlaceVersion[] = esVigente
-        ? versionesAnteriores(versiones, vigente).map((version) => ({
-            version: version.version,
-            vigencia: version.vigencia,
-            href: `/legal/${documento}/${version.vigencia}/`,
-          }))
-        : [];
-      const props: Props = {
-        documento,
-        tituloDocumento: entrada.titulo,
-        version: entrada.version,
-        vigencia: entrada.vigencia,
-        html: resaltarMarcas(entrada.html),
-        esVigente,
-        versionesAnteriores: anteriores,
-        noindex: true,
-      };
-      return {
-        params: { documento, vigencia: entrada.vigencia },
-        props,
-      };
-    });
+    return versiones
+      .filter((entrada) => entrada.vigencia <= fecha)
+      .map((entrada) => {
+        const esVigente = entrada.version === vigente.version;
+        const anteriores: EnlaceVersion[] = esVigente
+          ? versionesAnteriores(versiones, vigente, fecha).map((version) => ({
+              version: version.version,
+              vigencia: version.vigencia,
+              href: `/legal/${documento}/${version.vigencia}/`,
+            }))
+          : [];
+        const props: Props = {
+          documento,
+          tituloDocumento: entrada.titulo,
+          version: entrada.version,
+          vigencia: entrada.vigencia,
+          html: resaltarMarcas(entrada.html),
+          esVigente,
+          versionesAnteriores: anteriores,
+          noindex: true,
+        };
+        return {
+          params: { documento, vigencia: entrada.vigencia },
+          props,
+        };
+      });
   });
 }
 

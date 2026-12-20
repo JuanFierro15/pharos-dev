@@ -4,7 +4,7 @@ import { cargarVersionesLegales } from '../../../components/legal/coleccion.ts';
 import {
   DOCUMENTOS_CON_PAGINA,
   elegirVigente,
-  fechaHoyBogota,
+  fechaLegalDelBuild,
   resaltarMarcas,
   versionesAnteriores,
   type DocumentoLegal,
@@ -23,11 +23,11 @@ interface Props {
 
 export async function getStaticPaths() {
   const grupos = await cargarVersionesLegales();
-  const fecha = fechaHoyBogota();
+  const fecha = fechaLegalDelBuild();
   return DOCUMENTOS_CON_PAGINA.map((documento) => {
     const versiones = grupos.get(documento) ?? [];
     const vigente = elegirVigente(documento, versiones, fecha);
-    const anteriores: EnlaceVersion[] = versionesAnteriores(versiones, vigente).map(
+    const anteriores: EnlaceVersion[] = versionesAnteriores(versiones, vigente, fecha).map(
       (version) => ({
         version: version.version,
         vigencia: version.vigencia,
