@@ -186,6 +186,28 @@ export function versionesAnteriores<T extends VersionConFecha>(
   );
 }
 
+/**
+ * Las versiones de un documento que el sitio publica en la fecha dada, de la
+ * más vieja a la más nueva. Es la única fuente de esa decisión: la usan las
+ * rutas de src/pages/legal/** y el freno del build final, así que el freno
+ * revisa exactamente lo que se publica. Los documentos con página publican la
+ * vigente y las anteriores ya en vigor; los demás (el aviso de privacidad,
+ * que va debajo del formulario), solo la vigente.
+ */
+export function versionesPublicadas<T extends VersionConFecha>(
+  documento: DocumentoLegal | string,
+  versiones: readonly T[],
+  fecha: string = fechaLegalDelBuild(),
+): T[] {
+  const vigente = elegirVigente(documento, versiones, fecha);
+  if (!(DOCUMENTOS_CON_PAGINA as readonly string[]).includes(documento)) {
+    return [vigente];
+  }
+  return ordenarVersiones(versiones)
+    .reverse()
+    .filter((version) => version.vigencia <= fecha);
+}
+
 export function resaltarMarcas(html: string): string {
   return html.replace(
     /\[\[(PENDIENTE|EJEMPLO):([\s\S]*?)\]\]/gi,
@@ -350,8 +372,16 @@ export function validarFechasCrudas(origen: string = origenLegal()): void {
     let versionCruda: string | null = null;
     for (let indice = 1; indice < cierre; indice += 1) {
       const linea = lineas[indice];
+      if (linea.trim() === '') continue;
       const posicion = linea.indexOf(':');
-      if (posicion === -1) continue;
+      // Un comentario, una línea con sangría o un valor de varias líneas los
+      // acepta YAML, pero no los dos lectores de texto (el del freno y
+      // scripts/vigentes.mjs): se rechazan aquí para que los tres vean lo mismo.
+      if (posicion === -1 || /^[\s#]/.test(linea) || /^[>|]/.test(linea.slice(posicion + 1).trim())) {
+        throw new Error(
+          `${vista}: la línea ${indice + 1} del front matter no es "campo: valor" en una sola línea. Escribe cada campo en su línea, sin sangría ni comentarios.`,
+        );
+      }
       const campoCrudo = linea.slice(0, posicion).trim();
       const campo = campoCrudo.replace(/["']/g, '');
       if (
@@ -372,6 +402,9 @@ export function validarFechasCrudas(origen: string = origenLegal()): void {
         throw new Error(
           `${vista}: el valor de ${campo} no puede llevar comillas ni comentarios. Escríbelo sin comillas ni comentarios (# elimina el resto de la línea).`,
         );
+      }
+      if (campo === 'borrador' && valor !== 'true' && valor !== 'false') {
+        throw new Error(`${vista}: el campo borrador debe ser true o false, en minúsculas.`);
       }
       if (campo === 'vigencia') vigenciaCruda = valor;
       if (campo === 'documento') documentoCrudo = valor;
@@ -487,33 +520,44 @@ export function problemasFrenoFinal(
   origen: string = origenLegal(),
   fecha: string = fechaLegalDelBuild(),
 ): string[] {
+  // Primero la forma de los archivos, con los mensajes que dicen qué corregir.
+  validarFechasCrudas(origen);
   const archivos = leerArchivosLegales(origen);
   validarVersionesUnicas(archivos);
   const problemas: string[] = [];
 
   for (const documento of DOCUMENTOS) {
     const versiones = archivos.filter((archivo) => archivo.documento === documento);
-    const vigente = elegirVigente(documento, versiones, fecha);
-    const pendientes = contarMarcas(vigente.contenido, 'PENDIENTE');
-    const ejemplos = contarMarcas(vigente.contenido, 'EJEMPLO');
-    const motivos: string[] = [];
-    if (vigente.borrador) {
-      motivos.push('es borrador');
-    }
-    if (pendientes > 0 || ejemplos > 0) {
-      const partes: string[] = [];
-      if (pendientes > 0) {
-        partes.push(`${pendientes} ${pendientes === 1 ? 'marca' : 'marcas'} PENDIENTE`);
+    // Todo lo que se publica, también las versiones anteriores: una que de
+    // verdad estuvo vigente en el sitio final pasó este freno, así que nunca
+    // es borrador ni tiene marcas.
+    for (const version of versionesPublicadas(documento, versiones, fecha)) {
+      const motivo = motivosFreno(version);
+      if (motivo !== null) {
+        problemas.push(`${version.archivo}: ${motivo}`);
       }
-      if (ejemplos > 0) {
-        partes.push(`${ejemplos} ${ejemplos === 1 ? 'marca' : 'marcas'} EJEMPLO`);
-      }
-      motivos.push(`tiene ${partes.join(' y ')}`);
-    }
-    if (motivos.length > 0) {
-      problemas.push(`${vigente.archivo}: ${motivos.join(' y ')}`);
     }
   }
 
   return problemas;
+}
+
+function motivosFreno(version: ArchivoLegalLeido): string | null {
+  const pendientes = contarMarcas(version.contenido, 'PENDIENTE');
+  const ejemplos = contarMarcas(version.contenido, 'EJEMPLO');
+  const motivos: string[] = [];
+  if (version.borrador) {
+    motivos.push('es borrador');
+  }
+  if (pendientes > 0 || ejemplos > 0) {
+    const partes: string[] = [];
+    if (pendientes > 0) {
+      partes.push(`${pendientes} ${pendientes === 1 ? 'marca' : 'marcas'} PENDIENTE`);
+    }
+    if (ejemplos > 0) {
+      partes.push(`${ejemplos} ${ejemplos === 1 ? 'marca' : 'marcas'} EJEMPLO`);
+    }
+    motivos.push(`tiene ${partes.join(' y ')}`);
+  }
+  return motivos.length > 0 ? motivos.join(' y ') : null;
 }

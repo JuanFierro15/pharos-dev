@@ -7,6 +7,7 @@ import {
   fechaLegalDelBuild,
   resaltarMarcas,
   versionesAnteriores,
+  versionesPublicadas,
   type DocumentoLegal,
 } from '../../../../lib/legal.ts';
 
@@ -27,8 +28,7 @@ export async function getStaticPaths() {
   return DOCUMENTOS_CON_PAGINA.flatMap((documento) => {
     const versiones = grupos.get(documento) ?? [];
     const vigente = elegirVigente(documento, versiones, fecha);
-    return versiones
-      .filter((entrada) => entrada.vigencia <= fecha)
+    return versionesPublicadas(documento, versiones, fecha)
       .map((entrada) => {
         const esVigente = entrada.version === vigente.version;
         const anteriores: EnlaceVersion[] = esVigente
