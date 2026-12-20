@@ -10,7 +10,10 @@ return [
     'origenes' => [
         'https://pharos.example',
     ],
+    // Entero de 1 en adelante: envíos por hora desde una misma IP.
     'limite_por_hora' => 5,
+    // Cambia la sal por una de 16 caracteres o más: con esta de ejemplo, o
+    // con una más corta, el formulario responde error interno.
     'sal_ip' => 'cambia-esta-sal-por-una-cadena-larga-y-aleatoria',
     'vigentes' => __DIR__ . '/vigentes.json',
     'base_datos' => [

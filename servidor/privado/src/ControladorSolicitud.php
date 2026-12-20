@@ -14,6 +14,13 @@ final class ControladorSolicitud
 {
     private const MAXIMO_CUERPO = 16384;
 
+    // Esquema y dominio (con puerto opcional), sin ruta: solo se admite la barra final.
+    private const FORMA_ORIGEN = '#^https?://[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*(:[0-9]{1,5})?/?$#D';
+
+    private const LARGO_MINIMO_SAL = 16;
+
+    private const SAL_EJEMPLO = 'cambia-esta-sal-por-una-cadena-larga-y-aleatoria';
+
     /**
      * @param array<string, mixed> $config
      */
@@ -42,6 +49,7 @@ final class ControladorSolicitud
     public function manejar(array $servidor, string|Closure $cuerpo): Respuesta
     {
         try {
+            $this->comprobarConfiguracion();
             $metodo = $servidor['REQUEST_METHOD'] ?? '';
             if ($metodo !== 'POST') {
                 return new Respuesta(405, ['error' => 'metodo'], ['Allow' => 'POST']);
@@ -104,10 +112,39 @@ final class ControladorSolicitud
                 : '';
 
             return $procesador->procesar($datos, $ip, $agente);
+        } catch (ConfiguracionInvalida $excepcion) {
+            error_log('solicitud: configuracion invalida: ' . $excepcion->getMessage());
+
+            return new Respuesta(500, ['error' => 'interno']);
         } catch (Throwable $excepcion) {
             error_log('solicitud: error interno');
 
             return new Respuesta(500, ['error' => 'interno']);
+        }
+    }
+
+    /**
+     * Un valor mal puesto en config.php no debe abrir el formulario a otro
+     * dominio, dejar la huella de la IP sin sal ni bloquear a todos.
+     */
+    private function comprobarConfiguracion(): void
+    {
+        $origenes = $this->config['origenes'] ?? null;
+        if (!is_array($origenes) || $origenes === []) {
+            throw new ConfiguracionInvalida('origenes');
+        }
+        foreach ($origenes as $origen) {
+            if (!is_string($origen) || preg_match(self::FORMA_ORIGEN, $origen) !== 1) {
+                throw new ConfiguracionInvalida('origenes');
+            }
+        }
+        $limite = $this->config['limite_por_hora'] ?? null;
+        if (!is_int($limite) || $limite < 1) {
+            throw new ConfiguracionInvalida('limite_por_hora');
+        }
+        $sal = $this->config['sal_ip'] ?? null;
+        if (!is_string($sal) || strlen($sal) < self::LARGO_MINIMO_SAL || $sal === self::SAL_EJEMPLO) {
+            throw new ConfiguracionInvalida('sal_ip');
         }
     }
 
