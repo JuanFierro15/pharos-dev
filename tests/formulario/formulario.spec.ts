@@ -1063,11 +1063,7 @@ test('F23. Tras un fallo de red, el reintento correcto da dos peticiones y un so
 }) => {
   const peticiones = await interceptar(page, (route, _peticion, numero) => {
     if (numero === 1) {
-      return route.fulfill({
-        status: 500,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'interno' }),
-      });
+      return route.abort('failed');
     }
     return route.fulfill({
       status: 201,
@@ -1078,7 +1074,7 @@ test('F23. Tras un fallo de red, el reintento correcto da dos peticiones y un so
   await abrir(page);
   await llenar(page);
   await botonEnviar(page).click();
-  await expect(page.locator('#contacto [role="alert"]')).toHaveText(MSG.general);
+  await expect(page.locator('#contacto [role="alert"]')).toHaveText(MSG.conexion);
   await expect(page.locator('#contacto form')).toBeVisible();
   expect(peticiones).toHaveLength(1);
 
