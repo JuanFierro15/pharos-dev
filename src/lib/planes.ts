@@ -24,6 +24,7 @@ export interface GrupoPlanes {
 }
 
 export interface Extra {
+  id: 'menu-qr' | 'seccion-adicional';
   nombre: string;
   unico: number;
 }
@@ -137,6 +138,6 @@ export const gruposPlanes: readonly GrupoPlanes[] = [
 ];
 
 export const extras: readonly Extra[] = [
-  { nombre: 'Menú digital con QR', unico: 150000 },
-  { nombre: 'Sección adicional', unico: 50000 },
+  { id: 'menu-qr', nombre: 'Menú digital con QR', unico: 150000 },
+  { id: 'seccion-adicional', nombre: 'Sección adicional', unico: 50000 },
 ];
