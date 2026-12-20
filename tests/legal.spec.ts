@@ -1,0 +1,980 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import {
+  DOCUMENTOS,
+  DOCUMENTOS_CON_PAGINA,
+  elegirVigente,
+  esProblemaTituloLegalPermitido,
+  fechaHoyBogota,
+  fechaValida,
+  formatearFechaLarga,
+  leerArchivosLegales,
+  problemasFrenoFinal,
+  resaltarMarcas,
+  validarFechasCrudas,
+  validarVersionesUnicas,
+  versionVigente,
+} from '../src/lib/legal.ts';
+import { esquemaLegal } from '../src/components/legal/esquema.ts';
+
+const RAIZ = process.cwd();
+const TEST_RESULTS = path.resolve(RAIZ, 'test-results');
+const FECHA_VERSION = '2026-12-19';
+const LINEA_VERSION = 'Versión 1 · Vigente desde el 19 de diciembre de 2026';
+
+const PAGINAS = [
+  {
+    documento: 'terminos',
+    titulo: 'Términos y condiciones',
+    enlacePie: 'Términos y condiciones',
+  },
+  {
+    documento: 'datos-personales',
+    titulo: 'Política de tratamiento de datos personales y privacidad',
+    enlacePie: 'Tratamiento de datos personales',
+  },
+  {
+    documento: 'cookies',
+    titulo: 'Política de cookies',
+    enlacePie: 'Política de cookies',
+  },
+  {
+    documento: 'reembolso',
+    titulo: 'Política de reembolso y retracto',
+    enlacePie: 'Reembolso y retracto',
+  },
+] as const;
+
+function rutaRelativa(rutaAbsoluta: string): string {
+  return path.relative(RAIZ, rutaAbsoluta).split(path.sep).join('/');
+}
+
+function ejecutarBuild(
+  comando: string,
+  variables: Record<string, string | undefined>,
+): { estado: number | null; salida: string } {
+  const env: Record<string, string | undefined> = { ...process.env };
+  env.SITIO_URL = 'https://ejemplo.com';
+  delete env.SITIO_DEMO;
+  delete env.SITIO_PRUEBAS;
+  delete env.SITIO_PRUEBA_SEO;
+  delete env.SITIO_FINAL;
+  delete env.LEGAL_ORIGEN_PRUEBAS;
+  for (const [clave, valor] of Object.entries(variables)) {
+    if (valor === undefined) {
+      delete env[clave];
+    } else {
+      env[clave] = valor;
+    }
+  }
+  const resultado = spawnSync(comando, {
+    cwd: RAIZ,
+    env,
+    encoding: 'utf8',
+    timeout: 120_000,
+    shell: true,
+  });
+  return {
+    estado: resultado.status,
+    salida: `${resultado.stdout ?? ''}\n${resultado.stderr ?? ''}`,
+  };
+}
+
+function crearCopiaLegal(nombre: string): { carpeta: string; origen: string } {
+  const carpeta = path.join(TEST_RESULTS, nombre);
+  rmSync(carpeta, { recursive: true, force: true });
+  mkdirSync(carpeta, { recursive: true });
+  const origen = path.join(carpeta, 'legal');
+  cpSync(path.join(RAIZ, 'src', 'content', 'legal'), origen, { recursive: true });
+  return { carpeta, origen };
+}
+
+function prepararCopiaLimpia(nombre: string): { carpeta: string; origen: string } {
+  const copia = crearCopiaLegal(nombre);
+  for (const documento of DOCUMENTOS) {
+    const carpetaDocumento = path.join(copia.origen, documento);
+    const rutaV1 = path.join(carpetaDocumento, 'v1.md');
+    const original = readFileSync(rutaV1, 'utf8').replace(/\r\n/g, '\n');
+    const v1 = original.replace(/^vigencia: .*$/m, 'vigencia: 2025-01-01');
+    writeFileSync(rutaV1, v1, 'utf8');
+    const v2 = original
+      .replace(/^version: \d+$/m, 'version: 2')
+      .replace(/^vigencia: .*$/m, 'vigencia: 2025-12-19')
+      .replace(/^borrador: true$/m, 'borrador: false')
+      .replace(/\[\[(?:PENDIENTE|EJEMPLO):\s*([\s\S]*?)\]\]/g, '$1');
+    writeFileSync(path.join(carpetaDocumento, 'v2.md'), v2, 'utf8');
+  }
+  return copia;
+}
+
+async function enfocarConTab(page: Page, nombre: string, etiquetaEsperada: string): Promise<void> {
+  for (let intento = 0; intento < 25; intento += 1) {
+    await page.keyboard.press('Tab');
+    const activo = await page.evaluate(() => {
+      const elemento = document.activeElement as HTMLElement | null;
+      if (!elemento) return null;
+      const estilo = getComputedStyle(elemento);
+      return {
+        etiqueta: elemento.tagName.toLowerCase(),
+        texto: (elemento.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        aria: elemento.getAttribute('aria-label') ?? '',
+        estiloBorde: estilo.outlineStyle,
+        anchoBorde: estilo.outlineWidth,
+      };
+    });
+    if (activo === null) continue;
+    const nombreVisible = activo.texto !== '' ? activo.texto : activo.aria;
+    if (nombreVisible === nombre) {
+      expect(activo.etiqueta, `etiqueta de ${nombre}`).toBe(etiquetaEsperada);
+      expect(activo.estiloBorde, `foco visible en ${nombre}`).not.toBe('none');
+      expect(activo.anchoBorde, `foco visible en ${nombre}`).not.toBe('0px');
+      return;
+    }
+  }
+  throw new Error(`No se llegó con Tab a "${nombre}".`);
+}
+
+test('1. Las cuatro páginas vigentes responden 200 con su h1, versión, título, descripción y canonical', async ({
+  page,
+}) => {
+  for (const pagina of PAGINAS) {
+    const url = `/legal/${pagina.documento}/`;
+    const respuesta = await page.goto(url);
+    expect(respuesta?.status(), url).toBe(200);
+
+    await expect(page).toHaveTitle(`${pagina.titulo} | Pharos Dev`);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1')).toHaveText(pagina.titulo);
+    await expect(page.getByText(LINEA_VERSION, { exact: true })).toBeVisible();
+
+    const descripcion = await page.locator('meta[name="description"]').getAttribute('content');
+    expect(descripcion, `descripción de ${pagina.documento}`).not.toBeNull();
+    expect(descripcion!.length, `descripción de ${pagina.documento}`).toBeGreaterThanOrEqual(70);
+    expect(descripcion!.length, `descripción de ${pagina.documento}`).toBeLessThanOrEqual(160);
+
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      `https://ejemplo.com/legal/${pagina.documento}/`,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(page.getByText('Esta versión ya no está vigente.', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Versiones anteriores' })).toHaveCount(0);
+
+    await expect(page.locator('header.legal-barra a[href="/"]')).toHaveCount(2);
+    await expect(page.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/');
+    await expect(page.locator('footer.pie')).toBeVisible();
+
+    const descargar = page.getByRole('link', { name: 'Descargar' });
+    await expect(descargar).toHaveAttribute('href', `/legal/${pagina.documento}/v1.md`);
+    await expect(descargar).toHaveAttribute('download', '');
+    await expect(page.getByRole('button', { name: 'Imprimir' })).toBeVisible();
+
+    const orden = await page.evaluate(() => {
+      const h1 = document.querySelector('h1');
+      const version = document.querySelector('.legal-version');
+      const acciones = document.querySelector('.legal-acciones');
+      if (!h1 || !version || !acciones) return false;
+      return (
+        (h1.compareDocumentPosition(version) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+        (version.compareDocumentPosition(acciones) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+      );
+    });
+    expect(orden, `orden de h1, versión y acciones en ${url}`).toBe(true);
+  }
+});
+
+test('2. Las páginas fechadas responden 200 con noindex y sin canonical; aviso de privacidad no tiene página', async ({
+  page,
+  request,
+}) => {
+  for (const pagina of PAGINAS) {
+    const url = `/legal/${pagina.documento}/${FECHA_VERSION}/`;
+    const respuesta = await page.goto(url);
+    expect(respuesta?.status(), url).toBe(200);
+    await expect(page.locator('h1')).toHaveText(pagina.titulo);
+    await expect(page.getByText(LINEA_VERSION, { exact: true })).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'noindex, nofollow',
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+    await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
+    await expect(page.getByText('Esta versión ya no está vigente.', { exact: true })).toHaveCount(0);
+  }
+
+  const ausente = await request.get('/legal/aviso-privacidad/');
+  expect(ausente.status()).toBe(404);
+
+  const sitemapRespuesta = await request.get('/sitemap-0.xml');
+  expect(sitemapRespuesta.status()).toBe(200);
+  const sitemap = await sitemapRespuesta.text();
+  for (const pagina of PAGINAS) {
+    expect(sitemap).toContain(`<loc>https://ejemplo.com/legal/${pagina.documento}/</loc>`);
+  }
+  expect(sitemap).not.toMatch(/\/legal\/[\w-]+\/\d{4}-\d{2}-\d{2}\//);
+});
+
+test('3. Desde el pie de / se llega a cada documento legal y ninguno da 404', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+  const enlaces = page.locator('footer.pie a[href^="/legal/"]');
+  await expect(enlaces).toHaveCount(4);
+  const hrefs = await enlaces.evaluateAll((elementos) =>
+    elementos.map((elemento) => elemento.getAttribute('href')),
+  );
+  expect(hrefs).toEqual([
+    '/legal/terminos',
+    '/legal/datos-personales',
+    '/legal/cookies',
+    '/legal/reembolso',
+  ]);
+
+  for (const href of hrefs) {
+    const respuesta = await request.get(href!);
+    expect(respuesta.status(), href!).toBe(200);
+  }
+
+  for (const indice of [1, 3]) {
+    await page.goto('/');
+    const enlace = page.locator('footer.pie a[href^="/legal/"]').nth(indice);
+    await expect(enlace).toHaveText(PAGINAS[indice].enlacePie);
+    const esperaRespuesta = page.waitForResponse(
+      (respuesta) =>
+        respuesta.request().resourceType() === 'document' && respuesta.url().includes('/legal/'),
+    );
+    await enlace.click();
+    const respuesta = await esperaRespuesta;
+    expect(respuesta.status(), `clic en ${PAGINAS[indice].documento}`).toBe(200);
+    await expect(page.locator('h1')).toHaveText(PAGINAS[indice].titulo);
+  }
+});
+
+test('4. El .md de cada versión responde 200 y su SHA-256 coincide con el archivo y con vigentes.mjs', async ({
+  request,
+}) => {
+  mkdirSync(TEST_RESULTS, { recursive: true });
+  const salida = path.join(TEST_RESULTS, 'legal-vigentes-prueba.json');
+  rmSync(salida, { force: true });
+  try {
+    const script = spawnSync(
+      process.execPath,
+      ['scripts/vigentes.mjs', '--fecha', FECHA_VERSION, '--salida', salida],
+      { cwd: RAIZ, encoding: 'utf8' },
+    );
+    expect(script.status, `${script.stdout}\n${script.stderr}`).toBe(0);
+    const vigentes = JSON.parse(readFileSync(salida, 'utf8')) as {
+      documentos: Record<string, { version: number; huella: string }>;
+    };
+
+    for (const documento of DOCUMENTOS_CON_PAGINA) {
+      const carpeta = path.join(RAIZ, 'src', 'content', 'legal', documento);
+      const archivos = readdirSync(carpeta)
+        .filter((archivo) => /^v\d+\.md$/.test(archivo))
+        .sort();
+      expect(archivos.length, documento).toBeGreaterThan(0);
+
+      for (const archivo of archivos) {
+        const url = `/legal/${documento}/${archivo}`;
+        const respuesta = await request.get(url);
+        expect(respuesta.status(), url).toBe(200);
+        const tipo = (respuesta.headers()['content-type'] ?? '').toLowerCase();
+        expect(tipo, url).toContain('text/markdown');
+
+        const cuerpo = await respuesta.body();
+        const huellaRespuesta = createHash('sha256').update(cuerpo).digest('hex');
+        const fuente = readFileSync(path.join(carpeta, archivo), 'utf8').replace(/\r\n/g, '\n');
+        const huellaArchivo = createHash('sha256').update(fuente, 'utf8').digest('hex');
+        expect(huellaRespuesta, `${url} frente al archivo`).toBe(huellaArchivo);
+
+        const numero = Number(archivo.slice(1, -3));
+        if (vigentes.documentos[documento]?.version === numero) {
+          expect(huellaRespuesta, `${url} frente a vigentes.mjs`).toBe(
+            vigentes.documentos[documento].huella,
+          );
+        }
+      }
+    }
+  } finally {
+    rmSync(salida, { force: true });
+  }
+});
+
+test('5. Las marcas PENDIENTE y EJEMPLO se muestran resaltadas sin corchetes', async ({ page }) => {
+  await page.goto('/legal/datos-personales/');
+  const marcas = page.locator('mark.legal-marca');
+  await expect(marcas).toHaveCount(5);
+  const textos = await marcas.allTextContents();
+  for (const texto of textos) {
+    expect(texto).toMatch(/^Pendiente: \S/);
+  }
+  await expect(marcas.first()).toContainText('Pendiente: cédula o NIT');
+
+  for (const pagina of PAGINAS) {
+    await page.goto(`/legal/${pagina.documento}/`);
+    const visible = await page.locator('main').innerText();
+    expect(visible, pagina.documento).not.toContain('[[');
+    expect(visible, pagina.documento).not.toContain(']]');
+  }
+
+  const html = resaltarMarcas(
+    '<p>Falta [[PENDIENTE: el correo]] y [[EJEMPLO: un precio de prueba]].</p>',
+  );
+  expect(html).toContain('<mark class="legal-marca">Pendiente: el correo</mark>');
+  expect(html).toContain('<mark class="legal-marca">Ejemplo: un precio de prueba</mark>');
+  expect(html).not.toContain('[[');
+  expect(html).not.toContain(']]');
+
+  const multilinea = resaltarMarcas('<p>[[EJEMPLO: dato\nen dos líneas]]</p>');
+  expect(multilinea).toContain('<mark class="legal-marca">Ejemplo: dato\nen dos líneas</mark>');
+});
+
+test('6. Sin desborde horizontal a 360 y 1440 px, axe sin violaciones graves y teclado con foco visible', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  for (const pagina of PAGINAS) {
+    const url = `/legal/${pagina.documento}/`;
+    for (const ancho of [360, 1440]) {
+      await page.setViewportSize({ width: ancho, height: 800 });
+      await page.goto(url);
+      const sinDesborde = await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      );
+      expect(sinDesborde, `${url} a ${ancho}px no debe desbordar`).toBe(true);
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(url);
+    const resultado = await new AxeBuilder({ page }).analyze();
+    const graves = resultado.violations.filter(
+      (violacion) => violacion.impact === 'serious' || violacion.impact === 'critical',
+    );
+    expect(graves, `violaciones graves en ${url}`).toEqual([]);
+
+    await page.goto(url);
+    await enfocarConTab(page, 'Volver al inicio', 'a');
+    await enfocarConTab(page, 'Imprimir', 'button');
+    await enfocarConTab(page, 'Descargar', 'a');
+  }
+});
+
+test('7. Las páginas legales no traen scripts en línea ni atributos on*, y Imprimir llama a window.print()', async ({
+  page,
+  request,
+}) => {
+  const urls = PAGINAS.flatMap((pagina) => [
+    `/legal/${pagina.documento}/`,
+    `/legal/${pagina.documento}/${FECHA_VERSION}/`,
+  ]);
+  for (const url of urls) {
+    const respuesta = await request.get(url);
+    expect(respuesta.status(), url).toBe(200);
+    const html = await respuesta.text();
+    const etiquetasScript = [...html.matchAll(/<script\b([^>]*)>/gi)];
+    const sinSrc = etiquetasScript.filter((coincidencia) => !/\bsrc\s*=/i.test(coincidencia[1]));
+    expect(sinSrc.map((coincidencia) => coincidencia[0]), `${url} sin scripts en línea`).toEqual(
+      [],
+    );
+    expect(
+      etiquetasScript.length,
+      `${url} debe cargar el script de Imprimir desde un archivo`,
+    ).toBeGreaterThan(0);
+    const etiquetas = html.match(/<[^>]+>/g) ?? [];
+    const conEvento = etiquetas.filter((etiqueta) => /\son[a-z][a-z0-9_-]*\s*=/i.test(etiqueta));
+    expect(conEvento, `${url} sin atributos on*`).toEqual([]);
+  }
+
+  await page.goto('/legal/terminos/');
+  await page.evaluate(() => {
+    const ventana = window as Window & { __llamadasPrint?: number };
+    ventana.__llamadasPrint = 0;
+    ventana.print = () => {
+      ventana.__llamadasPrint = (ventana.__llamadasPrint ?? 0) + 1;
+    };
+  });
+  const boton = page.getByRole('button', { name: 'Imprimir' });
+  await boton.click();
+  await boton.click();
+  const llamadas = await page.evaluate(
+    () => (window as Window & { __llamadasPrint?: number }).__llamadasPrint,
+  );
+  expect(llamadas).toBe(2);
+});
+
+test('8. Con @media print solo se ven el título, la versión y el texto', async ({ page }) => {
+  await page.goto('/legal/terminos/');
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('header.legal-barra')).toBeHidden();
+  await expect(page.locator('.legal-acciones')).toBeHidden();
+  await expect(page.locator('footer.pie')).toBeHidden();
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.getByText(LINEA_VERSION, { exact: true })).toBeVisible();
+  await expect(page.locator('.legal-lectura')).toBeVisible();
+  await expect(page.locator('.legal-lectura p').first()).toBeVisible();
+});
+
+test('9. La vigencia elige la versión correcta en los límites de fecha y avisa si no hay vigente', () => {
+  const versiones = [
+    { version: 2, vigencia: '2026-03-01' },
+    { version: 1, vigencia: '2026-01-01' },
+  ];
+  expect(versionVigente(versiones, '2026-02-28')?.version).toBe(1);
+  expect(versionVigente(versiones, '2026-03-01')?.version).toBe(2);
+  expect(versionVigente(versiones, '2026-01-01')?.version).toBe(1);
+  expect(versionVigente(versiones, '2025-12-31')).toBeNull();
+
+  const numeroMayor = [
+    { version: 1, vigencia: '2026-05-01' },
+    { version: 2, vigencia: '2026-01-01' },
+  ];
+  expect(versionVigente(numeroMayor, '2026-06-01')?.version).toBe(2);
+
+  const futura = [{ version: 1, vigencia: '2099-01-01' }];
+  expect(versionVigente(futura, '2026-12-19')).toBeNull();
+  expect(() => elegirVigente('cookies', futura, '2026-12-19')).toThrow(
+    /^El documento cookies no tiene versión vigente para la fecha 2026-12-19\.$/,
+  );
+
+  expect(formatearFechaLarga('2026-12-19')).toBe('19 de diciembre de 2026');
+  expect(formatearFechaLarga('2026-01-05')).toBe('5 de enero de 2026');
+  expect(() => formatearFechaLarga('2026-13-01')).toThrow(
+    /^La fecha "2026-13-01" no es una fecha AAAA-MM-DD válida\.$/,
+  );
+  expect(() => versionVigente(versiones, '2026-13-01')).toThrow(
+    /^La fecha "2026-13-01" no es una fecha AAAA-MM-DD válida\.$/,
+  );
+  expect(fechaValida('2024-02-29')).toBe(true);
+  expect(fechaValida('2025-02-29')).toBe(false);
+  expect(fechaHoyBogota(new Date('2026-12-20T04:30:00Z'))).toBe('2026-12-19');
+  expect(fechaHoyBogota(new Date('2026-12-20T05:00:00Z'))).toBe('2026-12-20');
+});
+
+test('10. La validación de duplicados nombra los dos archivos', () => {
+  expect(() =>
+    validarVersionesUnicas([
+      { documento: 'terminos', version: 1, vigencia: '2026-01-01', archivo: 'a/v1.md' },
+      { documento: 'terminos', version: 1, vigencia: '2026-02-01', archivo: 'a/v2.md' },
+    ]),
+  ).toThrow(/a\/v1\.md.*a\/v2\.md/);
+  expect(() =>
+    validarVersionesUnicas([
+      { documento: 'cookies', version: 1, vigencia: '2026-01-01', archivo: 'b/v1.md' },
+      { documento: 'cookies', version: 2, vigencia: '2026-01-01', archivo: 'b/v2.md' },
+    ]),
+  ).toThrow(/b\/v1\.md.*b\/v2\.md/);
+});
+
+test('11. El esquema rechaza front matter inválido y acepta los valores límite', () => {
+  const valido = {
+    titulo: 'Términos y condiciones',
+    documento: 'terminos',
+    version: 1,
+    vigencia: '2026-12-19',
+    borrador: true,
+  };
+  expect(esquemaLegal.safeParse(valido).success).toBe(true);
+  for (const documento of DOCUMENTOS) {
+    expect(esquemaLegal.safeParse({ ...valido, documento }).success).toBe(true);
+  }
+  expect(esquemaLegal.safeParse({ ...valido, version: 2, borrador: false }).success).toBe(true);
+  expect(esquemaLegal.safeParse({ ...valido, vigencia: '2024-02-29' }).success).toBe(true);
+  expect(esquemaLegal.safeParse({ ...valido, vigencia: new Date('2026-12-19T00:00:00Z') }).success).toBe(
+    true,
+  );
+
+  const invalidos: Array<Record<string, unknown>> = [
+    { ...valido, titulo: '' },
+    { ...valido, titulo: '   ' },
+    { ...valido, titulo: 3 },
+    { ...valido, documento: 'otro' },
+    { ...valido, documento: undefined },
+    { ...valido, version: 0 },
+    { ...valido, version: -1 },
+    { ...valido, version: 1.5 },
+    { ...valido, version: '1' },
+    { ...valido, vigencia: '2026-13-01' },
+    { ...valido, vigencia: '2026-02-30' },
+    { ...valido, vigencia: '2025-02-29' },
+    { ...valido, vigencia: '19-12-2026' },
+    { ...valido, vigencia: '2026-12-19T00:00:00Z' },
+    { ...valido, vigencia: undefined },
+    { ...valido, borrador: 'true' },
+    { ...valido, borrador: 1 },
+    { ...valido, borrador: undefined },
+  ];
+  for (const invalido of invalidos) {
+    expect(esquemaLegal.safeParse(invalido).success, JSON.stringify(invalido)).toBe(false);
+  }
+});
+
+test('12. El freno del build final falla con los documentos reales y con demo o pruebas', async () => {
+  test.setTimeout(240_000);
+  const carpetaReal = path.join(TEST_RESULTS, 'legal-final-real');
+  const carpetaDemo = path.join(TEST_RESULTS, 'legal-final-demo');
+  const carpetaPruebas = path.join(TEST_RESULTS, 'legal-final-pruebas');
+  try {
+    const real = ejecutarBuild(
+      `node scripts/build-final.mjs --outDir ${rutaRelativa(carpetaReal)}`,
+      {},
+    );
+    expect(real.estado, real.salida).not.toBe(0);
+    expect(real.salida).toMatch(/build final/i);
+    expect(real.salida).toContain(
+      'src/content/legal/terminos/v1.md: es borrador y tiene 6 marcas PENDIENTE',
+    );
+    expect(real.salida).toContain(
+      'src/content/legal/datos-personales/v1.md: es borrador y tiene 5 marcas PENDIENTE',
+    );
+    expect(real.salida).toContain(
+      'src/content/legal/cookies/v1.md: es borrador y tiene 1 marca PENDIENTE',
+    );
+    expect(real.salida).toContain(
+      'src/content/legal/reembolso/v1.md: es borrador y tiene 1 marca PENDIENTE',
+    );
+    expect(real.salida).toContain(
+      'src/content/legal/aviso-privacidad/v1.md: es borrador y tiene 0 marcas PENDIENTE',
+    );
+
+    const demo = ejecutarBuild(
+      `npx astro build --outDir ${rutaRelativa(carpetaDemo)}`,
+      { SITIO_FINAL: '1', SITIO_DEMO: '1' },
+    );
+    expect(demo.estado, demo.salida).not.toBe(0);
+    expect(demo.salida).toMatch(/build final no puede ser demo ni de pruebas/i);
+
+    const pruebas = ejecutarBuild(
+      `npx astro build --outDir ${rutaRelativa(carpetaPruebas)}`,
+      { SITIO_FINAL: '1', SITIO_PRUEBAS: '1' },
+    );
+    expect(pruebas.estado, pruebas.salida).not.toBe(0);
+    expect(pruebas.salida).toMatch(/build final no puede ser demo ni de pruebas/i);
+  } finally {
+    rmSync(carpetaReal, { recursive: true, force: true });
+    rmSync(carpetaDemo, { recursive: true, force: true });
+    rmSync(carpetaPruebas, { recursive: true, force: true });
+  }
+});
+
+test('13. Sin SITIO_FINAL, o con 0 o true, el build pasa; con SITIO_FINAL=1 sobre una copia limpia también', async () => {
+  test.setTimeout(300_000);
+  const salidas: string[] = [];
+  const copia = prepararCopiaLimpia('legal-copia-limpia');
+  const salidaCopia = path.join(TEST_RESULTS, 'legal-final-copia');
+  salidas.push(copia.carpeta, salidaCopia);
+  try {
+    for (const [indice, valor] of [undefined, '0', 'true'].entries()) {
+      const salida = path.join(TEST_RESULTS, `legal-sin-final-${indice}`);
+      salidas.push(salida);
+      const resultado = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salida)}`, {
+        SITIO_FINAL: valor,
+      });
+      expect(resultado.estado, `SITIO_FINAL=${String(valor)}\n${resultado.salida}`).toBe(0);
+      expect(resultado.salida).toMatch(/Revisión SEO: \d+ páginas sin problemas/);
+    }
+
+    const limpio = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaCopia)}`, {
+      SITIO_FINAL: '1',
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(copia.origen),
+    });
+    expect(limpio.estado, limpio.salida).toBe(0);
+    expect(limpio.salida).toMatch(/Revisión SEO: \d+ páginas sin problemas/);
+
+    const paginaVigente = readFileSync(
+      path.join(salidaCopia, 'legal', 'terminos', 'index.html'),
+      'utf8',
+    );
+    expect(paginaVigente).toContain('Versión 2 · Vigente desde el 19 de diciembre de 2025');
+    expect(paginaVigente).toContain('Versiones anteriores');
+    expect(paginaVigente).toContain('href="/legal/terminos/2025-01-01/"');
+    expect(paginaVigente).not.toContain('Esta versión ya no está vigente.');
+
+    const paginaAnterior = readFileSync(
+      path.join(salidaCopia, 'legal', 'terminos', '2025-01-01', 'index.html'),
+      'utf8',
+    );
+    expect(paginaAnterior).toContain('Versión 1 · Vigente desde el 1 de enero de 2025');
+    expect(paginaAnterior).toContain('Esta versión ya no está vigente.');
+    expect(paginaAnterior).toContain('href="/legal/terminos/"');
+    expect(paginaAnterior).toContain('Pendiente:');
+    expect(paginaAnterior).not.toContain('[[');
+
+    const problemaCopiaLimpia = problemasFrenoFinal(copia.origen, '2026-12-19');
+    expect(problemaCopiaLimpia).toEqual([]);
+  } finally {
+    for (const ruta of salidas) {
+      rmSync(ruta, { recursive: true, force: true });
+    }
+  }
+});
+
+test('14. Duplicados de versión o vigencia y front matter inválido detienen el build', async () => {
+  test.setTimeout(240_000);
+  const carpetas: string[] = [];
+  try {
+    const dupVersion = crearCopiaLegal('legal-dup-version');
+    carpetas.push(dupVersion.carpeta);
+    const terminosV1 = readFileSync(path.join(dupVersion.origen, 'terminos', 'v1.md'), 'utf8');
+    const terminosV2 = terminosV1
+      .replace(/^vigencia: .*$/m, 'vigencia: 2025-01-01')
+      .replace(/\r\n/g, '\n');
+    writeFileSync(path.join(dupVersion.origen, 'terminos', 'v2.md'), terminosV2, 'utf8');
+    const salidaDupVersion = path.join(TEST_RESULTS, 'legal-build-dup-version');
+    carpetas.push(salidaDupVersion);
+    const r1 = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaDupVersion)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(dupVersion.origen),
+    });
+    expect(r1.estado, r1.salida).not.toBe(0);
+    expect(r1.salida).toMatch(/terminos\/v1\.md/);
+    expect(r1.salida).toMatch(/terminos\/v2\.md/);
+    expect(r1.salida).toMatch(/mismo número/i);
+
+    const dupVigencia = crearCopiaLegal('legal-dup-vigencia');
+    carpetas.push(dupVigencia.carpeta);
+    const avisoV1 = readFileSync(
+      path.join(dupVigencia.origen, 'aviso-privacidad', 'v1.md'),
+      'utf8',
+    );
+    const avisoV2 = avisoV1
+      .replace(/^version: \d+$/m, 'version: 2')
+      .replace(/\r\n/g, '\n');
+    writeFileSync(path.join(dupVigencia.origen, 'aviso-privacidad', 'v2.md'), avisoV2, 'utf8');
+    const salidaDupVigencia = path.join(TEST_RESULTS, 'legal-build-dup-vigencia');
+    carpetas.push(salidaDupVigencia);
+    const r2 = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaDupVigencia)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(dupVigencia.origen),
+    });
+    expect(r2.estado, r2.salida).not.toBe(0);
+    expect(r2.salida).toMatch(/aviso-privacidad\/v1\.md/);
+    expect(r2.salida).toMatch(/aviso-privacidad\/v2\.md/);
+    expect(r2.salida).toMatch(/misma vigencia/i);
+
+    const invalido = crearCopiaLegal('legal-front-invalido');
+    carpetas.push(invalido.carpeta);
+    const rutaTerminos = path.join(invalido.origen, 'terminos', 'v1.md');
+    const contenidoInvalido = readFileSync(rutaTerminos, 'utf8').replace(
+      /^version: \d+$/m,
+      'version: 0',
+    );
+    writeFileSync(rutaTerminos, contenidoInvalido, 'utf8');
+    const salidaInvalido = path.join(TEST_RESULTS, 'legal-build-front-invalido');
+    carpetas.push(salidaInvalido);
+    const r3 = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaInvalido)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(invalido.origen),
+    });
+    expect(r3.estado, r3.salida).not.toBe(0);
+    expect(r3.salida).toMatch(/terminos\/v1/);
+    expect(r3.salida).toMatch(/InvalidContentEntryDataError|data does not match collection schema/i);
+
+    const fechaInvalida = crearCopiaLegal('legal-fecha-invalida');
+    carpetas.push(fechaInvalida.carpeta);
+    const rutaFecha = path.join(fechaInvalida.origen, 'cookies', 'v1.md');
+    const contenidoFechaInvalida = readFileSync(rutaFecha, 'utf8').replace(
+      /^vigencia: .*$/m,
+      'vigencia: 2026-02-30',
+    );
+    writeFileSync(rutaFecha, contenidoFechaInvalida, 'utf8');
+    const salidaFechaInvalida = path.join(TEST_RESULTS, 'legal-build-fecha-invalida');
+    carpetas.push(salidaFechaInvalida);
+    const r4 = ejecutarBuild(`npx astro build --outDir ${rutaRelativa(salidaFechaInvalida)}`, {
+      LEGAL_ORIGEN_PRUEBAS: rutaRelativa(fechaInvalida.origen),
+    });
+    expect(r4.estado, r4.salida).not.toBe(0);
+    expect(r4.salida).toMatch(/cookies\/v1\.md/);
+    expect(r4.salida).toContain('2026-02-30');
+  } finally {
+    for (const ruta of carpetas) {
+      rmSync(ruta, { recursive: true, force: true });
+    }
+  }
+});
+
+test('15. La excepción de título legal permite hasta 70 caracteres solo en páginas legales vigentes', () => {
+  const mensaje = (largo: number): string =>
+    `el <title> mide ${largo} caracteres (máximo 60)`;
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/datos-personales/',
+      mensaje: mensaje(69),
+    }),
+  ).toBe(true);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/datos-personales/',
+      mensaje: mensaje(70),
+    }),
+  ).toBe(true);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/datos-personales/',
+      mensaje: mensaje(71),
+    }),
+  ).toBe(false);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/terminos/',
+      mensaje: mensaje(61),
+    }),
+  ).toBe(true);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/aviso-privacidad/',
+      mensaje: mensaje(69),
+    }),
+  ).toBe(false);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/terminos/2026-12-19/',
+      mensaje: mensaje(69),
+    }),
+  ).toBe(true);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/terminos/2026-12-19/',
+      mensaje: mensaje(71),
+    }),
+  ).toBe(false);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/aviso-privacidad/2026-12-19/',
+      mensaje: mensaje(69),
+    }),
+  ).toBe(false);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/otra/',
+      mensaje: mensaje(61),
+    }),
+  ).toBe(false);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/terminos/',
+      mensaje: 'el título "Términos" está repetido en /legal/terminos/2026-12-19/',
+    }),
+  ).toBe(true);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/terminos/2026-12-19/',
+      mensaje: 'el título "Términos" está repetido en /legal/terminos/',
+    }),
+  ).toBe(true);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/terminos/',
+      mensaje:
+        'el título "Términos" está repetido en /legal/terminos/2026-12-19/, /legal/terminos/2025-01-01/',
+    }),
+  ).toBe(true);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/terminos/',
+      mensaje: 'el título "Términos" está repetido en /legal/cookies/',
+    }),
+  ).toBe(false);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/terminos/',
+      mensaje:
+        'el título "Términos" está repetido en /legal/terminos/2026-12-19/, /legal/cookies/',
+    }),
+  ).toBe(false);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/terminos/',
+      mensaje: 'el título "Términos" está repetido en /',
+    }),
+  ).toBe(false);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R1',
+      ruta: '/legal/datos-personales/',
+      mensaje: mensaje(69),
+    }),
+  ).toBe(false);
+  expect(
+    esProblemaTituloLegalPermitido({
+      regla: 'R5',
+      ruta: '/legal/datos-personales/',
+      mensaje: 'falta el elemento <title>',
+    }),
+  ).toBe(false);
+});
+
+test('16. El freno detecta EJEMPLO sin PENDIENTE, combina marcas y no reporta vigentes limpias', () => {
+  const copia = prepararCopiaLimpia('legal-freno-marcas');
+  try {
+    expect(problemasFrenoFinal(copia.origen, '2026-12-19')).toEqual([]);
+
+    const terminos = path.join(copia.origen, 'terminos', 'v2.md');
+    writeFileSync(
+      terminos,
+      `${readFileSync(terminos, 'utf8')}\n[[EJEMPLO: cuota mensual de prueba]]\n`,
+      'utf8',
+    );
+    const datos = path.join(copia.origen, 'datos-personales', 'v2.md');
+    writeFileSync(
+      datos,
+      `${readFileSync(datos, 'utf8')}\n[[PENDIENTE: falta un dato]]\n`,
+      'utf8',
+    );
+    const cookies = path.join(copia.origen, 'cookies', 'v2.md');
+    writeFileSync(
+      cookies,
+      `${readFileSync(cookies, 'utf8')}\n[[EJEMPLO: primero]] y [[EJEMPLO: segundo]]\n`,
+      'utf8',
+    );
+    const reembolso = path.join(copia.origen, 'reembolso', 'v2.md');
+    writeFileSync(
+      reembolso,
+      `${readFileSync(reembolso, 'utf8')}\n[[PENDIENTE: falta otro]] y [[EJEMPLO: prueba]]\n`,
+      'utf8',
+    );
+
+    expect(problemasFrenoFinal(copia.origen, '2026-12-19')).toEqual([
+      `${rutaRelativa(terminos)}: tiene 1 marca EJEMPLO`,
+      `${rutaRelativa(datos)}: tiene 1 marca PENDIENTE`,
+      `${rutaRelativa(cookies)}: tiene 2 marcas EJEMPLO`,
+      `${rutaRelativa(reembolso)}: tiene 1 marca PENDIENTE y 1 marca EJEMPLO`,
+    ]);
+  } finally {
+    rmSync(copia.carpeta, { recursive: true, force: true });
+  }
+});
+
+test('17. La lectura legal valida rutas externas, front matter mal formado y entradas que no son archivos', () => {
+  const carpetas: string[] = [];
+  const externos: string[] = [];
+  try {
+    const externo = mkdtempSync(path.join(tmpdir(), 'pharos-legal-'));
+    externos.push(externo);
+    const origenExterno = path.join(externo, 'legal');
+    cpSync(path.join(RAIZ, 'src', 'content', 'legal'), origenExterno, { recursive: true });
+    const problemasExternos = problemasFrenoFinal(origenExterno, '2026-12-19');
+    const rutaExternaTerminos = path
+      .join(origenExterno, 'terminos', 'v1.md')
+      .split(path.sep)
+      .join('/');
+    expect(problemasExternos).toContain(
+      `${rutaExternaTerminos}: es borrador y tiene 6 marcas PENDIENTE`,
+    );
+    expect(problemasExternos).toHaveLength(5);
+
+    const malos = [
+      {
+        nombre: 'sin-apertura',
+        contenido:
+          'titulo: Prueba\ndocumento: terminos\nversion: 1\nvigencia: 2026-12-19\nborrador: true\n---\n\nTexto.\n',
+      },
+      {
+        nombre: 'sin-cierre',
+        contenido:
+          '---\ntitulo: Prueba\ndocumento: terminos\nversion: 1\nvigencia: 2026-12-19\nborrador: true\n\nTexto.\n',
+      },
+    ];
+    for (const malo of malos) {
+      const copia = crearCopiaLegal(`legal-front-${malo.nombre}`);
+      carpetas.push(copia.carpeta);
+      writeFileSync(path.join(copia.origen, 'terminos', 'v1.md'), malo.contenido, 'utf8');
+      expect(() => leerArchivosLegales(copia.origen)).toThrow(
+        /terminos\/v1\.md:? no tiene un front matter válido\.$/,
+      );
+      expect(() => validarFechasCrudas(copia.origen)).toThrow(
+        /terminos\/v1\.md:? no tiene un front matter válido\.$/,
+      );
+    }
+
+    const conLineas = crearCopiaLegal('legal-front-lineas');
+    carpetas.push(conLineas.carpeta);
+    const rutaTerminos = path.join(conLineas.origen, 'terminos', 'v1.md');
+    const base = readFileSync(rutaTerminos, 'utf8').replace(/\r\n/g, '\n');
+
+    writeFileSync(rutaTerminos, base.replace('---\ntitulo:', '---\n\ntitulo:'), 'utf8');
+    const leidosConBlanco = leerArchivosLegales(conLineas.origen);
+    expect(leidosConBlanco.find((archivo) => archivo.documento === 'terminos')?.version).toBe(1);
+    expect(() => validarFechasCrudas(conLineas.origen)).not.toThrow();
+
+    writeFileSync(
+      rutaTerminos,
+      base.replace('borrador: true\n---', 'borrador: true\nsin dos puntos\n---'),
+      'utf8',
+    );
+    expect(() => leerArchivosLegales(conLineas.origen)).toThrow(
+      /terminos\/v1\.md:? no tiene un front matter válido\.$/,
+    );
+
+    writeFileSync(
+      rutaTerminos,
+      base.replace('borrador: true\n---', 'borrador: true\nvigenciaX\n---'),
+      'utf8',
+    );
+    expect(() => validarFechasCrudas(conLineas.origen)).not.toThrow();
+    expect(() => leerArchivosLegales(conLineas.origen)).toThrow(
+      /terminos\/v1\.md:? no tiene un front matter válido\.$/,
+    );
+
+    writeFileSync(rutaTerminos, base.replace('documento: terminos', 'documento: otro'), 'utf8');
+    expect(() => problemasFrenoFinal(conLineas.origen, '2026-12-19')).toThrow(
+      /terminos\/v1\.md:? tiene campos de front matter inválidos\.$/,
+    );
+
+    writeFileSync(rutaTerminos, base.replace('borrador: true', 'borrador: quizas'), 'utf8');
+    expect(() => leerArchivosLegales(conLineas.origen)).toThrow(
+      /terminos\/v1\.md:? tiene campos de front matter inválidos\.$/,
+    );
+
+    const raras = crearCopiaLegal('legal-entradas-raras');
+    carpetas.push(raras.carpeta);
+    rmSync(path.join(raras.origen, 'cookies'), { recursive: true, force: true });
+    writeFileSync(path.join(raras.origen, 'cookies'), 'no es una carpeta', 'utf8');
+    mkdirSync(path.join(raras.origen, 'terminos', 'v9.md'));
+    const carpetaExtra = path.join(raras.origen, 'otro');
+    mkdirSync(carpetaExtra);
+    writeFileSync(path.join(carpetaExtra, 'v1.md'), 'sin front matter', 'utf8');
+    const leidosRaros = leerArchivosLegales(raras.origen);
+    expect(leidosRaros).toHaveLength(4);
+    expect(leidosRaros.some((archivo) => archivo.documento === 'cookies')).toBe(false);
+    expect(leidosRaros.some((archivo) => archivo.archivo.endsWith('/v9.md'))).toBe(false);
+    expect(leidosRaros.some((archivo) => archivo.archivo.includes('/otro/'))).toBe(false);
+    expect(() => validarFechasCrudas(raras.origen)).not.toThrow();
+
+    const inexistente = path.join(TEST_RESULTS, 'legal-carpeta-que-no-existe');
+    expect(leerArchivosLegales(inexistente)).toEqual([]);
+    expect(() => validarFechasCrudas(inexistente)).not.toThrow();
+  } finally {
+    for (const ruta of carpetas) {
+      rmSync(ruta, { recursive: true, force: true });
+    }
+    for (const ruta of externos) {
+      rmSync(ruta, { recursive: true, force: true });
+    }
+  }
+});

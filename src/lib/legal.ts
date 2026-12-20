@@ -1,0 +1,407 @@
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+export const DOCUMENTOS = [
+  'terminos',
+  'datos-personales',
+  'cookies',
+  'reembolso',
+  'aviso-privacidad',
+] as const;
+
+export type DocumentoLegal = (typeof DOCUMENTOS)[number];
+
+export const DOCUMENTOS_CON_PAGINA: readonly DocumentoLegal[] = [
+  'terminos',
+  'datos-personales',
+  'cookies',
+  'reembolso',
+];
+
+export const DESCRIPCIONES_LEGALES: Record<DocumentoLegal, string> = {
+  terminos:
+    'Aquí explicamos cómo trabajamos, qué incluye cada servicio, cuánto cuesta, cómo pagas y qué derechos tienes cuando contratas con Pharos Dev.',
+  'datos-personales':
+    'Descubre qué datos tuyos recogemos, para qué los usamos, cuánto tiempo los guardamos y cómo ejercer tus derechos sobre ellos.',
+  cookies:
+    'Conoce cómo trata Pharos Dev las cookies y tecnologías similares, qué datos se guardan en tu navegador y cómo puedes cuidar tu privacidad.',
+  reembolso:
+    'Te explicamos cuándo puedes ejercer el derecho de retracto, cómo pedir un reembolso y qué pasa si cancelas un proyecto que ya empezó.',
+  'aviso-privacidad':
+    'Aviso breve que resume quién trata tus datos personales cuando envías el formulario de contacto, para qué los usa y cómo puedes ejercer tus derechos.',
+};
+
+export function descripcionLegal(documento: DocumentoLegal): string {
+  return DESCRIPCIONES_LEGALES[documento];
+}
+
+export const MAX_LARGO_TITULO_LEGAL = 70;
+
+function documentoDePaginaLegal(ruta: string): DocumentoLegal | null {
+  for (const documento of DOCUMENTOS_CON_PAGINA) {
+    const base = `/legal/${documento}/`;
+    if (ruta === base || new RegExp(`^${base}\\d{4}-\\d{2}-\\d{2}/$`).test(ruta)) {
+      return documento;
+    }
+  }
+  return null;
+}
+
+// Los títulos legales son los del documento y pueden superar los 60
+// caracteres del límite general de SEO; la misma versión vigente y su página
+// fechada comparten título. El resto de las reglas de título sigue aplicando.
+export function esProblemaTituloLegalPermitido(problema: {
+  regla: string;
+  ruta: string;
+  mensaje: string;
+}): boolean {
+  if (problema.regla !== 'R5') return false;
+  const documento = documentoDePaginaLegal(problema.ruta);
+  if (documento === null) return false;
+  const largo = /^el <title> mide (\d+) caracteres \(máximo 60\)$/.exec(problema.mensaje);
+  if (largo !== null) {
+    return Number(largo[1]) <= MAX_LARGO_TITULO_LEGAL;
+  }
+  const repetido = /^el título ".+" está repetido en (.+)$/.exec(problema.mensaje);
+  if (repetido === null) return false;
+  const otras = repetido[1].split(', ');
+  return otras.length > 0 && otras.every((ruta) => documentoDePaginaLegal(ruta) === documento);
+}
+
+const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+] as const;
+
+export function fechaValida(fecha: string): boolean {
+  if (typeof fecha !== 'string') return false;
+  const coincidencia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
+  if (!coincidencia) return false;
+  const anio = Number(coincidencia[1]);
+  const mes = Number(coincidencia[2]);
+  const dia = Number(coincidencia[3]);
+  if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return false;
+  const comprobacion = new Date(Date.UTC(2000, mes - 1, dia));
+  comprobacion.setUTCFullYear(anio);
+  return (
+    comprobacion.getUTCFullYear() === anio &&
+    comprobacion.getUTCMonth() === mes - 1 &&
+    comprobacion.getUTCDate() === dia
+  );
+}
+
+export function fechaHoyBogota(ahora: Date = new Date()): string {
+  const partes = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(ahora);
+  const mapa: Record<string, string> = {};
+  for (const parte of partes) {
+    mapa[parte.type] = parte.value;
+  }
+  return `${mapa.year}-${mapa.month}-${mapa.day}`;
+}
+
+export function formatearFechaLarga(fecha: string): string {
+  if (!fechaValida(fecha)) {
+    throw new Error(`La fecha "${fecha}" no es una fecha AAAA-MM-DD válida.`);
+  }
+  const [anio, mes, dia] = fecha.split('-');
+  return `${Number(dia)} de ${MESES[Number(mes) - 1]} de ${anio}`;
+}
+
+export interface VersionConFecha {
+  version: number;
+  vigencia: string;
+}
+
+export function versionVigente<T extends VersionConFecha>(
+  versiones: readonly T[],
+  fecha: string,
+): T | null {
+  if (!fechaValida(fecha)) {
+    throw new Error(`La fecha "${fecha}" no es una fecha AAAA-MM-DD válida.`);
+  }
+  let vigente: T | null = null;
+  for (const version of versiones) {
+    if (version.vigencia <= fecha && (vigente === null || version.version > vigente.version)) {
+      vigente = version;
+    }
+  }
+  return vigente;
+}
+
+export function elegirVigente<T extends VersionConFecha>(
+  documento: DocumentoLegal | string,
+  versiones: readonly T[],
+  fecha: string = fechaHoyBogota(),
+): T {
+  const vigente = versionVigente(versiones, fecha);
+  if (vigente === null) {
+    throw new Error(
+      `El documento ${documento} no tiene versión vigente para la fecha ${fecha}.`,
+    );
+  }
+  return vigente;
+}
+
+export function ordenarVersiones<T extends { version: number }>(
+  versiones: readonly T[],
+): T[] {
+  return [...versiones].sort((a, b) => b.version - a.version);
+}
+
+export function versionesAnteriores<T extends VersionConFecha>(
+  versiones: readonly T[],
+  vigente: VersionConFecha,
+): T[] {
+  return ordenarVersiones(versiones).filter((version) => version.version < vigente.version);
+}
+
+export function resaltarMarcas(html: string): string {
+  return html.replace(
+    /\[\[(PENDIENTE|EJEMPLO):([\s\S]*?)\]\]/gi,
+    (_completo, tipo: string, contenido: string) => {
+      const etiqueta = tipo.toUpperCase() === 'PENDIENTE' ? 'Pendiente' : 'Ejemplo';
+      return `<mark class="legal-marca">${etiqueta}: ${contenido.trim()}</mark>`;
+    },
+  );
+}
+
+export function normalizarSaltos(texto: string): string {
+  return texto.replace(/\r\n/g, '\n');
+}
+
+export interface VersionParaValidar {
+  documento: string;
+  version: number;
+  vigencia: string;
+  archivo: string;
+}
+
+export function validarVersionesUnicas(versiones: readonly VersionParaValidar[]): void {
+  const porVersion = new Map<string, VersionParaValidar>();
+  const porVigencia = new Map<string, VersionParaValidar>();
+  for (const version of versiones) {
+    const claveVersion = `${version.documento}\u0000${version.version}`;
+    const repetidaVersion = porVersion.get(claveVersion);
+    if (repetidaVersion) {
+      throw new Error(
+        `El documento ${version.documento} tiene dos versiones con el mismo número (${version.version}): ${repetidaVersion.archivo} y ${version.archivo}.`,
+      );
+    }
+    porVersion.set(claveVersion, version);
+
+    const claveVigencia = `${version.documento}\u0000${version.vigencia}`;
+    const repetidaVigencia = porVigencia.get(claveVigencia);
+    if (repetidaVigencia) {
+      throw new Error(
+        `El documento ${version.documento} tiene dos versiones con la misma vigencia (${version.vigencia}): ${repetidaVigencia.archivo} y ${version.archivo}.`,
+      );
+    }
+    porVigencia.set(claveVigencia, version);
+  }
+}
+
+/**
+ * Carpeta de origen de los documentos legales. Solo las pruebas definen
+ * LEGAL_ORIGEN_PRUEBAS para compilar sobre una copia temporal sin tocar los
+ * documentos reales del repositorio.
+ */
+export function origenLegal(): string {
+  const origenPruebas = process.env.LEGAL_ORIGEN_PRUEBAS;
+  if (origenPruebas !== undefined && origenPruebas.trim() !== '') {
+    return path.resolve(process.cwd(), origenPruebas);
+  }
+  return path.resolve(process.cwd(), 'src', 'content', 'legal');
+}
+
+export interface ArchivoLegalLeido {
+  documento: DocumentoLegal;
+  titulo: string;
+  version: number;
+  vigencia: string;
+  borrador: boolean;
+  archivo: string;
+  rutaAbsoluta: string;
+  contenido: string;
+}
+
+function rutaVisible(rutaAbsoluta: string): string {
+  const relativa = path.relative(process.cwd(), rutaAbsoluta);
+  if (relativa !== '' && !relativa.startsWith('..') && !path.isAbsolute(relativa)) {
+    return relativa.split(path.sep).join('/');
+  }
+  return rutaAbsoluta.split(path.sep).join('/');
+}
+
+function leerMapaFrontMatter(contenido: string, archivo: string): Map<string, string> {
+  const lineas = normalizarSaltos(contenido).split('\n');
+  if (lineas[0] !== '---') {
+    throw new Error(`${archivo} no tiene un front matter válido.`);
+  }
+  const cierre = lineas.indexOf('---', 1);
+  if (cierre === -1) {
+    throw new Error(`${archivo} no tiene un front matter válido.`);
+  }
+  const mapa = new Map<string, string>();
+  for (let indice = 1; indice < cierre; indice += 1) {
+    const linea = lineas[indice];
+    if (linea.trim() === '') continue;
+    const posicion = linea.indexOf(':');
+    if (posicion === -1) {
+      throw new Error(`${archivo} no tiene un front matter válido.`);
+    }
+    mapa.set(linea.slice(0, posicion).trim(), linea.slice(posicion + 1).trim());
+  }
+  return mapa;
+}
+
+/**
+ * El parser YAML convierte las fechas sin comillas en objetos Date y normaliza
+ * fechas imposibles (2026-02-30 pasa a ser 2026-03-02) antes de que las vea el
+ * esquema. Esta revisión sobre el texto crudo evita que un error así se cuele.
+ */
+export function validarFechasCrudas(origen: string = origenLegal()): void {
+  if (!existsSync(origen)) return;
+  for (const nombre of readdirSync(origen).sort()) {
+    if (!(DOCUMENTOS as readonly string[]).includes(nombre)) continue;
+    const rutaCarpeta = path.join(origen, nombre);
+    if (!statSync(rutaCarpeta).isDirectory()) continue;
+    const archivosVersion = readdirSync(rutaCarpeta)
+      .filter((archivo) => /^v\d+\.md$/.test(archivo))
+      .sort();
+    for (const archivoVersion of archivosVersion) {
+      const rutaAbsoluta = path.join(rutaCarpeta, archivoVersion);
+      if (!statSync(rutaAbsoluta).isFile()) continue;
+      const vista = rutaVisible(rutaAbsoluta);
+      const lineas = normalizarSaltos(readFileSync(rutaAbsoluta, 'utf8')).split('\n');
+      if (lineas[0] !== '---') {
+        throw new Error(`${vista} no tiene un front matter válido.`);
+      }
+      const cierre = lineas.indexOf('---', 1);
+      if (cierre === -1) {
+        throw new Error(`${vista} no tiene un front matter válido.`);
+      }
+      let vigenciaCruda: string | null = null;
+      for (let indice = 1; indice < cierre; indice += 1) {
+        const linea = lineas[indice];
+        const posicion = linea.indexOf(':');
+        if (posicion === -1) continue;
+        if (linea.slice(0, posicion).trim() !== 'vigencia') continue;
+        let valor = linea.slice(posicion + 1).trim();
+        if (
+          (valor.startsWith('"') && valor.endsWith('"')) ||
+          (valor.startsWith("'") && valor.endsWith("'"))
+        ) {
+          valor = valor.slice(1, -1);
+        }
+        valor = valor.replace(/\s+#.*$/, '').trim();
+        vigenciaCruda = valor;
+      }
+      if (vigenciaCruda === null || !fechaValida(vigenciaCruda)) {
+        const mostrado = vigenciaCruda === null ? '(falta)' : `"${vigenciaCruda}"`;
+        throw new Error(
+          `${vista}: la vigencia ${mostrado} no es una fecha AAAA-MM-DD válida.`,
+        );
+      }
+    }
+  }
+}
+
+export function leerArchivosLegales(origen: string = origenLegal()): ArchivoLegalLeido[] {
+  if (!existsSync(origen)) return [];
+  const nombres = readdirSync(origen).sort();
+  const archivos: ArchivoLegalLeido[] = [];
+  for (const nombre of nombres) {
+    if (!(DOCUMENTOS as readonly string[]).includes(nombre)) continue;
+    const rutaCarpeta = path.join(origen, nombre);
+    if (!statSync(rutaCarpeta).isDirectory()) continue;
+    const archivosVersion = readdirSync(rutaCarpeta)
+      .filter((archivo) => /^v\d+\.md$/.test(archivo))
+      .sort((a, b) => Number(a.slice(1, -3)) - Number(b.slice(1, -3)));
+    for (const archivoVersion of archivosVersion) {
+      const rutaAbsoluta = path.join(rutaCarpeta, archivoVersion);
+      if (!statSync(rutaAbsoluta).isFile()) continue;
+      const contenido = normalizarSaltos(readFileSync(rutaAbsoluta, 'utf8'));
+      const vista = rutaVisible(rutaAbsoluta);
+      const front = leerMapaFrontMatter(contenido, vista);
+      const version = Number(front.get('version'));
+      const documento = front.get('documento') as DocumentoLegal;
+      if (
+        !Number.isInteger(version) ||
+        version <= 0 ||
+        !(DOCUMENTOS as readonly string[]).includes(documento) ||
+        !fechaValida(front.get('vigencia') ?? '') ||
+        (front.get('borrador') !== 'true' && front.get('borrador') !== 'false')
+      ) {
+        throw new Error(`${vista} tiene campos de front matter inválidos.`);
+      }
+      archivos.push({
+        documento,
+        titulo: front.get('titulo') ?? '',
+        version,
+        vigencia: front.get('vigencia') ?? '',
+        borrador: front.get('borrador') === 'true',
+        archivo: vista,
+        rutaAbsoluta,
+        contenido,
+      });
+    }
+  }
+  return archivos;
+}
+
+function contarMarcas(contenido: string, marca: 'PENDIENTE' | 'EJEMPLO'): number {
+  const coincidencias = contenido.match(new RegExp(`\\[\\[${marca}:`, 'g'));
+  return coincidencias ? coincidencias.length : 0;
+}
+
+export function problemasFrenoFinal(
+  origen: string = origenLegal(),
+  fecha: string = fechaHoyBogota(),
+): string[] {
+  const archivos = leerArchivosLegales(origen);
+  validarVersionesUnicas(archivos);
+  const problemas: string[] = [];
+
+  for (const documento of DOCUMENTOS) {
+    const versiones = archivos.filter((archivo) => archivo.documento === documento);
+    const vigente = elegirVigente(documento, versiones, fecha);
+    const pendientes = contarMarcas(vigente.contenido, 'PENDIENTE');
+    const ejemplos = contarMarcas(vigente.contenido, 'EJEMPLO');
+    const motivos: string[] = [];
+    if (vigente.borrador) {
+      motivos.push('es borrador');
+    }
+    if (pendientes > 0 || ejemplos > 0) {
+      const partes: string[] = [];
+      if (pendientes > 0) {
+        partes.push(`${pendientes} ${pendientes === 1 ? 'marca' : 'marcas'} PENDIENTE`);
+      }
+      if (ejemplos > 0) {
+        partes.push(`${ejemplos} ${ejemplos === 1 ? 'marca' : 'marcas'} EJEMPLO`);
+      }
+      motivos.push(`tiene ${partes.join(' y ')}`);
+    } else if (vigente.borrador) {
+      motivos.push('tiene 0 marcas PENDIENTE');
+    }
+    if (motivos.length > 0) {
+      problemas.push(`${vigente.archivo}: ${motivos.join(' y ')}`);
+    }
+  }
+
+  return problemas;
+}
