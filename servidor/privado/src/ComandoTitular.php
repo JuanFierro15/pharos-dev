@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Pharos\Formulario;
 
+use InvalidArgumentException;
+
 final class ComandoTitular
 {
     private const USO = 'Uso: php titular.php suprimir <radicado> --canal <canal> --atendio <nombre> [--detalle <texto>]'
@@ -14,8 +16,13 @@ final class ComandoTitular
 
     private const TIPOS_EVENTO = ['revocacion', 'baja-publicidad', 'consulta', 'reclamo'];
 
-    public function __construct(private readonly Titular $titular)
-    {
+    public function __construct(
+        private readonly Titular $titular,
+        private readonly string $prefijoRadicado,
+    ) {
+        if (!PrefijoRadicado::esValido($prefijoRadicado)) {
+            throw new InvalidArgumentException('prefijo_radicado');
+        }
     }
 
     /**
@@ -193,7 +200,10 @@ final class ComandoTitular
 
     private function radicadoValido(string $radicado): bool
     {
-        return preg_match('/^PH-[0-9]{8}-[0-9]{4,}$/D', $radicado) === 1;
+        return preg_match(
+            '/^' . preg_quote($this->prefijoRadicado, '/') . '-[0-9]{8}-[0-9]{4,}$/D',
+            $radicado,
+        ) === 1;
     }
 
     private function atendioValido(string $atendio): bool

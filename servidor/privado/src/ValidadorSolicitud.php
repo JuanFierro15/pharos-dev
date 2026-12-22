@@ -6,19 +6,9 @@ namespace Pharos\Formulario;
 
 final class ValidadorSolicitud
 {
-    private const SERVICIOS = [
-        'faro',
-        'agora',
-        'hermes',
-        'dedalo',
-        'atenea',
-        'argos',
-        'menu-qr',
-        'seccion-adicional',
-        'asesoria',
-        'pqr',
-        'datos-personales',
-    ];
+    public const FORMA_ID_SERVICIO = '/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D';
+
+    private const SERVICIOS_FIJOS = ['pqr', 'datos-personales'];
 
     private const PERMITIDAS_ARRIBA = [
         'nombre',
@@ -251,7 +241,12 @@ final class ValidadorSolicitud
             return;
         }
         $valor = $datos['servicio'];
-        if (!is_string($valor) || !in_array($valor, self::SERVICIOS, true)) {
+        $servicios = $this->vigentes['servicios'] ?? null;
+        $delCliente = is_string($valor)
+            && preg_match(self::FORMA_ID_SERVICIO, $valor) === 1
+            && is_array($servicios)
+            && array_key_exists($valor, $servicios);
+        if (!in_array($valor, self::SERVICIOS_FIJOS, true) && !$delCliente) {
             $errores['servicio'] = 'Elige un servicio válido.';
 
             return;

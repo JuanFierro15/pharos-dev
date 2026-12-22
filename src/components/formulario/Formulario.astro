@@ -1,6 +1,6 @@
 ---
 import { gruposPlanes, extras } from '../../lib/planes';
-import casillas from '../../lib/casillas.json';
+import formulario from '../../lib/formulario.json';
 import { esDemo } from '../../lib/sitio';
 import { cargarVersionesLegales } from '../legal/coleccion.ts';
 import {
@@ -10,6 +10,7 @@ import {
 } from '../../lib/legal.ts';
 import '../../styles/botones.css';
 
+const { casillas } = formulario;
 const fecha = fechaLegalDelBuild();
 const versiones = await cargarVersionesLegales();
 const vigente = (documento: 'terminos' | 'datos-personales' | 'aviso-privacidad') => {

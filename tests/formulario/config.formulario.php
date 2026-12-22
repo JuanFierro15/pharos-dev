@@ -13,6 +13,7 @@ return [
     ],
     'limite_por_hora' => 1000,
     'sal_ip' => 'sal-de-pruebas-formulario-pharos-1234567890',
+    'prefijo_radicado' => 'PH',
     'vigentes' => __DIR__ . '/vigentes.json',
     'base_datos' => [
         'host' => 'db',

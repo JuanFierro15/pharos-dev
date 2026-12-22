@@ -17,12 +17,28 @@ import { fileURLToPath } from 'node:url';
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const script = path.join(raiz, 'scripts', 'vigentes.mjs');
 const legalFixture = path.join(raiz, 'tests', 'servidor', 'fixtures', 'legal');
-const casillasReal = path.join(raiz, 'src', 'lib', 'casillas.json');
+const casillasReal = path.join(raiz, 'src', 'lib', 'formulario.json');
 
 const CASILLAS_ESPERADAS = {
   terminos: 'Leí y acepto los Términos y condiciones',
   datos: 'Autorizo el tratamiento de mis datos según la Política de tratamiento de datos personales y privacidad',
   publicidad: 'Quiero recibir novedades y promociones de Pharos Dev por WhatsApp',
+};
+
+const SERVICIOS_ESPERADOS = {
+  faro: 'Faro',
+  agora: 'Ágora',
+  hermes: 'Hermes',
+  dedalo: 'Dédalo',
+  atenea: 'Atenea',
+  argos: 'Argos',
+  'menu-qr': 'Menú digital con QR',
+  'seccion-adicional': 'Sección adicional',
+  asesoria: 'Aún no sé, quiero asesoría',
+};
+
+const SERVICIOS_PRUEBA = {
+  faro: 'Faro',
 };
 
 const CONTENIDO_V2 = [
@@ -57,6 +73,7 @@ interface SalidaVigentes {
   fecha: string;
   documentos: Record<string, DocumentoVigente>;
   casillas: Record<string, string>;
+  servicios: Record<string, string>;
 }
 
 const temporales: string[] = [];
@@ -105,6 +122,23 @@ function escribirDocumento(
 ): void {
   mkdirSync(path.join(origen, carpeta), { recursive: true });
   writeFileSync(path.join(origen, carpeta, archivo), contenido, 'utf8');
+  // Las pruebas de este archivo ejercitan una regla sobre un documento; los
+  // documentos obligatorios que no nombran se siembran vigentes y válidos.
+  for (const documento of ['terminos', 'datos-personales', 'cookies', 'aviso-privacidad']) {
+    if (documento === carpeta) continue;
+    const rutaStub = path.join(origen, documento, 'v1.md');
+    if (existsSync(rutaStub)) continue;
+    mkdirSync(path.join(origen, documento), { recursive: true });
+    writeFileSync(
+      rutaStub,
+      contenidoConCampos({
+        ...CAMPOS_VALIDOS,
+        documento,
+        vigencia: '2000-01-01',
+      }),
+      'utf8',
+    );
+  }
 }
 
 function leerSalida(ruta: string): SalidaVigentes {
@@ -154,7 +188,7 @@ test('elige la versión de número mayor cuya vigencia ya llegó', () => {
     legalFixture,
     '--fecha',
     '2026-02-28',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     febrero,
@@ -175,7 +209,7 @@ test('elige la versión de número mayor cuya vigencia ya llegó', () => {
     legalFixture,
     '--fecha',
     '2026-03-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     marzo,
@@ -212,7 +246,7 @@ test('elige el número de versión mayor aunque otra versión tenga vigencia má
     origen,
     '--fecha',
     '2026-07-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -229,7 +263,7 @@ test('da la huella escrita a mano para v2.md con LF y con CRLF', () => {
     legalFixture,
     '--fecha',
     '2026-03-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salidaLf,
@@ -254,7 +288,7 @@ test('da la huella escrita a mano para v2.md con LF y con CRLF', () => {
     origenCrlf,
     '--fecha',
     '2026-03-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salidaCrlf,
@@ -286,6 +320,7 @@ test('con el origen real y la fecha 2026-12-19 da los cinco documentos en versi�
     expect(documento.huella).toMatch(/^[0-9a-f]{64}$/);
   }
   expect(datos.casillas).toEqual(CASILLAS_ESPERADAS);
+  expect(datos.servicios).toEqual(SERVICIOS_ESPERADOS);
 });
 
 test('usa por defecto origen, casillas, fecha y salida relativos al directorio actual', () => {
@@ -301,8 +336,8 @@ test('usa por defecto origen, casillas, fecha y salida relativos al directorio a
   );
   mkdirSync(path.join(dir, 'src', 'lib'), { recursive: true });
   writeFileSync(
-    path.join(dir, 'src', 'lib', 'casillas.json'),
-    JSON.stringify(CASILLAS_ESPERADAS),
+    path.join(dir, 'src', 'lib', 'formulario.json'),
+    JSON.stringify({ casillas: CASILLAS_ESPERADAS, servicios: SERVICIOS_ESPERADOS }),
     'utf8',
   );
 
@@ -316,6 +351,7 @@ test('usa por defecto origen, casillas, fecha y salida relativos al directorio a
   expect(datos.documentos.terminos.vigencia).toBe('2000-01-01');
   expect(datos.documentos.terminos.huella).toMatch(/^[0-9a-f]{64}$/);
   expect(datos.casillas).toEqual(CASILLAS_ESPERADAS);
+  expect(datos.servicios).toEqual(SERVICIOS_ESPERADOS);
 });
 
 test('falla si un documento no tiene versión vigente en la fecha', () => {
@@ -333,7 +369,7 @@ test('falla si un documento no tiene versión vigente en la fecha', () => {
     origen,
     '--fecha',
     '2026-02-28',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -360,7 +396,7 @@ test('falla si documento no es igual al nombre de su carpeta', () => {
     origen,
     '--fecha',
     '2026-01-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -387,7 +423,7 @@ test('falla si version no es igual al número del nombre del archivo', () => {
     origen,
     '--fecha',
     '2026-01-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -414,7 +450,7 @@ test('falla si version no es un número entero', () => {
     origen,
     '--fecha',
     '2026-01-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -437,7 +473,7 @@ test('falla si hay dos archivos con el mismo número', () => {
     origen,
     '--fecha',
     '2026-01-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -462,7 +498,7 @@ for (const campo of ['titulo', 'documento', 'version', 'vigencia', 'borrador']) 
       origen,
       '--fecha',
       '2026-01-01',
-      '--casillas',
+      '--formulario',
       casillasReal,
       '--salida',
       salida,
@@ -491,7 +527,7 @@ for (const vigencia of ['2026-02-30', '2026-13-01', '19-12-2026', '2026-1-1']) {
       origen,
       '--fecha',
       '2026-01-01',
-      '--casillas',
+      '--formulario',
       casillasReal,
       '--salida',
       salida,
@@ -513,7 +549,7 @@ for (const fecha of ['2026-13-01', '2026-02-30', '19-12-2026', '2026-1-1']) {
       legalFixture,
       '--fecha',
       fecha,
-      '--casillas',
+      '--formulario',
       casillasReal,
       '--salida',
       salida,
@@ -529,33 +565,39 @@ for (const fecha of ['2026-13-01', '2026-02-30', '19-12-2026', '2026-1-1']) {
 const CASILLAS_INVALIDAS: Array<[string, unknown, string]> = [
   [
     'sin datos',
-    { terminos: CASILLAS_ESPERADAS.terminos, publicidad: CASILLAS_ESPERADAS.publicidad },
-    'El archivo de casillas {ruta} debe tener exactamente las claves terminos, datos y publicidad',
+    {
+      casillas: { terminos: CASILLAS_ESPERADAS.terminos, publicidad: CASILLAS_ESPERADAS.publicidad },
+      servicios: SERVICIOS_PRUEBA,
+    },
+    'En {ruta}, casillas debe tener exactamente las claves terminos, datos y publicidad',
   ],
   [
     'con clave de más',
-    { ...CASILLAS_ESPERADAS, extra: 'texto' },
-    'El archivo de casillas {ruta} debe tener exactamente las claves terminos, datos y publicidad',
+    { casillas: { ...CASILLAS_ESPERADAS, extra: 'texto' }, servicios: SERVICIOS_PRUEBA },
+    'En {ruta}, casillas debe tener exactamente las claves terminos, datos y publicidad',
   ],
   [
     'con publicidad vacía',
-    { ...CASILLAS_ESPERADAS, publicidad: '' },
-    'El archivo de casillas {ruta} debe tener un texto no vacío en publicidad',
+    { casillas: { ...CASILLAS_ESPERADAS, publicidad: '' }, servicios: SERVICIOS_PRUEBA },
+    'En {ruta}, casillas debe tener un texto no vacío en publicidad',
   ],
   [
     'con publicidad solo espacios',
-    { ...CASILLAS_ESPERADAS, publicidad: '   ' },
-    'El archivo de casillas {ruta} debe tener un texto no vacío en publicidad',
+    { casillas: { ...CASILLAS_ESPERADAS, publicidad: '   ' }, servicios: SERVICIOS_PRUEBA },
+    'En {ruta}, casillas debe tener un texto no vacío en publicidad',
   ],
   [
     'con terminos no texto',
-    { ...CASILLAS_ESPERADAS, terminos: 3 },
-    'El archivo de casillas {ruta} debe tener un texto no vacío en terminos',
+    { casillas: { ...CASILLAS_ESPERADAS, terminos: 3 }, servicios: SERVICIOS_PRUEBA },
+    'En {ruta}, casillas debe tener un texto no vacío en terminos',
   ],
   [
     'con arreglo',
-    [CASILLAS_ESPERADAS.terminos, CASILLAS_ESPERADAS.datos],
-    'El archivo de casillas {ruta} debe ser un objeto JSON',
+    {
+      casillas: [CASILLAS_ESPERADAS.terminos, CASILLAS_ESPERADAS.datos],
+      servicios: SERVICIOS_PRUEBA,
+    },
+    'En {ruta}, casillas debe ser un objeto JSON',
   ],
 ];
 
@@ -570,7 +612,7 @@ for (const [descripcion, contenido, mensaje] of CASILLAS_INVALIDAS) {
       legalFixture,
       '--fecha',
       '2026-03-01',
-      '--casillas',
+      '--formulario',
       archivoCasillas,
       '--salida',
       salida,
@@ -589,7 +631,7 @@ test('falla si el archivo de casillas no es JSON válido', () => {
     legalFixture,
     '--fecha',
     '2026-03-01',
-    '--casillas',
+    '--formulario',
     archivoCasillas,
     '--salida',
     salida,
@@ -597,7 +639,7 @@ test('falla si el archivo de casillas no es JSON válido', () => {
   afirmarError(
     resultado,
     salida,
-    `El archivo de casillas ${archivoCasillas} no es JSON válido`,
+    `El archivo del formulario ${archivoCasillas} no es JSON válido`,
   );
 });
 
@@ -610,7 +652,7 @@ test('en un error no sobrescribe una salida que ya existía', () => {
     legalFixture,
     '--fecha',
     '2025-12-31',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -626,7 +668,7 @@ test('falla si una opción no tiene valor al final', () => {
   const dir = temporal();
   const salidaImplicita = path.join(dir, 'servidor', 'privado', 'vigentes.json');
   const resultado = correr(
-    ['--origen', legalFixture, '--fecha', '2026-03-01', '--casillas', casillasReal, '--salida'],
+    ['--origen', legalFixture, '--fecha', '2026-03-01', '--formulario', casillasReal, '--salida'],
     dir,
   );
   afirmarError(resultado, salidaImplicita, 'Falta el valor de --salida');
@@ -636,7 +678,7 @@ test('falla si una opción no tiene valor al final', () => {
   const resultado2 = correr([
     '--origen',
     legalFixture,
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -653,7 +695,7 @@ test('falla con un argumento no reconocido', () => {
     legalFixture,
     '--fecha',
     '2026-03-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -686,7 +728,7 @@ test('tolera líneas en blanco dentro del front matter', () => {
     origen,
     '--fecha',
     '2026-01-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -705,7 +747,7 @@ test('falla si no se puede leer el archivo de casillas', () => {
     legalFixture,
     '--fecha',
     '2026-03-01',
-    '--casillas',
+    '--formulario',
     casillasDirectorio,
     '--salida',
     salida,
@@ -713,7 +755,7 @@ test('falla si no se puede leer el archivo de casillas', () => {
   afirmarError(
     resultado,
     salida,
-    `No se pudo leer el archivo de casillas ${casillasDirectorio}`,
+    `No se pudo leer el archivo del formulario ${casillasDirectorio}`,
   );
 });
 
@@ -726,7 +768,7 @@ test('falla si no se puede leer la carpeta de origen', () => {
     origen,
     '--fecha',
     '2026-03-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -749,7 +791,7 @@ test('ignora una entrada del origen cuyo stat falla', () => {
     origen,
     '--fecha',
     '2026-01-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -774,7 +816,7 @@ test('ignora un archivo de versión cuyo stat falla', () => {
     origen,
     '--fecha',
     '2026-01-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -799,7 +841,7 @@ test('ignora una carpeta llamada v1.md', () => {
     origen,
     '--fecha',
     '2026-01-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -821,7 +863,7 @@ test('falla si no se puede leer un archivo de versión', () => {
       origen,
       '--fecha',
       '2026-01-01',
-      '--casillas',
+      '--formulario',
       casillasReal,
       '--salida',
       salida,
@@ -850,7 +892,7 @@ test('falla si un archivo no tiene front matter válido', () => {
       origen,
       '--fecha',
       '2026-01-01',
-      '--casillas',
+      '--formulario',
       casillasReal,
       '--salida',
       salida,
@@ -880,7 +922,7 @@ test('falla si un campo del front matter está vacío', () => {
       origen,
       '--fecha',
       '2026-01-01',
-      '--casillas',
+      '--formulario',
       casillasReal,
       '--salida',
       salida,
@@ -906,7 +948,7 @@ test('falla si version no es un entero aunque Number la acepte', () => {
       origen,
       '--fecha',
       '2026-01-01',
-      '--casillas',
+      '--formulario',
       casillasReal,
       '--salida',
       salida,
@@ -932,7 +974,7 @@ test('falla si borrador no es true ni false', () => {
       origen,
       '--fecha',
       '2026-01-01',
-      '--casillas',
+      '--formulario',
       casillasReal,
       '--salida',
       salida,
@@ -955,7 +997,7 @@ test('falla si no se puede escribir el archivo de salida', () => {
     legalFixture,
     '--fecha',
     '2026-03-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -977,7 +1019,7 @@ test('ignora archivos sueltos en el origen y archivos que no son versiones', () 
     origen,
     '--fecha',
     '2026-01-01',
-    '--casillas',
+    '--formulario',
     casillasReal,
     '--salida',
     salida,
@@ -994,20 +1036,25 @@ test('acepta textos de casilla de 300 caracteres justos, también con emojis', (
     datos: 'é'.repeat(300),
     publicidad: '😀'.repeat(300),
   };
-  writeFileSync(archivoCasillas, JSON.stringify(casillasLimite), 'utf8');
+  writeFileSync(
+    archivoCasillas,
+    JSON.stringify({ casillas: casillasLimite, servicios: SERVICIOS_ESPERADOS }),
+    'utf8',
+  );
   const salida = path.join(dir, 'salida.json');
   const resultado = correr([
     '--origen',
     legalFixture,
     '--fecha',
     '2026-03-01',
-    '--casillas',
+    '--formulario',
     archivoCasillas,
     '--salida',
     salida,
   ]);
   expect(resultado.codigo).toBe(0);
   expect(leerSalida(salida).casillas).toEqual(casillasLimite);
+  expect(leerSalida(salida).servicios).toEqual(SERVICIOS_ESPERADOS);
 });
 
 test('rechaza una casilla que pasa de 300 caracteres y nombra la casilla y el tope', () => {
@@ -1018,14 +1065,18 @@ test('rechaza una casilla que pasa de 300 caracteres y nombra la casilla y el to
       ...CASILLAS_ESPERADAS,
       [clave]: 'x'.repeat(301),
     };
-    writeFileSync(archivoCasillas, JSON.stringify(casillasExcedidas), 'utf8');
+    writeFileSync(
+      archivoCasillas,
+      JSON.stringify({ casillas: casillasExcedidas, servicios: SERVICIOS_ESPERADOS }),
+      'utf8',
+    );
     const salida = path.join(dir, 'salida.json');
     const resultado = correr([
       '--origen',
       legalFixture,
       '--fecha',
       '2026-03-01',
-      '--casillas',
+      '--formulario',
       archivoCasillas,
       '--salida',
       salida,
