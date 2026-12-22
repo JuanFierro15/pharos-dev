@@ -34,7 +34,7 @@ import {
   versionesPublicadas,
 } from '../src/lib/legal.ts';
 import { revisarSeo } from '../src/lib/revision-seo.ts';
-import type { DetalleTitulo } from '../src/lib/revision-seo.ts';
+import type { DetalleTitulo, ProblemaSeo } from '../src/lib/revision-seo.ts';
 import { esquemaLegal } from '../src/components/legal/esquema.ts';
 
 const RAIZ = process.cwd();
@@ -1926,13 +1926,15 @@ test('38. Los problemas de revisarSeo pasan por la excepción de título legal',
       '</html>',
     ].join('\n'),
   });
+  const resumir = (problema: ProblemaSeo): string =>
+    `${problema.ruta} ${problema.regla === 'R5' ? problema.detalle.motivo : problema.regla}`;
   const revisar = (paginas: Array<{ ruta: string; html: string }>) => {
     const todos = revisarSeo(paginas).problemas;
     return {
-      todos: todos.map((problema) => `${problema.ruta} ${problema.regla}`),
+      todos: todos.map(resumir),
       quedan: todos
         .filter((problema) => !esProblemaTituloLegalPermitido(problema))
-        .map((problema) => `${problema.ruta} ${problema.regla}`),
+        .map(resumir),
     };
   };
 
@@ -1943,19 +1945,19 @@ test('38. Los problemas de revisarSeo pasan por la excepción de título legal',
     pagina('/legal/reembolso/', 'e'.repeat(71)),
   ]);
   expect(largos.todos).toEqual([
-    '/legal/datos-personales/ R5',
-    '/legal/cookies/ R5',
-    '/legal/reembolso/ R5',
+    '/legal/datos-personales/ largo',
+    '/legal/cookies/ largo',
+    '/legal/reembolso/ largo',
   ]);
-  expect(largos.quedan).toEqual(['/legal/reembolso/ R5']);
+  expect(largos.quedan).toEqual(['/legal/reembolso/ largo']);
 
   const mismoDocumento = revisar([
     pagina('/legal/terminos/', 'Términos y condiciones'),
     pagina('/legal/terminos/2026-12-19/', 'Términos y condiciones'),
   ]);
   expect(mismoDocumento.todos).toEqual([
-    '/legal/terminos/ R5',
-    '/legal/terminos/2026-12-19/ R5',
+    '/legal/terminos/ repetido',
+    '/legal/terminos/2026-12-19/ repetido',
   ]);
   expect(mismoDocumento.quedan).toEqual([]);
 
@@ -1963,5 +1965,37 @@ test('38. Los problemas de revisarSeo pasan por la excepción de título legal',
     pagina('/legal/terminos/', 'Título compartido'),
     pagina('/legal/cookies/', 'Título compartido'),
   ]);
-  expect(otroDocumento.quedan).toEqual(['/legal/terminos/ R5', '/legal/cookies/ R5']);
+  expect(otroDocumento.quedan).toEqual(['/legal/terminos/ repetido', '/legal/cookies/ repetido']);
+
+  // Largo y repetido a la vez: cada problema se decide por separado.
+  const muyLargoMismoDocumento = revisar([
+    pagina('/legal/terminos/', 'f'.repeat(71)),
+    pagina('/legal/terminos/2026-12-19/', 'f'.repeat(71)),
+  ]);
+  expect(muyLargoMismoDocumento.quedan).toEqual([
+    '/legal/terminos/ largo',
+    '/legal/terminos/2026-12-19/ largo',
+  ]);
+  const largoOtroDocumento = revisar([
+    pagina('/legal/terminos/', 'g'.repeat(65)),
+    pagina('/legal/cookies/', 'g'.repeat(65)),
+  ]);
+  expect(largoOtroDocumento.quedan).toEqual([
+    '/legal/terminos/ repetido',
+    '/legal/cookies/ repetido',
+  ]);
+});
+
+test('39. Las rutas parecidas a una página legal no tienen la excepción de título', () => {
+  for (const ruta of [
+    '/legal/',
+    '/legal/terminos',
+    '/legal/terminos/extra/',
+    '/legal/terminos/2026-12-19',
+    '/legal/terminos/2026-12-19/extra/',
+    '/otra/legal/terminos/',
+  ]) {
+    expect(permitido(ruta, { motivo: 'largo', largo: 61 }), ruta).toBe(false);
+    expect(permitido('/legal/terminos/', { motivo: 'repetido', otras: [ruta] }), ruta).toBe(false);
+  }
 });
