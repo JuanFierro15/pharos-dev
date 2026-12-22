@@ -350,6 +350,8 @@ test('Rechaza etiquetas de servicio inválidas en la primera, segunda y última 
     '\u180eCorte',
     'Corte\u180e',
     '\u180e Corte',
+    '\ufeffCorte',
+    'Corte\ufeff',
     'Cor\nte',
     'Cor\tte',
     'Cor\u0000te',
@@ -460,6 +462,34 @@ test('Acepta ids con dígitos y guiones, y etiquetas de 100 emojis en la segunda
     'corte-y-barba',
     'omega',
   ]);
+});
+
+test('Acepta U+FEFF en medio de la etiqueta y etiquetas de un carácter con ids de una letra', () => {
+  const dir = temporal();
+  const archivo = path.join(dir, 'formulario.json');
+  const salida = path.join(dir, 'salida.json');
+  const servicios = { a: 'A', b: 'á', corte: 'Corte\ufeffbarba' };
+  writeFileSync(
+    archivo,
+    JSON.stringify({ casillas: CASILLAS_ESPERADAS, servicios }),
+    'utf8',
+  );
+  const resultado = correr([
+    '--origen',
+    legalFixture,
+    '--fecha',
+    '2026-03-01',
+    '--formulario',
+    archivo,
+    '--salida',
+    salida,
+  ]);
+  expect(resultado.codigo, resultado.stderr).toBe(0);
+  expect(resultado.stderr).toBe('');
+  const datos = JSON.parse(readFileSync(salida, 'utf8')) as {
+    servicios: Record<string, string>;
+  };
+  expect(datos.servicios).toEqual(servicios);
 });
 
 test('Un documento obligatorio con v1.md de enlace roto cuenta como ausente', () => {
@@ -587,6 +617,31 @@ test('Una versión que no cabe en un entero seguro se rechaza: el servidor exige
   expect(existsSync(salida)).toBe(false);
 });
 
+test('La versión 9007199254740991 se acepta con ese número exacto y 9007199254740992 se rechaza', () => {
+  const dir = temporal();
+  const origen = path.join(dir, 'legal');
+  cpSync(legalFixture, origen, { recursive: true });
+  const carpeta = path.join(origen, 'cookies');
+  const original = readFileSync(path.join(carpeta, 'v1.md'), 'utf8');
+  rmSync(path.join(carpeta, 'v1.md'));
+  const limite = path.join(carpeta, 'v9007199254740991.md');
+  writeFileSync(limite, original.replace(/^version: 1$/m, 'version: 9007199254740991'), 'utf8');
+  const salida = path.join(dir, 'salida.json');
+  const argumentos = ['--origen', origen, '--fecha', '2026-03-01', '--salida', salida];
+  const aceptada = correr(argumentos);
+  expect(aceptada.codigo, aceptada.stderr).toBe(0);
+  expect(readFileSync(salida, 'utf8')).toMatch(/"cookies": \{\s+"version": 9007199254740991,/);
+
+  rmSync(limite);
+  rmSync(salida);
+  const pasada = path.join(carpeta, 'v9007199254740992.md');
+  writeFileSync(pasada, original.replace(/^version: 1$/m, 'version: 9007199254740992'), 'utf8');
+  const rechazada = correr(argumentos);
+  expect(rechazada.codigo).toBe(1);
+  expect(rechazada.stderr).toBe(`La versión de ${pasada} es demasiado grande\n`);
+  expect(existsSync(salida)).toBe(false);
+});
+
 // Un enlace no provoca ENOTDIR ni EACCES en statSync de la misma forma en
 // Windows y en Linux, así que el fallo se simula en la ruta pedida.
 function correrConStatFallando(
@@ -646,6 +701,17 @@ test('Un stat que responde ENOTDIR cuenta como ausencia, en una carpeta y en una
     documentos: Record<string, { version: number }>;
   };
   expect(datos.documentos.terminos.version).toBe(2);
+
+  const ultima = correrConStatFallando(
+    path.join(origen, 'terminos', 'v2.md'),
+    'ENOTDIR',
+    argumentos,
+  );
+  expect(ultima.codigo, ultima.stderr).toBe(0);
+  const datosSinV2 = JSON.parse(readFileSync(salida, 'utf8')) as {
+    documentos: Record<string, { version: number }>;
+  };
+  expect(datosSinV2.documentos.terminos.version).toBe(1);
 });
 
 test('Un stat que falla por otra causa detiene el script y no toca la salida', () => {

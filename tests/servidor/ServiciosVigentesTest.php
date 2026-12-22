@@ -208,6 +208,10 @@ final class ServiciosVigentesTest extends TestCase
                 'valor con separador de párrafo interior' => "Corte\u{2029}barba",
                 'valor con espacio duro al final' => "Corte\u{00A0}",
                 'valor con espacio em al inicio' => "\u{2003}Corte",
+                'valor con U+FEFF al inicio' => "\u{FEFF}Corte",
+                'valor con U+FEFF al final' => "Corte\u{FEFF}",
+                'valor con U+180E al inicio' => "\u{180E}Corte",
+                'valor con U+180E al final' => "Corte\u{180E}",
                 'valor de 101 caracteres' => str_repeat('a', 101),
                 'valor número' => 5,
             ]
@@ -270,6 +274,13 @@ final class ServiciosVigentesTest extends TestCase
             $guardado = Soporte::pdoAdmin()->query('SELECT servicio FROM solicitudes')->fetchColumn();
             $this->assertSame($id, $guardado, $id);
         }
+
+        Soporte::limpiarBase();
+        $vigentes = Soporte::vigentes();
+        $vigentes['servicios']['corte'] = "Corte\u{FEFF}barba";
+        $envio = $this->enviarCon($vigentes, ['servicio' => 'corte']);
+        $this->assertSame(201, $envio['resultado']->estado, json_encode($envio['resultado']->cuerpo));
+        $this->assertSame([], $envio['lineas']);
 
         foreach (['corte2', 'plan-360', 'corte-y-barba'] as $id) {
             Soporte::limpiarBase();

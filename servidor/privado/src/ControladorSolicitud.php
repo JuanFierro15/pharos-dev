@@ -209,7 +209,7 @@ final class ControladorSolicitud
                 || !mb_check_encoding($etiqueta, 'UTF-8')
                 || mb_strlen($etiqueta, 'UTF-8') > 100
                 || preg_match('/[\x00-\x1F\x7F\x{80}-\x{9F}\x{2028}\x{2029}]/u', $etiqueta) === 1
-                || preg_match('/^\s|\s$/u', $etiqueta) === 1
+                || preg_match('/^[\s\x{FEFF}]|[\s\x{FEFF}]$/u', $etiqueta) === 1
             ) {
                 throw new RuntimeException("vigentes.json: etiqueta del servicio {$id} no válida");
             }
