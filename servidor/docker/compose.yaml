@@ -40,6 +40,8 @@ services:
     volumes:
       - ../publico:/home/pharos/public_html/api
       - ../privado:/home/pharos/pharos-servidor
+      # En Windows, Docker falla a veces al leer las librerias desde la carpeta.
+      - librerias:/home/pharos/pharos-servidor/vendor
       - ../migraciones:/home/pharos/migraciones
       - ../../:/repo
       - ../../tests/servidor/config.pruebas.php:/home/pharos/pharos-servidor/config.php:ro
@@ -49,3 +51,6 @@ services:
       interval: 2s
       timeout: 5s
       retries: 40
+
+volumes:
+  librerias:
