@@ -168,4 +168,29 @@ const ancla = `--ancla-${id}`;
       margin-inline: auto;
     }
   }
+
+  /* Respaldo para navegadores sin popover nativo */
+  @supports not selector(:popover-open) {
+    .eleccion {
+      position: fixed;
+      z-index: 200;
+      position-area: none;
+      inset: auto 0 var(--espacio-4) 0;
+      margin-inline: auto;
+      max-height: calc(100svh - 2 * var(--espacio-4));
+      overflow: auto;
+    }
+
+    .eleccion:not([data-abierto]) {
+      display: none;
+    }
+
+    .eleccion[data-abierto] {
+      visibility: visible;
+    }
+  }
 </style>
+
+<script>
+  import '../../lib/respaldo-popover';
+</script>
