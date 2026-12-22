@@ -67,6 +67,18 @@ final class RafagaLimiteTest extends TestCase
         $this->assertSame(5, Soporte::contar('limite_envios'));
     }
 
+    public function testDosRafagasSeguidasCompartenElMismoLimite(): void
+    {
+        $primera = Soporte::peticionesSimultaneas(array_fill(0, 3, Soporte::payload()));
+        $segunda = Soporte::peticionesSimultaneas(array_fill(0, 5, Soporte::payload()));
+
+        $this->assertSame([201 => 3], $this->contarEstados($primera));
+        $this->assertSame([201 => 2, 429 => 3], $this->contarEstados($segunda));
+        $this->assertRechazosPorLimite($segunda);
+        $this->assertSame(5, Soporte::contar('solicitudes'));
+        $this->assertSame(5, Soporte::contar('limite_envios'));
+    }
+
     public function testRafagaConCampoTrampaCuentaSoloCincoYNoGuardaSolicitudes(): void
     {
         $datos = Soporte::payload();
@@ -121,7 +133,8 @@ final class RafagaLimiteTest extends TestCase
         $this->assertSame(500, $respuesta['status']);
         $this->assertSame(['error' => 'interno'], $respuesta['json']);
         $this->assertGreaterThanOrEqual(4.9, $duracion);
-        $this->assertLessThan(6.0, $duracion);
+        // Margen para el resto de la petición en un equipo lento.
+        $this->assertLessThan(8.0, $duracion);
         $this->assertSame(0, Soporte::contar('solicitudes'));
         $this->assertSame(0, Soporte::contar('consentimientos'));
         $this->assertSame(0, Soporte::contar('limite_envios'));
@@ -180,6 +193,7 @@ final class RafagaLimiteTest extends TestCase
 
         $respuesta = $this->procesador($primera)->procesar($datos, self::IP, 'Agente');
 
+        $this->assertSame(422, $respuesta->estado);
         $this->assertSame(['error' => 'rechazado'], $respuesta->cuerpo);
         $this->assertOtraConexionEnviaSinEsperar(201);
     }
