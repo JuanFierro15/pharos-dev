@@ -387,3 +387,38 @@ test('El script probar-formulario genera vigentes.json con la fecha del build y 
   expect(cruza.eventos.at(-1)?.kind).toBe('docker-down');
   expect(cruza.salida).toContain('empezó el 2026-12-20 y terminó el 2026-12-21');
 });
+
+test('El script probar-formulario no pasa FORMULARIO_ORIGEN_PRUEBAS al build, a vigentes ni a Playwright aunque cambie de mayúsculas', () => {
+  for (const variable of [
+    'FORMULARIO_ORIGEN_PRUEBAS',
+    'formulario_origen_pruebas',
+    'Formulario_Origen_Pruebas',
+  ]) {
+    const { resultado, eventos, salida } = ejecutarSimulado(
+      {},
+      { [variable]: 'otro-formulario.json' },
+    );
+    expect(resultado.status, salida).toBe(0);
+    for (const kind of ['build', 'vigentes', 'playwright']) {
+      const evento = eventos.find((candidato) => candidato.kind === kind)!;
+      const filtradas = Object.keys(evento.env).filter(
+        (clave) => clave.toUpperCase() === 'FORMULARIO_ORIGEN_PRUEBAS',
+      );
+      expect(filtradas, `${variable} en ${kind}`).toEqual([]);
+    }
+  }
+});
+
+test('El script probar-formulario sigue quitando LEGAL_ORIGEN_PRUEBAS aunque cambie de mayúsculas', () => {
+  for (const variable of ['LEGAL_ORIGEN_PRUEBAS', 'legal_origen_pruebas']) {
+    const { resultado, eventos, salida } = ejecutarSimulado({}, { [variable]: 'copia' });
+    expect(resultado.status, salida).toBe(0);
+    for (const kind of ['build', 'vigentes', 'playwright']) {
+      const evento = eventos.find((candidato) => candidato.kind === kind)!;
+      const filtradas = Object.keys(evento.env).filter(
+        (clave) => clave.toUpperCase() === 'LEGAL_ORIGEN_PRUEBAS',
+      );
+      expect(filtradas, `${variable} en ${kind}`).toEqual([]);
+    }
+  }
+});

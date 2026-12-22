@@ -324,3 +324,18 @@ test('E7. La página servida por Apache no da errores de consola, incluidas viol
   expect(erroresConsola).toEqual([]);
   expect(erroresPagina).toEqual([]);
 });
+
+test('E8. Un envío con agora y otro con seccion-adicional responden con radicado PH- y quedan guardados', async ({
+  page,
+}) => {
+  for (const servicio of ['agora', 'seccion-adicional']) {
+    await page.goto('/');
+    const radicado = await enviarFormulario(page, {
+      nombre: 'Cliente De Opciones',
+      telefono: '310 774 0572',
+      servicio,
+      mensaje: 'Comprobando las opciones del formulario.',
+    });
+    expect(solicitudEnBase(radicado)).toMatchObject({ radicado, tipo: 'cotizacion', servicio });
+  }
+});

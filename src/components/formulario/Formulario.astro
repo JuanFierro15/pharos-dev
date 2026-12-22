@@ -1,6 +1,7 @@
 ---
 import { gruposPlanes, extras } from '../../lib/planes';
-import formulario from '../../lib/formulario.json';
+import { opcionesFormulario } from '../../lib/opciones-formulario.ts';
+import { agruparServicios } from '../../lib/grupos-formulario.ts';
 import { esDemo } from '../../lib/sitio';
 import { cargarVersionesLegales } from '../legal/coleccion.ts';
 import {
@@ -10,7 +11,7 @@ import {
 } from '../../lib/legal.ts';
 import '../../styles/botones.css';
 
-const { casillas } = formulario;
+const { casillas, servicios } = opcionesFormulario();
 const fecha = fechaLegalDelBuild();
 const versiones = await cargarVersionesLegales();
 const vigente = (documento: 'terminos' | 'datos-personales' | 'aviso-privacidad') => {
@@ -28,7 +29,11 @@ function enlacesEnNuevaPestana(html: string): string {
 }
 
 const avisoHtml = enlacesEnNuevaPestana(resaltarMarcas(aviso.html));
-const planes = gruposPlanes.flatMap((grupo) => grupo.planes);
+const grupos = agruparServicios(
+  servicios,
+  new Set(gruposPlanes.flatMap((grupo) => grupo.planes).map((plan) => plan.id)),
+  new Set(extras.map((extra) => extra.id)),
+);
 ---
 
 <section class="formulario">
@@ -73,17 +78,13 @@ const planes = gruposPlanes.flatMap((grupo) => grupo.planes);
       <label class="formulario__etiqueta" for="form-servicio">¿Qué te interesa?</label>
       <select class="formulario__control" id="form-servicio" name="servicio">
         <option value="">Elige una opción</option>
-        <optgroup label="Planes">
-          {planes.map((plan) => <option value={plan.id}>{plan.nombre}</option>)}
-        </optgroup>
-        <optgroup label="Extras">
-          {extras.map((extra) => <option value={extra.id}>{extra.nombre}</option>)}
-        </optgroup>
-        <optgroup label="Otras solicitudes">
-          <option value="asesoria">Aún no sé, quiero asesoría</option>
-          <option value="pqr">Petición, queja o reclamo</option>
-          <option value="datos-personales">Mis datos personales</option>
-        </optgroup>
+        {
+          grupos.map((grupo) => (
+            <optgroup label={grupo.etiqueta}>
+              {grupo.opciones.map((opcion) => <option value={opcion.id}>{opcion.etiqueta}</option>)}
+            </optgroup>
+          ))
+        }
       </select>
       <p class="formulario__error" id="form-servicio-error" data-error="servicio" hidden></p>
     </div>
