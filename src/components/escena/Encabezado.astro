@@ -165,13 +165,36 @@ const enlaces = [
       display: inline-flex;
     }
   }
+
+  /* Respaldo para navegadores sin popover nativo */
+  @supports not selector(:popover-open) {
+    .menu {
+      position: fixed;
+      z-index: 200;
+      max-height: calc(100svh - 2 * var(--espacio-3));
+      overflow: auto;
+    }
+
+    .menu:not([data-abierto]) {
+      display: none;
+    }
+
+    .menu[data-abierto] {
+      visibility: visible;
+    }
+  }
 </style>
 
 <script>
+  import '../../lib/respaldo-popover';
+
   // Al tocar un enlace del menú se cierra el menú, para que no tape la sección.
   for (const enlace of document.querySelectorAll<HTMLAnchorElement>('#menu-principal a')) {
     enlace.addEventListener('click', () => {
-      document.getElementById('menu-principal')?.hidePopover();
+      const menu = document.getElementById('menu-principal');
+      if (typeof menu?.hidePopover === 'function') {
+        menu.hidePopover();
+      }
     });
   }
 </script>
