@@ -413,6 +413,31 @@ final class PrefijoRadicadoTest extends TestCase
         $this->assertSame('nueva', $this->fila('PH-20261219-0001')['estado']);
     }
 
+    public function testTitularAceptaUnPrefijoDeCuatroLetrasYRechazaUnoDeTres(): void
+    {
+        $this->insertarSolicitud('ABCD-20261219-0001');
+        $this->insertarSolicitud('ABC-20261219-0001');
+        $carpeta = $this->crearEjecutable(static function (array $config): array {
+            $config['prefijo_radicado'] = 'ABCD';
+
+            return $config;
+        });
+        $argumentos = ['--canal', 'whatsapp', '--atendio', 'Juan'];
+
+        $rechazado = $this->ejecutarEn($carpeta, ['suprimir', 'ABC-20261219-0001', ...$argumentos]);
+        $this->assertSame(2, $rechazado['codigo']);
+        $this->assertSame('', $rechazado['salida']);
+        $this->assertSame($this->errorDeFormato(), $rechazado['error']);
+        $this->assertSame(0, Soporte::contar('eventos_titular'));
+
+        $aceptado = $this->ejecutarEn($carpeta, ['suprimir', 'ABCD-20261219-0001', ...$argumentos]);
+        $this->assertSame(0, $aceptado['codigo'], $aceptado['error']);
+        $this->assertSame("Solicitud ABCD-20261219-0001 suprimida.\n", $aceptado['salida']);
+        $this->assertSame('', $aceptado['error']);
+        $this->assertSame('suprimida', $this->fila('ABCD-20261219-0001')['estado']);
+        $this->assertSame('nueva', $this->fila('ABC-20261219-0001')['estado']);
+    }
+
     #[DataProvider('prefijosInvalidos')]
     public function testTitularConPrefijoInvalidoSaleConUnoSinTocarLaBaseNiFiltrarConfiguracion(Closure $cambiar): void
     {

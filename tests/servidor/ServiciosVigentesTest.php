@@ -329,6 +329,23 @@ final class ServiciosVigentesTest extends TestCase
         $this->assertSame(2, Soporte::contar('consentimientos'));
     }
 
+    public function testValidadorDirectoAceptaUnIdDe30CaracteresYRechazaUnoDe31(): void
+    {
+        $id30 = 'abcdefghijklmnopqrstuvwxyz1234';
+        $id31 = 'abcdefghijklmnopqrstuvwxyz12345';
+        $vigentes = Soporte::vigentes();
+        $vigentes['servicios'] = [$id30 => 'De treinta', $id31 => 'De treinta y uno'];
+        $validador = new ValidadorSolicitud($vigentes, (array) Soporte::config()['origenes']);
+
+        $aceptado = $validador->validar(['servicio' => $id30] + Soporte::payload());
+        $this->assertSame([], $aceptado['errores']);
+        $this->assertSame($id30, $aceptado['limpio']['servicio']);
+
+        $rechazado = $validador->validar(['servicio' => $id31] + Soporte::payload());
+        $this->assertSame(['servicio' => 'Elige un servicio válido.'], $rechazado['errores']);
+        $this->assertArrayNotHasKey('servicio', $rechazado['limpio']);
+    }
+
     public function testValidadorDirectoSinServiciosOConListaSoloAceptaLosFijos(): void
     {
         $base = Soporte::vigentes();

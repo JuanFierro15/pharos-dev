@@ -6,7 +6,7 @@ namespace Pharos\Formulario;
 
 final class ValidadorSolicitud
 {
-    public const FORMA_ID_SERVICIO = '/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D';
+    public const FORMA_ID_SERVICIO = '/^(?=.{1,30}$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D';
 
     private const SERVICIOS_FIJOS = ['pqr', 'datos-personales'];
 

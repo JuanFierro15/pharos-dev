@@ -617,25 +617,25 @@ test('Una versión que no cabe en un entero seguro se rechaza: el servidor exige
   expect(existsSync(salida)).toBe(false);
 });
 
-test('La versión 9007199254740991 se acepta con ese número exacto y 9007199254740992 se rechaza', () => {
+test('La versión 4294967295 se acepta con ese número exacto y 4294967296 se rechaza', () => {
   const dir = temporal();
   const origen = path.join(dir, 'legal');
   cpSync(legalFixture, origen, { recursive: true });
   const carpeta = path.join(origen, 'cookies');
   const original = readFileSync(path.join(carpeta, 'v1.md'), 'utf8');
   rmSync(path.join(carpeta, 'v1.md'));
-  const limite = path.join(carpeta, 'v9007199254740991.md');
-  writeFileSync(limite, original.replace(/^version: 1$/m, 'version: 9007199254740991'), 'utf8');
+  const limite = path.join(carpeta, 'v4294967295.md');
+  writeFileSync(limite, original.replace(/^version: 1$/m, 'version: 4294967295'), 'utf8');
   const salida = path.join(dir, 'salida.json');
   const argumentos = ['--origen', origen, '--fecha', '2026-03-01', '--salida', salida];
   const aceptada = correr(argumentos);
   expect(aceptada.codigo, aceptada.stderr).toBe(0);
-  expect(readFileSync(salida, 'utf8')).toMatch(/"cookies": \{\s+"version": 9007199254740991,/);
+  expect(readFileSync(salida, 'utf8')).toMatch(/"cookies": \{\s+"version": 4294967295,/);
 
   rmSync(limite);
   rmSync(salida);
-  const pasada = path.join(carpeta, 'v9007199254740992.md');
-  writeFileSync(pasada, original.replace(/^version: 1$/m, 'version: 9007199254740992'), 'utf8');
+  const pasada = path.join(carpeta, 'v4294967296.md');
+  writeFileSync(pasada, original.replace(/^version: 1$/m, 'version: 4294967296'), 'utf8');
   const rechazada = correr(argumentos);
   expect(rechazada.codigo).toBe(1);
   expect(rechazada.stderr).toBe(`La versión de ${pasada} es demasiado grande\n`);
