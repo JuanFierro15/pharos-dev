@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Escena from '../components/escena/Escena.astro';
+import PlanoSuelto from '../components/escena/PlanoSuelto.astro';
 import Greca from '../components/base/Greca.astro';
 import ElegirWhatsApp from '../components/base/ElegirWhatsApp.astro';
 import Pie from '../components/base/Pie.astro';
@@ -9,6 +10,8 @@ import ComoTrabajamos from '../components/secciones/ComoTrabajamos.astro';
 import Trabajos from '../components/secciones/Trabajos.astro';
 import Contacto from '../components/secciones/Contacto.astro';
 import Formulario from '../components/formulario/Formulario.astro';
+import bruma from '../assets/escena/h3-bruma.webp';
+import mar from '../assets/escena/v4-mar.webp';
 import { negocioJsonLd } from '../lib/datos-estructurados';
 import '../styles/botones.css';
 import '../styles/secciones.css';
@@ -39,6 +42,13 @@ const descripcion =
     </section>
 
     <section id="como-trabajamos" class="seccion campo-claro" aria-labelledby="titulo-como">
+      <PlanoSuelto
+        class="bruma-suelta"
+        imagen={bruma}
+        franja={0.4}
+        anchos={[960, 1440, 1920, 2688]}
+        sizes="max(100vw, 60rem)"
+      />
       <Greca />
       <div class="seccion__cabeza">
         <h2 id="titulo-como">Cómo trabajamos</h2>
@@ -58,24 +68,157 @@ const descripcion =
       <Trabajos />
     </section>
 
-    <section id="contacto" class="seccion campo-oscuro campo-trazo" aria-labelledby="titulo-contacto">
-      <Greca />
-      <div class="seccion__cabeza">
-        <h2 id="titulo-contacto">Hablemos de tu negocio</h2>
-        <p>
-          Escríbenos por WhatsApp o déjanos tu solicitud. Te responde una de las dos personas que
-          van a construir tu proyecto.
-        </p>
-        <div>
-          <ElegirWhatsApp id="whatsapp-contacto" />
+    <section id="contacto" class="seccion campo-oscuro contacto" aria-labelledby="titulo-contacto">
+      <PlanoSuelto
+        class="contacto__mar"
+        imagen={mar}
+        franja={0.318}
+        anchos={[810, 1080, 1512]}
+        sizes="max(100vw, 50rem)"
+      />
+      <div class="contacto__cuerpo">
+        <div class="seccion__cabeza contacto__cabeza">
+          <h2 id="titulo-contacto">Hablemos de tu negocio</h2>
+          <p>
+            Escríbenos por WhatsApp o déjanos tu solicitud. Te responde una de las dos personas que
+            van a construir tu proyecto.
+          </p>
+          <div class="contacto__luz">
+            <ElegirWhatsApp id="whatsapp-contacto" />
+          </div>
+          <Contacto />
         </div>
-        <Contacto />
-      </div>
-      <div class="seccion__contenido" data-seccion="formulario">
-        <Formulario />
+        <div class="seccion__contenido" data-seccion="formulario">
+          <Formulario />
+        </div>
       </div>
     </section>
   </main>
 
   <Pie />
 </Base>
+
+<style>
+  /* La bruma de la escena tapa el corte entre Planes y Cómo trabajamos: el
+     azul se deshace en mármol en vez de terminar en una línea. */
+  #como-trabajamos {
+    position: relative;
+  }
+
+  #como-trabajamos::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: calc(var(--espacio-seccion) * 0.6);
+    background: linear-gradient(to top, var(--marmol), rgb(253 251 245 / 0.55) 35%, rgb(253 251 245 / 0.14) 72%, transparent);
+    pointer-events: none;
+  }
+
+  /* Los trazos ocupan el tercio de arriba del plano: quedan sobre el azul,
+     debajo de la última línea de Planes. */
+  #como-trabajamos :global(.bruma-suelta) {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(var(--espacio-seccion) * -0.92);
+    height: max(22.5vw, 13.5rem);
+    pointer-events: none;
+  }
+
+  #como-trabajamos :global(.bruma-suelta img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+
+  /* Contacto cierra el descenso: arriba, el horizonte del mar pintado; hacia
+     abajo, el agua se oscurece hasta el azul del pie. */
+  .contacto {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background: linear-gradient(var(--azul-egeo) 40%, var(--azul-noche));
+  }
+
+  .contacto :global(.contacto__mar) {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: clamp(30rem, 57vw, 60rem);
+    mask-image: linear-gradient(#000 45%, transparent);
+  }
+
+  /* Capa azul: deja el horizonte a la vista y asegura el contraste donde
+     empieza el texto. */
+  .contacto :global(.contacto__mar)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      rgb(17 47 72 / 0.12),
+      rgb(17 47 72 / 0.76) calc(var(--espacio-seccion) + var(--espacio-8)),
+      rgb(17 47 72 / 0.8)
+    );
+  }
+
+  .contacto :global(.contacto__mar img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+
+  .contacto__cuerpo {
+    max-width: var(--ancho-max);
+    margin-inline: auto;
+    padding-block-start: var(--espacio-7);
+  }
+
+  .contacto__cabeza > p {
+    color: var(--marmol-tenue);
+  }
+
+  /* El halo de la linterna, detrás de la acción principal. */
+  .contacto__luz {
+    position: relative;
+    justify-self: start;
+    margin-block-start: var(--espacio-3);
+  }
+
+  .contacto__luz::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 50%;
+    width: 150%;
+    height: 11rem;
+    translate: -50% -50%;
+    background: radial-gradient(closest-side, rgb(255 236 186 / 0.6), rgb(250 218 146 / 0.26) 42%, rgb(250 218 146 / 0.07) 72%, transparent);
+    pointer-events: none;
+  }
+
+  @media (min-width: 64rem) {
+    .contacto__cuerpo {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      gap: var(--espacio-9);
+      align-items: start;
+    }
+
+    .contacto__cuerpo > .seccion__contenido {
+      width: 100%;
+      margin-block-start: 0;
+    }
+  }
+
+  /* La cabeza acompaña mientras se llena el formulario, si cabe en la
+     pantalla. */
+  @media (min-width: 64rem) and (min-height: 40rem) {
+    .contacto__cabeza {
+      position: sticky;
+      top: var(--espacio-8);
+    }
+  }
+</style>
