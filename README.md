@@ -77,3 +77,5 @@ npm run test:formulario  # pruebas de punta a punta del formulario (necesita Doc
 ```
 
 `npm test` compila en `dist-pruebas/`, que está en `.gitignore` y nunca se sube al hosting.
+
+La suite completa (tipos, página, servidor y formulario) corre en GitHub Actions en cada push de un PR y en `main`: `.github/workflows/ci.yml`. En tu computador basta con las pruebas de lo que cambiaste, por ejemplo `npm test -- tests/secciones.spec.ts`; el PR se fusiona cuando la suite de su último commit pasa.
