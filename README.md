@@ -63,6 +63,14 @@ La directiva `form-action 'self'` bloquea los formularios que envían a otro dom
 3. Define `SITIO_URL` con el origen del dominio final al momento de compilar (por ejemplo, `https://cliente.com`, sin ruta). No definas `SITIO_DEMO` (o déjalo distinto de `1`) para que el sitio no quede en modo demo, y no definas `SITIO_PRUEBAS`.
 4. Borra la demo de Cloudflare Pages (o quita su despliegue) cuando el sitio final esté publicado.
 
+## Opciones del formulario
+
+Las opciones de «¿Qué te interesa?» y los textos de las casillas viven en `src/lib/formulario.json`, en `servicios` y `casillas`. El selector de la página y el servidor salen de ese archivo.
+
+- Un plan o extra nuevo se agrega en `src/lib/formulario.json` y en `src/lib/planes.ts`, con el mismo id y el mismo nombre (el id nuevo también va en el tipo `id` de `Plan` o `Extra`); para quitarlo, bórralo de los dos. `pqr` y `datos-personales` son fijos y no van en el archivo.
+- Después corre `npm run build:final` y sube juntos `dist/` y `servidor/privado/vigentes.json`.
+- En el servidor, `config.php` necesita `prefijo_radicado` (`PH`). No lo cambies después de publicar.
+
 ## Comandos
 
 El build revisa el SEO de cada página; el servicio y la ciudad se configuran en `src/lib/configuracion-seo.ts`.
