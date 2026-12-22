@@ -73,8 +73,8 @@ const descripcion =
         class="contacto__mar"
         imagen={mar}
         franja={0.318}
-        anchos={[810, 1080, 1512]}
-        sizes="max(100vw, 50rem)"
+        anchos={[860, 1080, 1512]}
+        sizes="max(100vw, 53.1rem)"
       />
       <div class="contacto__cuerpo">
         <div class="seccion__cabeza contacto__cabeza">
@@ -146,6 +146,7 @@ const descripcion =
     inset: 0 0 auto;
     z-index: -1;
     height: clamp(30rem, 57vw, 60rem);
+    -webkit-mask-image: linear-gradient(#000 45%, transparent);
     mask-image: linear-gradient(#000 45%, transparent);
   }
 
@@ -173,10 +174,6 @@ const descripcion =
     max-width: var(--ancho-max);
     margin-inline: auto;
     padding-block-start: var(--espacio-7);
-  }
-
-  .contacto__cabeza > p {
-    color: var(--marmol-tenue);
   }
 
   /* El halo de la linterna, detrás de la acción principal. */

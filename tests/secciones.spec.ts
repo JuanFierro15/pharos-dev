@@ -655,3 +655,26 @@ test('S17. En computador el formulario va al lado del título de contacto, y en 
     expect(formulario.y, `a ${ancho}px`).toBeGreaterThan(titulo.y + titulo.height);
   }
 });
+
+test('S18. En computador el título de contacto acompaña la bajada solo si la pantalla mide 640 px de alto o más', async ({
+  page,
+}) => {
+  for (const [ancho, alto, acompana] of [
+    [1440, 640, true],
+    [1440, 639, false],
+    [1023, 900, false],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto('/');
+    await page.locator('#contacto').evaluate((nodo) => {
+      const arriba = nodo.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: arriba + 600, behavior: 'instant' });
+    });
+    const caja = (await page.locator('#titulo-contacto').boundingBox())!;
+    if (acompana) {
+      expect(Math.round(caja.y), `a ${ancho}x${alto}`).toBe(64);
+    } else {
+      expect(caja.y + caja.height, `a ${ancho}x${alto}`).toBeLessThan(0);
+    }
+  }
+});

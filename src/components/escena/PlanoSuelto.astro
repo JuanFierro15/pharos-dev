@@ -31,7 +31,7 @@ const [avif, webp] = await Promise.all([
   <source type="image/avif" srcset={avif.srcSet.attribute} {sizes} />
   <source type="image/webp" srcset={webp.srcSet.attribute} {sizes} />
   <img
-    src={webp.srcSet.values[0].url}
+    src={webp.src}
     alt=""
     width={recorte.width}
     height={recorte.height}
