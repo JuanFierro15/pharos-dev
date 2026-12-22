@@ -169,6 +169,7 @@ test('C1. Sin popover, los nueve paneles cargan ocultos sin desborde ni errores 
     simulacion.verificar();
 
     await expect(page.locator('#menu-principal'), `menú oculto a ${ancho}px`).toBeHidden();
+    await expect(page.locator('.menu-boton')).toHaveAttribute('aria-expanded', 'false');
     for (const selector of SELECTORES_WHATSAPP) {
       const panel = page.locator(`#${selector.id}`);
       await expect(panel, `${selector.id} oculto a ${ancho}px`).toBeHidden();
