@@ -602,3 +602,79 @@ test('S15. Los paneles de WhatsApp de contacto y portada se leen bien abiertos a
     ).toBe('rgb(79, 91, 99)');
   }
 });
+
+test('S16. La bruma y el mar pintados cargan al acercarse, son decorativos y no tapan enlaces', async ({
+  page,
+}) => {
+  for (const ancho of [1440, 360]) {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.goto('/');
+    for (const [seccion, clase] of [
+      ['#como-trabajamos', '.bruma-suelta'],
+      ['#contacto', '.contacto__mar'],
+    ]) {
+      const plano = page.locator(`${seccion} ${clase}`);
+      await expect(plano, `${clase} a ${ancho}px`).toHaveCount(1);
+      await expect(plano).toHaveAttribute('aria-hidden', 'true');
+      const imagen = plano.locator('img');
+      await expect(imagen).toHaveAttribute('alt', '');
+      await expect(imagen).toHaveAttribute('loading', 'lazy');
+      await page.locator(seccion).evaluate((nodo) => nodo.scrollIntoView({ behavior: 'instant' }));
+      await expect
+        .poll(() => imagen.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), {
+          message: `${clase} carga a ${ancho}px`,
+        })
+        .toBe(true);
+    }
+    const argos = page.locator('#planes').getByRole('button', { name: 'Pedir el plan Argos' });
+    await argos.click({ trial: true });
+    await page.locator('[popovertarget="whatsapp-contacto"]').click({ trial: true });
+  }
+});
+
+test('S17. En computador el formulario va al lado del título de contacto, y en el celular debajo', async ({
+  page,
+}) => {
+  const cajas = async () => {
+    const titulo = (await page.locator('#titulo-contacto').boundingBox())!;
+    const formulario = (await page.locator('#contacto form').boundingBox())!;
+    return { titulo, formulario };
+  };
+  for (const ancho of [1024, 1440]) {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.goto('/#contacto');
+    const { titulo, formulario } = await cajas();
+    expect(formulario.x, `a ${ancho}px`).toBeGreaterThan(titulo.x + titulo.width);
+    expect(formulario.x + formulario.width, `a ${ancho}px`).toBeLessThanOrEqual(ancho);
+  }
+  for (const ancho of [360, 1023]) {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.goto('/#contacto');
+    const { titulo, formulario } = await cajas();
+    expect(formulario.x, `a ${ancho}px`).toBe(titulo.x);
+    expect(formulario.y, `a ${ancho}px`).toBeGreaterThan(titulo.y + titulo.height);
+  }
+});
+
+test('S18. En computador el título de contacto acompaña la bajada solo si la pantalla mide 640 px de alto o más', async ({
+  page,
+}) => {
+  for (const [ancho, alto, acompana] of [
+    [1440, 640, true],
+    [1440, 639, false],
+    [1023, 900, false],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto('/');
+    await page.locator('#contacto').evaluate((nodo) => {
+      const arriba = nodo.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: arriba + 600, behavior: 'instant' });
+    });
+    const caja = (await page.locator('#titulo-contacto').boundingBox())!;
+    if (acompana) {
+      expect(Math.round(caja.y), `a ${ancho}x${alto}`).toBe(64);
+    } else {
+      expect(caja.y + caja.height, `a ${ancho}x${alto}`).toBeLessThan(0);
+    }
+  }
+});

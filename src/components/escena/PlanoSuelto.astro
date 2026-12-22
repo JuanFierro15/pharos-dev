@@ -1,0 +1,41 @@
+---
+// Un plano pintado de la escena, recortado a su franja útil, para llevar el
+// mundo de la portada a las secciones de abajo. Es decorativo y se carga solo
+// al acercarse. Quien lo usa le da el lugar y el tamaño con su clase.
+import { getImage } from 'astro:assets';
+
+interface Props {
+  imagen: ImageMetadata;
+  /** Parte del alto que se conserva, contada desde abajo (de 0 a 1). */
+  franja: number;
+  anchos: number[];
+  sizes: string;
+  class: string;
+}
+const { imagen, franja, anchos, sizes, class: clase } = Astro.props;
+
+const recorte = {
+  src: imagen,
+  width: imagen.width,
+  height: Math.round(imagen.height * franja),
+  fit: 'cover',
+  position: 'bottom',
+} as const;
+const [avif, webp] = await Promise.all([
+  getImage({ ...recorte, widths: anchos, format: 'avif', quality: 55 }),
+  getImage({ ...recorte, widths: anchos, format: 'webp', quality: 75 }),
+]);
+---
+
+<picture class={clase} aria-hidden="true">
+  <source type="image/avif" srcset={avif.srcSet.attribute} {sizes} />
+  <source type="image/webp" srcset={webp.srcSet.attribute} {sizes} />
+  <img
+    src={webp.src}
+    alt=""
+    width={recorte.width}
+    height={recorte.height}
+    loading="lazy"
+    decoding="async"
+  />
+</picture>

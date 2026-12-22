@@ -135,7 +135,7 @@ dorado activo que funciona como luz.
 - **Azul Egeo** (`azul-egeo`): la tinta de todo el texto sobre claro y el
   campo de las secciones oscuras (planes, contacto). Es el color del mar.
 - **Azul trazo** (`azul-trazo`): segundo azul, para la propuesta del primer
-  viewport y los campos oscuros que necesitan separarse del Egeo.
+  viewport y los trazos.
 - **Azul noche** (`azul-noche`): el fondo más hondo, bajo el mar; base de las
   sombras.
 
@@ -162,6 +162,7 @@ dorado activo que funciona como luz.
 
 ### Named Rules
 **The Una Sola Luz Rule.** Oro luz es luz: la linterna y la acción principal.
+En Contacto, el halo de la linterna va detrás del botón de WhatsApp.
 Si un segundo elemento de la pantalla pide dorado, usa Bronce sobre claro o
 un filete, no Oro luz.
 
@@ -213,6 +214,10 @@ Un solo eje de lectura: cada sección es una franja a sangre con su campo
 76rem como máximo. El ritmo vertical es amplio y constante (el espacio de
 sección va de 4.5 a 9rem).
 
+Contacto se parte en dos columnas desde 64rem: a la izquierda el título y los
+WhatsApp, que acompañan la bajada, y a la derecha el formulario. Por debajo
+de ese ancho van uno debajo del otro.
+
 El primer viewport es un marco de 100svh que contiene un escenario de 16:9
 anclado a la derecha, para que el faro nunca se salga del cuadro. Cuando el
 marco es más alto que ancho (proporción de 6/5 o menos) cambia a un
@@ -235,6 +240,12 @@ haz del faro barre hacia los planes. Con movimiento reducido o sin
 animaciones por scroll, la escena queda fija. La interfaz es plana y usa
 sombras solo para despegar lo que se toca.
 
+El mundo pintado sigue debajo de la portada en dos lugares, con los mismos
+planos y sin movimiento: la bruma deshace el azul de Planes en el mármol de
+"Cómo trabajamos", y Contacto empieza en el horizonte del mar y se oscurece
+hasta Azul noche, el fondo del pie. Todo texto sobre el mar lleva encima la
+capa azul que le asegura 4.5:1, también sobre la cresta de una ola.
+
 ### Shadow Vocabulary
 - **Sombra pequeña** (`0 1px 2px rgb(11 34 54 / 0.12)`): filetes que
   necesitan un poco de peso.
@@ -253,8 +264,9 @@ secciones no apilan tarjetas con sombra para fingir capas.
 
 Piedra y filete: radios de 2 a 4 px (botones a 3 px), bordes de 1 px y
 nunca pastillas ni esquinas muy redondas. Las formas propias de la marca son
-la greca (meandro griego como filete sobre cada sección principal), la
-columna dórica como ícono y tres filas de olas pintadas sobre el pie.
+la greca (meandro griego como filete sobre Planes y Cómo trabajamos; en
+Contacto el filete es el horizonte), la columna dórica como ícono y tres filas
+de olas de filete sobre el pie, las mismas del logo.
 
 ## Components
 
@@ -285,8 +297,14 @@ luz dibujados en código. El punto de la linterna está en tokens (77.6 % y
 31.2 % del plano en horizontal; 76.8 % y 50.5 % en vertical) y todo lo que
 gira o crece lo hace desde ese punto.
 
+### Plano suelto
+Un plano de la escena recortado a su franja útil, para una sección de abajo.
+Es decorativo (`alt` vacío), se carga al acercarse y la sección que lo usa le
+da el lugar. No se pone el mar dos veces seguidas: por eso el pie lleva las
+olas de filete y no otro horizonte.
+
 ### Pie
-Olas sobre Azul Egeo, logo en una tinta, los dos WhatsApp, Neiva, los enlaces
+Olas de filete sobre Azul noche, logo en una tinta, los dos WhatsApp, Neiva, los enlaces
 a los documentos legales y el enlace a la SIC.
 
 ## Do's and Don'ts
