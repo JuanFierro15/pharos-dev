@@ -80,6 +80,8 @@ for (const archivo of [
   'public/api/nota.txt',
   'servidor/privado/config.php.bak',
   'servidor/privado/src/notas.txt',
+  'servidor/privado/src/.borrador.php',
+  'servidor/migraciones/._001_tablas.sql',
 ]) {
   test(`PQ3. Un archivo fuera de la lista detiene el paquete: ${archivo}`, () => {
     preparar(APROBADOS);

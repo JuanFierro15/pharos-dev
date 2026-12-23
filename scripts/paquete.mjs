@@ -125,8 +125,9 @@ function copiarPrivado() {
     [path.join(raiz, 'servidor', 'migraciones'), 'migraciones', '.sql'],
   ]) {
     for (const archivo of listar(origen)) {
-      if (path.extname(archivo) !== extension) {
-        throw new Error(`${carpeta}/${archivo} no es un archivo ${extension}.`);
+      const oculto = archivo.split('/').some((parte) => parte.startsWith('.'));
+      if (oculto || path.extname(archivo) !== extension) {
+        throw new Error(`${carpeta}/${archivo} no es un archivo ${extension} de los que se suben.`);
       }
       copiar(path.join(origen, archivo), path.join(servidor, carpeta, archivo));
     }
