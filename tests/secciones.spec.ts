@@ -6,7 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 const EXTERNOS = [
   /^https:\/\/wa\.me\//,
   /^https:\/\/proyecto-sportify\.vercel\.app(\/|$)/,
-  /^https:\/\/convite-4v8\.pages\.dev(\/|$)/,
+  /^https:\/\/convite-demo\.pages\.dev(\/|$)/,
   /^https:\/\/github\.com\//,
   /^https:\/\/www\.sic\.gov\.co(\/|$)/,
 ];
@@ -341,7 +341,7 @@ test('S8. Trabajos muestra los dos proyectos universitarios con sus enlaces exte
 
   const enlacesEsperados = [
     { texto: 'Ver el sitio', href: 'https://proyecto-sportify.vercel.app/' },
-    { texto: 'Ver la vista web', href: 'https://convite-4v8.pages.dev' },
+    { texto: 'Probar la demo', href: 'https://convite-demo.pages.dev/' },
     { texto: 'Ver el código', href: 'https://github.com/JuanFierro15/convite-app' },
   ];
   const enlaces = trabajos.getByRole('link');
