@@ -354,9 +354,73 @@ test('S8. Trabajos muestra los dos proyectos universitarios con sus enlaces exte
     await expect(enlace).toHaveAttribute('rel', 'noopener');
   }
 
-  await expect(trabajos.locator('img, picture, svg')).toHaveCount(0);
   await expect(trabajos.locator('.boton--oro')).toHaveCount(0);
 });
+
+for (const ancho of [360, 768, 1440]) {
+  test(`S8b. Cada trabajo lleva su captura 16:10, nítida y sin saltos, a ${ancho}px`, async ({
+    browser,
+  }) => {
+    const contexto = await browser.newContext({
+      viewport: { width: ancho, height: 900 },
+      deviceScaleFactor: 2,
+    });
+    try {
+      await interceptarExternos(contexto);
+      const page = await contexto.newPage();
+      await page.goto('/');
+
+      const proyectos = page.locator('#trabajos article');
+      await expect(proyectos).toHaveCount(2);
+      const alturaAntes = await page.locator('#trabajos').evaluate((nodo: HTMLElement) => nodo.offsetHeight);
+
+      for (const [i, alt] of [/^Portada del sitio de Sportify: /, /^Dos pantallas de Convite /].entries()) {
+        const imagen = proyectos.nth(i).locator('img');
+        await expect(imagen).toHaveCount(1);
+        await expect(imagen).toHaveAttribute('alt', alt);
+        await expect(imagen).toHaveAttribute('loading', 'lazy');
+        await expect(imagen).toHaveAttribute('width', '1920');
+        await expect(imagen).toHaveAttribute('height', '1200');
+
+        await imagen.scrollIntoViewIfNeeded();
+        await expect
+          .poll(() => imagen.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+          .toBe(true);
+        const medidas = await imagen.evaluate(async (img: HTMLImageElement) => {
+          const respuesta = await fetch(img.currentSrc);
+          const mapa = await createImageBitmap(await respuesta.clone().blob());
+          const caja = img.getBoundingClientRect();
+          return {
+            ancho: caja.width,
+            alto: caja.height,
+            pixeles: mapa.width,
+            peso: (await respuesta.arrayBuffer()).byteLength,
+          };
+        });
+        expect(medidas.ancho / medidas.alto, 'proporción').toBeCloseTo(1.6, 1);
+        expect(medidas.pixeles, 'píxeles para una pantalla 2x').toBeGreaterThanOrEqual(
+          Math.floor(medidas.ancho * 2 * 0.98),
+        );
+        if (ancho === 360) expect(medidas.peso, 'peso en celular').toBeLessThan(80_000);
+      }
+
+      expect(
+        await page.locator('#trabajos').evaluate((nodo: HTMLElement) => nodo.offsetHeight),
+        'la sección no cambia de alto al cargar las imágenes',
+      ).toBe(alturaAntes);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
+
+      if (ancho === 1440) {
+        const bajos = await proyectos.evaluateAll((nodos) =>
+          nodos.map((nodo) => nodo.querySelector('.boton')!.getBoundingClientRect().bottom),
+        );
+        expect(Math.abs(bajos[0] - bajos[1]), 'botones alineados abajo').toBeLessThan(1);
+      }
+    } finally {
+      await contexto.close();
+    }
+  });
+}
 
 test('S9. Contacto conserva el selector, agrega los dos WhatsApp directos y lleva el formulario', async ({
   page,
