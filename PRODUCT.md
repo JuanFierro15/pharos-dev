@@ -110,7 +110,8 @@ Surcolombiana), nunca presentados como clientes:
 - **Convite:** app Android y vista web para organizar eventos familiares
   (invitaciones por WhatsApp con QR, confirmaciones y lista de regalos en
   tiempo real, presupuesto, tareas y galería), con Ionic, Angular y Supabase.
-  Vista web en <https://convite-4v8.pages.dev>, código en
+  Demo con datos ficticios en <https://convite-demo.pages.dev/>, vista web
+  en <https://convite-4v8.pages.dev>, código en
   <https://github.com/JuanFierro15/convite-app>, capturas en su
   `docs/capturas/`.
 
