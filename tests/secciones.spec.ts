@@ -357,7 +357,7 @@ test('S8. Trabajos muestra los dos proyectos universitarios con sus enlaces exte
   await expect(trabajos.locator('.boton--oro')).toHaveCount(0);
 });
 
-for (const ancho of [360, 768, 1440]) {
+for (const ancho of [360, 768, 1024, 1440]) {
   test(`S8b. Cada trabajo lleva su captura 16:10, nítida y sin saltos, a ${ancho}px`, async ({
     browser,
   }) => {
@@ -410,7 +410,7 @@ for (const ancho of [360, 768, 1440]) {
       ).toBe(alturaAntes);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
 
-      if (ancho === 1440) {
+      if (ancho >= 1024) {
         const bajos = await proyectos.evaluateAll((nodos) =>
           nodos.map((nodo) => nodo.querySelector('.boton')!.getBoundingClientRect().bottom),
         );
