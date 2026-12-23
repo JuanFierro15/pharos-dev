@@ -27,12 +27,17 @@ php pharos-servidor/titular.php buscar "300 000 0001"
 ```
 
 Sale una línea por solicitud: radicado, fecha y hora de Colombia, tipo, servicio
-y estado. **El teléfono se busca tal como lo escribieron:** con `+57` y sin él
-son distintos. Busca siempre de las dos formas:
+y estado.
 
-```bash
-php pharos-servidor/titular.php buscar "+57 300 000 0001"
-```
+- **Un celular colombiano** se busca una sola vez: salen también las solicitudes
+  que lo tienen con `+57`.
+- **Un fijo** se busca de las dos formas, con `+57` y sin él: son distintos.
+- **Un número de otro país** se busca con su código, por ejemplo
+  `"+1 300 000 0001"`. Si no sale nada, búscalo también sin el `+` y sin el
+  código: quizá lo escribieron así.
+
+Un número de otro país escrito sin su código puede verse igual que un celular
+colombiano. Por eso, antes de decir cualquier dato, sigue el paso 2.
 
 Una solicitud suprimida ya no tiene teléfono: esa solo se encuentra por
 radicado.
@@ -143,8 +148,9 @@ JOIN solicitudes s ON s.radicado = c.radicado
 WHERE c.radicado = 'PH-AAAAMMDD-NNNN';
 ```
 
-Por teléfono, con los últimos 10 dígitos; encuentra las solicitudes con `+57` y
-sin él:
+Por teléfono, para un celular colombiano. Cambia el número en las cuatro formas;
+no busques por los últimos dígitos, porque saldrían datos de personas de otros
+países:
 
 ```sql
 SELECT c.radicado,
@@ -158,7 +164,7 @@ SELECT c.radicado,
        c.metodo
 FROM consentimientos c
 JOIN solicitudes s ON s.radicado = c.radicado
-WHERE RIGHT(s.telefono, 10) = '3000000001'
+WHERE s.telefono IN ('3000000001', '573000000001', '+573000000001', '00573000000001')
 ORDER BY c.id;
 ```
 
