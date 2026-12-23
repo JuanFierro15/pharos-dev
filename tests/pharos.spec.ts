@@ -392,3 +392,45 @@ for (const letra of [16, 32]) test(`P18. Con letra de ${letra} px, el alto fijad
     expect(Math.abs(m.texto - m.fijado), `el texto empieza bajo el encabezado a ${ancho} px`).toBeLessThanOrEqual(0.5);
   }
 });
+
+// Issue #30: la escena abre en el inicio de su recorrido y termina donde
+// termina su sección, sin que el margen de las anclas (scroll-padding-top) la
+// corra.
+for (const [ancho, alto] of [[360, 740], [1440, 900]] as const) {
+  test(`P19. A ${ancho}x${alto} la animación empieza en 0 y termina con la escena`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '24px');
+    const irAlScroll = async (y: number) => {
+      await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+      await page.waitForTimeout(300);
+    };
+    const encabezado = page.locator('.encabezado');
+    const texto = page.locator('.escena__cel--texto');
+
+    // La segunda vuelta comprueba que al subir queda otra vez en su lugar.
+    for (const vuelta of [1, 2]) {
+      // Bajar un poco obliga al navegador a calcular la línea de tiempo.
+      await irAlScroll(60);
+      await expect(encabezado).not.toHaveCSS('opacity', '1');
+      await irAlScroll(0);
+      for (const parte of [encabezado, texto]) {
+        await expect(parte, `vuelta ${vuelta}`).toHaveCSS('animation-timeline', '--escena');
+        await expect(parte, `vuelta ${vuelta}`).toHaveCSS('opacity', '1');
+        await expect(parte, `vuelta ${vuelta}`).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+      }
+      expect((await encabezado.boundingBox())!.y).toBe(0);
+    }
+
+    // El mar llega a su escala final justo cuando el marco se suelta.
+    const fin = await page.locator('.escena').evaluate((e: HTMLElement) => e.offsetHeight - innerHeight);
+    const escalaMar = () =>
+      page.locator('.plano--mar').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+    await irAlScroll(fin - 20);
+    expect(await escalaMar()).toBeLessThan(1.219);
+    await irAlScroll(fin);
+    expect(await escalaMar()).toBeCloseTo(1.22, 2);
+    await expect(encabezado).toHaveCSS('visibility', 'hidden');
+    await expect(texto).toHaveCSS('visibility', 'hidden');
+  });
+}

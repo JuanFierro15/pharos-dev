@@ -338,6 +338,9 @@ const faro = await plano('faro', hFaro, vFaro);
       .escena {
         height: 165svh;
         view-timeline: --escena block;
+        /* Sin esto, el scroll-padding-top de la página adelanta el inicio y la
+           escena abre ya empezada. */
+        view-timeline-inset: 0;
       }
 
       .escena__marco {
