@@ -28,6 +28,8 @@ final class BuscarTelefonoTest extends TestCase
         'PH-20261220-0003' => '+3000000001',
         'PH-20261220-0004' => '003000000001',
         'PH-20261220-0005' => '13000000001',
+        'PH-20261220-0006' => '+273000000001',
+        'PH-20261220-0007' => '0573000000001',
     ];
 
     private const SALIDA_CELULAR = "PH-20261219-0004  2026-12-19 07:04  cotizacion  agora  nueva\n"
@@ -209,7 +211,7 @@ final class BuscarTelefonoTest extends TestCase
             return $filas;
         };
         $antes = $foto();
-        $this->assertCount(9, $antes['solicitudes']);
+        $this->assertCount(11, $antes['solicitudes']);
         $this->assertSame(self::SALIDA_CELULAR, $this->buscar('3000000001'));
         $this->assertSame(self::SALIDA_CELULAR, $this->buscar('3000000001'));
         $this->assertSame($antes, $foto());
