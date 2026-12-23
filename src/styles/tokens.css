@@ -60,6 +60,9 @@
   --espacio-9: 6rem;
   --espacio-seccion: clamp(4.5rem, 3rem + 6vw, 9rem);
   --margen-lateral: clamp(1.25rem, 0.5rem + 3.4vw, 4.5rem);
+  /* El emblema (74 x 100) es lo más alto del encabezado y le fija el alto. */
+  --ancho-emblema: clamp(2.5rem, 2rem + 1.4vw, 3.25rem);
+  --alto-encabezado: calc(2 * var(--espacio-4) + var(--ancho-emblema) * 100 / 74);
   --ancho-max: 76rem;
   --medida-texto: 62ch;
 
