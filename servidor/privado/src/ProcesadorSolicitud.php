@@ -96,6 +96,8 @@ final class ProcesadorSolicitud
             );
         }
 
+        $this->limite->limpiar($ahora);
+
         if (array_key_exists('sitio_web', $datos) && $datos['sitio_web'] !== '') {
             $this->pdo->beginTransaction();
             try {
