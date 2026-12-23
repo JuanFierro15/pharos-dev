@@ -3,6 +3,7 @@ node_modules/
 dist/
 dist-pruebas/
 dist-formulario/
+/paquete/
 dist-demo/
 dist-seo-*/
 .astro/

@@ -56,27 +56,19 @@ La política `Content-Security-Policy` no permite iframes de terceros por defect
 
 La directiva `form-action 'self'` bloquea los formularios que envían a otro dominio. Para permitirlo, agrega el dominio del proveedor a `form-action` en `public/_headers` y `public/.htaccess` y actualiza las dos pruebas, igual que con `frame-src`.
 
-## Publicar el sitio final en Apache o LiteSpeed
+## Publicar el sitio final
 
-1. Corre `npm run build:final` con `SITIO_URL` definida. Se detiene si alguna versión que se va a publicar de un documento legal (la vigente o una anterior ya en vigor) es borrador o tiene datos pendientes. También genera `servidor/privado/vigentes.json`, que el servidor necesita para validar las versiones vigentes.
-2. Sube el contenido de `dist/` al hosting compartido (por ejemplo, HostGator) y sube `servidor/privado/vigentes.json` junto con `dist/` (cada vez que se recompile el sitio). `dist/` ya incluye `.htaccess` con los encabezados de seguridad, la redirección a HTTPS y la página 404. Es un archivo oculto: si subes con el Administrador de archivos de cPanel, activa «Mostrar archivos ocultos» y confirma que quedó en `public_html`.
-   Si subes por FTP, usa el modo binario: el modo ASCII cambia los saltos de línea de los documentos legales y su huella deja de coincidir.
-3. Define `SITIO_URL` con el origen del dominio final al momento de compilar (por ejemplo, `https://cliente.com`, sin ruta). No definas `SITIO_DEMO` (o déjalo distinto de `1`) para que el sitio no quede en modo demo, y no definas `SITIO_PRUEBAS`.
-4. Comprueba un documento legal ya publicado. El primer comando debe mostrar `text/markdown; charset=utf-8`; el segundo, la misma `huella` que tiene ese documento en `servidor/privado/vigentes.json`:
+`npm run paquete`, con `SITIO_URL` definida y Docker abierto, compila el sitio final y deja en `paquete/` lo que se sube al hosting, con su misma estructura, más un `.tar.gz` para extraerlo en cPanel. Usa `npm run build:final`, así que se detiene si alguna versión que se va a publicar de un documento legal es borrador o tiene datos pendientes. Si aparece un archivo que no está en la lista de lo que se publica, también se detiene: agrégalo en `scripts/paquete.mjs` solo si de verdad debe subirse.
 
-   ```bash
-   curl -sI https://cliente.com/legal/terminos/v1.md | grep -i content-type
-   curl -s https://cliente.com/legal/terminos/v1.md | sha256sum
-   ```
-
-5. Borra la demo de Cloudflare Pages (o quita su despliegue) cuando el sitio final esté publicado.
+- [docs/publicar.md](docs/publicar.md): la guía paso a paso para cPanel, las comprobaciones y cómo volver atrás.
+- [docs/operacion.md](docs/operacion.md): atender solicitudes de datos personales, sacar la prueba de una autorización y publicar una versión nueva de un documento legal.
 
 ## Opciones del formulario
 
 Las opciones de «¿Qué te interesa?» y los textos de las casillas viven en `src/lib/formulario.json`, en `servicios` y `casillas`. El selector de la página y el servidor salen de ese archivo.
 
 - Un plan o extra nuevo se agrega en `src/lib/formulario.json` y en `src/lib/planes.ts`, con el mismo id y el mismo nombre (el id nuevo también va en el tipo `id` de `Plan` o `Extra`); para quitarlo, bórralo de los dos. `pqr` y `datos-personales` son fijos y no van en el archivo.
-- Después corre `npm run build:final` y sube juntos `dist/` y `servidor/privado/vigentes.json`.
+- Después sube una versión nueva del sitio ([docs/publicar.md](docs/publicar.md#subir-una-versión-nueva)).
 - En el servidor, `config.php` necesita `prefijo_radicado` (`PH`). No lo cambies después de publicar.
 
 ## Comandos
@@ -90,8 +82,10 @@ npm run preview  # sirve dist/ localmente
 npm run check    # revisa tipos y errores de Astro
 npm test         # ejecuta las pruebas de Playwright
 npm run test:formulario  # pruebas de punta a punta del formulario (necesita Docker)
+npm run paquete  # arma lo que se sube al hosting (necesita Docker y SITIO_URL)
+npm run test:paquete  # prueba ese paquete en un hosting simulado, con MySQL y con MariaDB (necesita Docker)
 ```
 
 `npm test` compila en `dist-pruebas/`, que está en `.gitignore` y nunca se sube al hosting.
 
-La suite completa (tipos, página, servidor y formulario) corre en GitHub Actions en cada push de un PR y en `main`: `.github/workflows/ci.yml`. En tu computador basta con las pruebas de lo que cambiaste, por ejemplo `npm test -- tests/secciones.spec.ts`; el PR se fusiona cuando la suite de su último commit pasa.
+La suite completa (tipos, página, servidor, formulario y paquete) corre en GitHub Actions en cada push de un PR y en `main`: `.github/workflows/ci.yml`. En tu computador basta con las pruebas de lo que cambiaste, por ejemplo `npm test -- tests/secciones.spec.ts`; el PR se fusiona cuando la suite de su último commit pasa.
