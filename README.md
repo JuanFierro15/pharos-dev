@@ -52,16 +52,24 @@ La política `Content-Security-Policy` no permite iframes de terceros por defect
 
 1. Agrega el dominio del proveedor a la directiva `frame-src` en `public/_headers` (por ejemplo, `frame-src https://www.google.com https://www.youtube.com;`).
 2. Agrega el mismo cambio con los mismos valores en `public/.htaccess`, dentro del `Header always set Content-Security-Policy`.
-3. Actualiza el valor esperado de `Content-Security-Policy` en la prueba 11 de `tests/plantilla.spec.ts` para que la prueba de encabezados siga reflejando el valor real.
+3. Actualiza el valor esperado de `Content-Security-Policy` en la prueba 11 de `tests/plantilla.spec.ts` y en `tests/servidor/HtaccessTest.php` para que las pruebas de encabezados sigan reflejando el valor real.
 
-La directiva `form-action 'self'` bloquea los formularios que envían a otro dominio. Para permitirlo, agrega el dominio del proveedor a `form-action` en `public/_headers` y `public/.htaccess` y actualiza la prueba 11, igual que con `frame-src`.
+La directiva `form-action 'self'` bloquea los formularios que envían a otro dominio. Para permitirlo, agrega el dominio del proveedor a `form-action` en `public/_headers` y `public/.htaccess` y actualiza las dos pruebas, igual que con `frame-src`.
 
 ## Publicar el sitio final en Apache o LiteSpeed
 
 1. Corre `npm run build:final` con `SITIO_URL` definida. Se detiene si alguna versión que se va a publicar de un documento legal (la vigente o una anterior ya en vigor) es borrador o tiene datos pendientes. También genera `servidor/privado/vigentes.json`, que el servidor necesita para validar las versiones vigentes.
 2. Sube el contenido de `dist/` al hosting compartido (por ejemplo, HostGator) y sube `servidor/privado/vigentes.json` junto con `dist/` (cada vez que se recompile el sitio). `dist/` ya incluye `.htaccess` con los encabezados de seguridad, la redirección a HTTPS y la página 404. Es un archivo oculto: si subes con el Administrador de archivos de cPanel, activa «Mostrar archivos ocultos» y confirma que quedó en `public_html`.
+   Si subes por FTP, usa el modo binario: el modo ASCII cambia los saltos de línea de los documentos legales y su huella deja de coincidir.
 3. Define `SITIO_URL` con el origen del dominio final al momento de compilar (por ejemplo, `https://cliente.com`, sin ruta). No definas `SITIO_DEMO` (o déjalo distinto de `1`) para que el sitio no quede en modo demo, y no definas `SITIO_PRUEBAS`.
-4. Borra la demo de Cloudflare Pages (o quita su despliegue) cuando el sitio final esté publicado.
+4. Comprueba un documento legal ya publicado. El primer comando debe mostrar `text/markdown; charset=utf-8`; el segundo, la misma `huella` que tiene ese documento en `servidor/privado/vigentes.json`:
+
+   ```bash
+   curl -sI https://cliente.com/legal/terminos/v1.md | grep -i content-type
+   curl -s https://cliente.com/legal/terminos/v1.md | sha256sum
+   ```
+
+5. Borra la demo de Cloudflare Pages (o quita su despliegue) cuando el sitio final esté publicado.
 
 ## Opciones del formulario
 

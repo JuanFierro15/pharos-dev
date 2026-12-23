@@ -29,6 +29,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    # Los que usa public/.htaccess. No van en la imagen: las pruebas del
+    # formulario la comparten y ahí la redirección a HTTPS no tiene quien responda.
+    command: ["sh", "-c", "a2enmod headers rewrite && exec apache2-foreground"]
     depends_on:
       db:
         condition: service_healthy
