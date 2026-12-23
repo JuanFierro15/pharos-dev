@@ -31,11 +31,12 @@ y estado.
 
 - **Un celular colombiano** se busca una sola vez: salen también las solicitudes
   que lo tienen con `+57`.
-- **Un fijo o un número de otro país** se busca siempre tres veces, aunque la
+- **Un fijo o un número de otro país** se busca siempre cuatro veces, aunque la
   primera ya muestre algo, porque cada persona lo escribe distinto:
   1. con `+` y el código del país: `"+1 300 000 0001"`;
   2. con el código y sin el `+`: `"1 300 000 0001"`;
-  3. sin el código: `"300 000 0001"`.
+  3. con `00` y el código: `"00 1 300 000 0001"`;
+  4. sin el código: `"300 000 0001"`.
 
 Un número de otro país escrito sin su código puede verse igual que un celular
 colombiano. Por eso, antes de decir cualquier dato, sigue el paso 2.
@@ -47,8 +48,9 @@ radicado.
 
 Si escribe desde el mismo número de la solicitud y te da el mismo nombre que está
 guardado, basta. Si no, pídele un dato que ya esté guardado, como el radicado o
-la fecha del envío, y no le digas tú los datos. No le pidas la cédula: no la
-tenemos para comparar.
+la fecha del envío, y no le digas tú los datos. El nombre guardado se ve con la
+consulta por radicado del paso 3. No le pidas la cédula: no la tenemos para
+comparar.
 
 ### 3. Hacer lo que pide
 
@@ -150,10 +152,12 @@ JOIN solicitudes s ON s.radicado = c.radicado
 WHERE c.radicado = 'PH-AAAAMMDD-NNNN';
 ```
 
-Por teléfono, para un celular colombiano. Cambia el número en las cuatro formas;
-no busques por los últimos dígitos, porque saldrían datos de personas de otros
-países. Para un fijo o un número de otro país, saca primero los radicados con
-`buscar` y usa la consulta de arriba:
+Para un fijo o un número de otro país, saca primero los radicados con `buscar` y
+usa esa misma consulta con cada uno.
+
+Por teléfono, solo para un celular colombiano. Cambia el número en las cuatro
+formas; no busques por los últimos dígitos, porque saldrían datos de personas de
+otros países:
 
 ```sql
 SELECT c.radicado,
