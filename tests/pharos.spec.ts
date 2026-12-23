@@ -363,7 +363,7 @@ test('P17. Sin timeline-scope, la escena anima y el encabezado se va con el scro
 
 // El marco guarda la primera fila con --alto-encabezado: tiene que ser lo que
 // mide el encabezado con su contenido. 832 y 833 px son los dos lados del
-// corte de 52rem, donde la navegación reemplaza al botón de menú.
+// corte de 52rem (1664 y 1665 con letra de 32), donde la navegación reemplaza al botón de menú.
 for (const letra of [16, 32]) test(`P18. Con letra de ${letra} px, el alto fijado del encabezado es el de su contenido`, async ({ page }) => {
   // El tamaño de letra del navegador, que cambia el rem y los cortes en rem.
   const cdp = await page.context().newCDPSession(page);
@@ -371,7 +371,7 @@ for (const letra of [16, 32]) test(`P18. Con letra de ${letra} px, el alto fijad
   await cdp.send('Page.setFontSizes', { fontSizes: { standard: letra, fixed: letra } });
   await page.goto('/');
   await expect(page.locator('html')).toHaveCSS('font-size', `${letra}px`);
-  for (const ancho of [320, 360, 480, 572, 768, 832, 833, 1024, 1440, 1663, 1665, 1920]) {
+  for (const ancho of [320, 360, 480, 572, 768, 832, 833, 1024, 1440, 1664, 1665, 1920]) {
     await page.setViewportSize({ width: ancho, height: 900 });
     const m = await page.locator('.encabezado').evaluate((e: HTMLElement) => {
       const fijado = e.getBoundingClientRect().height;
