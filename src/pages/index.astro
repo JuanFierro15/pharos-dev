@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Encabezado from '../components/escena/Encabezado.astro';
 import Escena from '../components/escena/Escena.astro';
 import PlanoSuelto from '../components/escena/PlanoSuelto.astro';
 import Greca from '../components/base/Greca.astro';
@@ -26,9 +27,11 @@ const descripcion =
   descripcion={descripcion}
   jsonLd={negocioJsonLd(Astro.site!, descripcion)}
 >
-  <Escena />
+  <Encabezado />
 
   <main>
+    <Escena />
+
     <section id="planes" class="seccion campo-oscuro" aria-labelledby="titulo-planes">
       <Greca />
       <div class="seccion__cabeza">

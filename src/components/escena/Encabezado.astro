@@ -1,5 +1,6 @@
 ---
-// Logo y navegación en su propio cel, sobre el cielo de la escena.
+// Logo y navegación del sitio. Va antes de <main>; en el inicio, la escena lo
+// monta sobre su cielo.
 import { Image } from 'astro:assets';
 import marca from '../../assets/marca/pharos-marca.png';
 
@@ -11,7 +12,7 @@ const enlaces = [
 ];
 ---
 
-<header class="encabezado" role="banner">
+<header class="encabezado">
   <a class="marca" href="/" aria-label="Pharos Dev, inicio">
     <Image src={marca} alt="" width={74} densities={[1, 2]} loading="eager" class="marca__emblema" />
     <span class="marca__nombre" aria-hidden="true">Pharos <span>Dev</span></span>
@@ -42,6 +43,7 @@ const enlaces = [
     align-items: center;
     justify-content: space-between;
     gap: var(--espacio-5);
+    height: var(--alto-encabezado);
     padding: var(--espacio-4) var(--margen-lateral);
     color: var(--azul-egeo);
   }
@@ -54,7 +56,10 @@ const enlaces = [
   }
 
   .marca__emblema {
-    width: clamp(2.5rem, 2rem + 1.4vw, 3.25rem);
+    /* No se encoge: con la letra muy grande en un celular, el botón de menú se
+       montaría sobre el nombre. */
+    flex: none;
+    width: var(--ancho-emblema);
     height: auto;
   }
 

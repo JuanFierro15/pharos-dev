@@ -3,9 +3,9 @@
 // cámara se hunde entre los planos a velocidades distintas, el enfoque pasa
 // al frente, la bruma se abre y el haz del faro barre hacia los planes. Con
 // movimiento reducido, o sin animaciones por scroll, la composición queda
-// fija.
+// fija. El encabezado del sitio va aparte, antes de <main>, y se monta sobre
+// el marco.
 import { getImage } from 'astro:assets';
-import Encabezado from './Encabezado.astro';
 import ElegirWhatsApp from '../base/ElegirWhatsApp.astro';
 import hCielo from '../../assets/escena/h1-cielo.webp';
 import hIslas from '../../assets/escena/h2-islas.webp';
@@ -50,7 +50,7 @@ const planos = await Promise.all([
 const faro = await plano('faro', hFaro, vFaro);
 ---
 
-<section class="escena">
+<section class="escena" aria-labelledby="titulo-portada">
   <div class="escena__marco">
     <div class="escena__escenario" aria-hidden="true">
       {
@@ -77,11 +77,7 @@ const faro = await plano('faro', hFaro, vFaro);
       </div>
     </div>
 
-    <div class="escena__cel escena__cel--arriba">
-      <Encabezado />
-    </div>
-
-    <div id="contenido" class="escena__cel escena__cel--texto" role="region" aria-labelledby="titulo-portada">
+    <div id="contenido" class="escena__cel--texto">
       <h1 id="titulo-portada" class="portada__lema">Páginas web y sistemas para negocios en Neiva</h1>
       <p class="portada__propuesta">
         Que tu negocio se vea desde lejos. Páginas web, Google Maps, WhatsApp con agenda y sistemas a
@@ -110,7 +106,15 @@ const faro = await plano('faro', hFaro, vFaro);
     container-type: size;
     background: linear-gradient(var(--marmol) 0%, var(--oro-cielo) 60%, var(--oro-luz) 100%);
     display: grid;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: var(--alto-encabezado) 1fr;
+  }
+
+  /* El encabezado va antes de <main> y no ocupa lugar: su margen negativo
+     sube la escena hasta el borde, y el marco le guarda la primera fila. */
+  :global(.encabezado) {
+    position: relative;
+    z-index: 1;
+    margin-block-end: calc(-1 * var(--alto-encabezado));
   }
 
   /* El escenario guarda la proporción de los planos (16:9) y cubre el marco
@@ -191,12 +195,10 @@ const faro = await plano('faro', hFaro, vFaro);
     background: linear-gradient(90deg, rgb(255 236 186 / 0.7), rgb(242 200 107 / 0.2) 40%, transparent 75%);
   }
 
-  .escena__cel {
+  .escena__cel--texto {
     position: relative;
     z-index: 1;
-  }
-
-  .escena__cel--texto {
+    grid-row: 2;
     align-self: start;
     width: min(54rem, 62cqw);
     padding: clamp(var(--espacio-4), 5cqh, var(--espacio-8)) var(--margen-lateral) var(--espacio-6);
@@ -345,8 +347,7 @@ const faro = await plano('faro', hFaro, vFaro);
 
       .plano,
       .haz,
-      .escena__cel--texto,
-      .escena__cel--arriba {
+      .escena__cel--texto {
         animation-duration: 1ms;
         animation-timing-function: linear;
         animation-fill-mode: both;
@@ -361,7 +362,28 @@ const faro = await plano('faro', hFaro, vFaro);
       .plano--faro { animation-name: hundir-faro; }
       .haz { animation-name: barrer-haz; }
       .escena__cel--texto { animation-name: alejar-texto; animation-range: contain 0% contain 55%; }
-      .escena__cel--arriba { animation-name: alejar-arriba; animation-range: contain 0% contain 40%; }
+
+      /* El encabezado acompaña al marco fijo con la línea de tiempo de la
+         escena, que está en otra rama: timeline-scope se la comparte. Sin
+         ese soporte, se va con el scroll. */
+      @supports (timeline-scope: --escena) {
+        :global(body) {
+          timeline-scope: --escena;
+        }
+
+        :global(.encabezado) {
+          position: sticky;
+          top: 0;
+          /* Sueltas y no en "animation": el minificador mete ahí la línea de
+             tiempo y el navegador descarta la regla. */
+          animation-name: alejar-encabezado;
+          animation-duration: 1ms;
+          animation-timing-function: linear;
+          animation-fill-mode: both;
+          animation-timeline: --escena;
+          animation-range: contain 0% contain 40%;
+        }
+      }
     }
   }
 
@@ -394,7 +416,7 @@ const faro = await plano('faro', hFaro, vFaro);
     to { transform: translateY(-40%); opacity: 0; visibility: hidden; }
   }
 
-  @keyframes alejar-arriba {
+  @keyframes alejar-encabezado {
     to { transform: translateY(-100%); opacity: 0; visibility: hidden; }
   }
 </style>

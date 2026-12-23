@@ -30,7 +30,7 @@ function iniciarRespaldoPopover(): void {
       continue;
     }
 
-    // Sin la capa superior del navegador, .escena__cel y .escena__marco lo taparían o recortarían.
+    // Sin la capa superior del navegador, .encabezado, .escena__cel--texto y .escena__marco lo taparían o recortarían.
     document.body.append(panel);
     boton.setAttribute('aria-expanded', 'false');
 

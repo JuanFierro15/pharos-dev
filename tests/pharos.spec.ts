@@ -104,7 +104,7 @@ test('P5. Al final de la escena, los botones ocultos no reciben foco', async ({ 
 
   await bajarAlFinalDeLaEscena(page);
   await expect(boton).toHaveCSS('visibility', 'hidden');
-  await expect(page.locator('.escena__cel--arriba')).toHaveCSS('visibility', 'hidden');
+  await expect(page.locator('.encabezado')).toHaveCSS('visibility', 'hidden');
 
   await page.locator('#planes').evaluate((e) => {
     const ancla = document.createElement('a');
@@ -115,7 +115,7 @@ test('P5. Al final de la escena, los botones ocultos no reciben foco', async ({ 
   });
   await page.locator('#punto-de-partida').focus();
   await page.keyboard.press('Shift+Tab');
-  const enfocado = await page.evaluate(() => document.activeElement?.closest('.escena') !== null);
+  const enfocado = await page.evaluate(() => document.activeElement?.closest('.escena, .encabezado') !== null);
   expect(enfocado).toBe(false);
 });
 
@@ -155,9 +155,15 @@ test('P9. El menú abierto sigue a la vista al bajar', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Menú' }).click();
   await bajarAlFinalDeLaEscena(page);
-  await expect(page.locator('.escena__cel--arriba')).toHaveCSS('visibility', 'hidden');
+  await expect(page.locator('.encabezado')).toHaveCSS('visibility', 'hidden');
   await expect(page.locator('#menu-principal')).toHaveCSS('visibility', 'visible');
   expect(await sePinta(page, '#menu-principal')).toBe(true);
+
+  // También por encima de las secciones que siguen a la escena.
+  for (const seccion of ['#planes', '#contacto']) {
+    await irA(page, seccion);
+    expect(await sePinta(page, '#menu-principal'), `menú sobre ${seccion}`).toBe(true);
+  }
 });
 
 // Issue #7: en celulares, la linterna del faro se ve en el primer viewport y
@@ -257,3 +263,132 @@ for (const [ancho, conFondo] of [[480, false], [481, true]] as const) {
     expect(await fondo()).toBe(conFondo ? 'rgb(253, 251, 245)' : 'rgba(0, 0, 0, 0)');
   });
 }
+
+// Issue #9: el encabezado va antes de <main> y se monta sobre la escena, que
+// es lo primero de <main>.
+async function irA(page: Page, selector: string) {
+  await page.locator(selector).evaluate((e) => {
+    window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
+  });
+  await page.waitForTimeout(300);
+}
+
+test('P14. El h1 y los botones de la portada van dentro del único main; el encabezado, afuera', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('main')).toHaveCount(1);
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page.locator('main h1#titulo-portada')).toHaveCount(1);
+  await expect(page.locator('main [popovertarget="whatsapp-portada"]')).toHaveCount(1);
+  await expect(page.locator('main .portada__planes')).toHaveCount(1);
+  await expect(page.locator('main #contenido h1')).toHaveCount(1);
+  await expect(page.getByRole('banner')).toHaveCount(1);
+  await expect(page.locator('main .encabezado')).toHaveCount(0);
+  await expect(page.locator('.encabezado ~ main')).toHaveCount(1);
+});
+
+test('P15. Pasada la escena, el encabezado no se ve ni recibe clics, y vuelve al subir', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  const encabezado = page.locator('.encabezado');
+  const planesEnMenu = page.locator('.navegacion a').first();
+  const recibeClics = () =>
+    page.evaluate(() => document.elementFromPoint(innerWidth / 2, 40)?.closest('.encabezado') != null);
+
+  await expect(encabezado).toHaveCSS('visibility', 'visible');
+  await expect(planesEnMenu).toBeInViewport();
+
+  // A mitad de su salida sigue pegado al marco: se fue menos que el scroll.
+  await page.evaluate(() => window.scrollTo({ top: 100, behavior: 'instant' }));
+  await page.waitForTimeout(300);
+  await expect(encabezado).toHaveCSS('visibility', 'visible');
+  const corrido = await encabezado.evaluate((e) => e.getBoundingClientRect().top);
+  expect(corrido).toBeLessThan(0);
+  expect(corrido).toBeGreaterThan(-90);
+
+  for (const seccion of ['#planes', '#contacto', 'footer']) {
+    await irA(page, seccion);
+    await expect(encabezado, `oculto en ${seccion}`).toHaveCSS('visibility', 'hidden');
+    expect(await recibeClics(), `sin clics en ${seccion}`).toBe(false);
+  }
+
+  await irA(page, '#contacto');
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+  await expect(encabezado, 'oculto al recargar a media página').toHaveCSS('visibility', 'hidden');
+
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(encabezado).toHaveCSS('visibility', 'visible');
+  await planesEnMenu.click();
+  await expect(page).toHaveURL(/#planes$/);
+});
+
+async function seVaConElScroll(page: Page) {
+  const encabezado = page.locator('.encabezado');
+  await expect(encabezado).toHaveCSS('position', 'relative');
+  await expect(encabezado).toHaveCSS('animation-name', 'none');
+  await page.evaluate(() => window.scrollTo({ top: 60, behavior: 'instant' }));
+  await expect.poll(() => encabezado.evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBe(-60);
+  await irA(page, '#planes');
+  await expect(encabezado).not.toBeInViewport();
+}
+
+for (const [caso, ancho, alto, movimiento] of [
+  ['con movimiento reducido', 1366, 768, 'reduce'],
+  ['en una pantalla más baja que el marco', 844, 390, 'no-preference'],
+] as const) {
+  test(`P16. El encabezado se va con el scroll ${caso}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: movimiento });
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto('/');
+    await seVaConElScroll(page);
+  });
+}
+
+test('P17. Sin timeline-scope, la escena anima y el encabezado se va con el scroll', async ({ page }) => {
+  let reglas = 0;
+  await page.route(/(\.css|\/)$/, async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const cuerpo = (await respuesta.text()).replace(/@supports\s*\(timeline-scope:\s*--escena\)/g, () => {
+      reglas += 1;
+      return '@supports (display: no-existe)';
+    });
+    await ruta.fulfill({ response: respuesta, body: cuerpo });
+  });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  expect(reglas, 'reglas @supports cambiadas').toBe(1);
+  await expect(page.locator('.escena__cel--texto')).toHaveCSS('animation-name', 'alejar-texto');
+  await seVaConElScroll(page);
+});
+
+// El marco guarda la primera fila con --alto-encabezado: tiene que ser lo que
+// mide el encabezado con su contenido. 832 y 833 px son los dos lados del
+// corte de 52rem (1664 y 1665 con letra de 32), donde la navegación reemplaza al botón de menú.
+for (const letra of [16, 32]) test(`P18. Con letra de ${letra} px, el alto fijado del encabezado es el de su contenido`, async ({ page }) => {
+  // El tamaño de letra del navegador, que cambia el rem y los cortes en rem.
+  const cdp = await page.context().newCDPSession(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: letra, fixed: letra } });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveCSS('font-size', `${letra}px`);
+  for (const ancho of [320, 360, 480, 572, 768, 832, 833, 1024, 1440, 1664, 1665, 1920]) {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    const m = await page.locator('.encabezado').evaluate((e: HTMLElement) => {
+      const fijado = e.getBoundingClientRect().height;
+      const marco = document.querySelector('.escena__marco')!.getBoundingClientRect().top;
+      const texto = document.querySelector('#contenido')!.getBoundingClientRect().top;
+      const marca = e.querySelector('.marca')!.getBoundingClientRect().right;
+      const siguiente = [...e.querySelectorAll('.navegacion, .menu-boton')]
+        .map((x) => x.getBoundingClientRect())
+        .find((r) => r.width > 0)!.left;
+      e.style.height = 'auto';
+      const natural = e.getBoundingClientRect().height;
+      e.style.height = '';
+      return { fijado, natural, marco, texto, marca, siguiente };
+    });
+    expect(Math.abs(m.fijado - m.natural), `alto a ${ancho} px`).toBeLessThanOrEqual(0.5);
+    expect(m.siguiente, `la navegación no se monta en el nombre a ${ancho} px`).toBeGreaterThanOrEqual(m.marca);
+    expect(m.marco, `la escena empieza en el borde a ${ancho} px`).toBe(0);
+    expect(Math.abs(m.texto - m.fijado), `el texto empieza bajo el encabezado a ${ancho} px`).toBeLessThanOrEqual(0.5);
+  }
+});
