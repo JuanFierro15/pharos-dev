@@ -1509,7 +1509,6 @@ test('24. La vigencia debe crecer con el número de versión', () => {
 test('25. El freno del build final corre también en astro:build:start con build() programático', () => {
   test.setTimeout(240_000);
   const carpeta = path.join(TEST_RESULTS, 'legal-build-programatico');
-  crearSitioTemporal(carpeta, BORRADOR);
   const script = path.join(carpeta, 'script.mjs');
   const codigo = [
     "import { build } from 'astro';",
@@ -1527,8 +1526,9 @@ test('25. El freno del build final corre también en astro:build:start con build
     '}',
     '',
   ].join('\n');
-  writeFileSync(script, codigo, 'utf8');
   try {
+    crearSitioTemporal(carpeta, BORRADOR);
+    writeFileSync(script, codigo, 'utf8');
     const real = ejecutarBuild(
       'node script.mjs salida-real',
       { SITIO_FINAL: '1' },

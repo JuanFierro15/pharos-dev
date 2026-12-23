@@ -91,3 +91,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:paquete -- ${{ matrix.motor }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: paquete-${{ matrix.motor }}-test-results
+          path: test-results/paquete-e2e/
+          retention-days: 7

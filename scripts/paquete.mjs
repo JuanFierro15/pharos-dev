@@ -96,8 +96,16 @@ function copiarPublico() {
     }
     copiar(path.join(dist, archivo), path.join(publico, archivo));
   }
+  const api = path.join(raiz, 'servidor', 'publico');
+  for (const archivo of listar(api)) {
+    if (!API.includes(archivo)) {
+      throw new Error(
+        `servidor/publico/${archivo} no está en la lista de lo que se publica (scripts/paquete.mjs).`,
+      );
+    }
+  }
   for (const archivo of API) {
-    copiar(path.join(raiz, 'servidor', 'publico', archivo), path.join(publico, 'api', archivo));
+    copiar(path.join(api, archivo), path.join(publico, 'api', archivo));
   }
 }
 

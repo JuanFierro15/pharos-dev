@@ -75,6 +75,7 @@ for (const archivo of [
   'public/respaldo.sql',
   'public/info.php',
   'public/notas.md',
+  'servidor/publico/otro.php',
   'public/.env.txt',
   'public/api/nota.txt',
   'servidor/privado/config.php.bak',

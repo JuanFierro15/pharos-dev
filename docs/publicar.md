@@ -151,7 +151,7 @@ nueva. Edita `config.php` y cambia:
 | `prefijo_radicado` | se queda en `PH`; no se cambia después |
 | `base_datos` | nombre completo de la base, y usuario y clave de `sitio` |
 | `base_datos_admin` | la misma base, y usuario y clave de `admin` |
-| `correo` | servidor, usuario y clave del paso 4; `puerto` 465 y `seguridad` `smtps`; en `destinatarios`, a quién le llegan los avisos |
+| `correo` | `host`, `usuario` y `contrasena` del paso 4; `puerto` 465 y `seguridad` `smtps`; en `remitente`, la misma cuenta de `usuario` (con otra, el servidor de correo puede rechazar el aviso); en `destinatarios`, a quién le llegan los avisos |
 
 El `host` de las dos bases se queda en `localhost`. Comprueba que no quedó un
 error de escritura:
