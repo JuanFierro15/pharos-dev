@@ -303,6 +303,12 @@ Es decorativo (`alt` vacío), se carga al acercarse y la sección que lo usa le
 da el lugar. No se pone el mar dos veces seguidas: por eso el pie lleva las
 olas de filete y no otro horizonte.
 
+### Captura de trabajo
+La imagen de cada proyecto en "Lo que hemos construido": 16:10, con filete
+Mármol línea, radio de 4 px y sin sombra. Un sitio web va con su captura tal
+cual; una app, con dos pantallas rectas sobre Azul Egeo que salen por el borde
+de abajo, sin dibujar el teléfono. Siempre con datos de prueba.
+
 ### Pie
 Olas de filete sobre Azul noche, logo en una tinta, los dos WhatsApp, Neiva, los enlaces
 a los documentos legales y el enlace a la SIC.
