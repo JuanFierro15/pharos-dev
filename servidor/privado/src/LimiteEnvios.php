@@ -9,6 +9,7 @@ use DateTimeZone;
 use PDO;
 use PDOException;
 use RuntimeException;
+use Throwable;
 
 final class LimiteEnvios
 {
@@ -121,7 +122,7 @@ final class LimiteEnvios
                 $borrado->execute([$id]);
             }
             $this->pdo->commit();
-        } catch (PDOException) {
+        } catch (Throwable) {
             try {
                 $this->pdo->rollBack();
             } catch (PDOException) {

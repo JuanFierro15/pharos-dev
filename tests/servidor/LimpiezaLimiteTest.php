@@ -202,7 +202,7 @@ final class LimpiezaLimiteTest extends TestCase
         $this->assertSame([1, 2, 3, 4, 5, 6], $this->ids());
     }
 
-    public function testUnEnvioConErroresDeValidacionTambienLimpia(): void
+    public function testUnEnvioConErroresDeValidacionNoLimpia(): void
     {
         $this->insertar([self::VENCIDA]);
         $datos = $this->datos('');
@@ -212,7 +212,7 @@ final class LimpiezaLimiteTest extends TestCase
 
         $this->assertSame(422, $respuesta->estado);
         $this->assertSame('validacion', $respuesta->cuerpo['error']);
-        $this->assertSame([], $this->ids());
+        $this->assertSame([1], $this->ids());
     }
 
     public function testSinFilasVencidasNoAbreUnaTransaccion(): void
@@ -245,6 +245,24 @@ final class LimpiezaLimiteTest extends TestCase
         $this->assertFalse($pdo->inTransaction());
         $this->assertSame([self::VENCIDA, self::AHORA], $this->fechas());
         $this->assertSame($trampa === '' ? 1 : 0, Soporte::contar('solicitudes'));
+    }
+
+    public function testUnaExcepcionQueNoEsDeLaBaseTampocoFrenaElEnvio(): void
+    {
+        $this->insertar([self::VENCIDA]);
+        $pdo = new PdoDeLimpieza();
+        $pdo->alConfirmar = static function () use ($pdo): void {
+            if ($pdo->transacciones === 1) {
+                throw new RuntimeException('fallo al confirmar la limpieza');
+            }
+        };
+
+        $captura = $this->procesarConLog($pdo, '');
+
+        $this->assertSame(201, $captura['resultado']->estado);
+        $this->assertSame([self::LINEA_LOG], $captura['lineas']);
+        $this->assertFalse($pdo->inTransaction());
+        $this->assertSame([self::VENCIDA, self::AHORA], $this->fechas());
     }
 
     public function testPorHttpLaLimpiezaFallidaDejaUnaLineaEnElLogDeLaPeticion(): void
