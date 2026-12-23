@@ -699,11 +699,16 @@ test('S16. La bruma y el mar pintados cargan al acercarse, son decorativos y no 
 test('S17. En computador el formulario va al lado del título de contacto, y en el celular debajo', async ({
   page,
 }) => {
-  const cajas = async () => {
-    const titulo = (await page.locator('#titulo-contacto').boundingBox())!;
-    const formulario = (await page.locator('#contacto form').boundingBox())!;
-    return { titulo, formulario };
-  };
+  // Las dos cajas se miden a la vez: el desplazamiento suave hacia #contacto sigue
+  // en marcha y, medidas por separado, cada una queda con otra posición.
+  const cajas = () =>
+    page.locator('#contacto').evaluate((contacto) => {
+      const caja = (selector: string) => {
+        const { x, y, width, height } = contacto.querySelector(selector)!.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      return { titulo: caja('#titulo-contacto'), formulario: caja('form') };
+    });
   for (const ancho of [1024, 1440]) {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/#contacto');
