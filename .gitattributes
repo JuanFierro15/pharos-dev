@@ -6,3 +6,4 @@ src/content/legal/** text eol=lf
 servidor/** text eol=lf
 tests/servidor/** text eol=lf
 scripts/*.mjs text eol=lf
+tests/paquete/*.php text eol=lf
