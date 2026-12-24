@@ -27,21 +27,36 @@ php pharos-servidor/titular.php buscar "300 000 0001"
 ```
 
 Sale una línea por solicitud: radicado, fecha y hora de Colombia, tipo, servicio
-y estado. **El teléfono se busca tal como lo escribieron:** con `+57` y sin él
-son distintos. Busca siempre de las dos formas:
+y estado.
 
-```bash
-php pharos-servidor/titular.php buscar "+57 300 000 0001"
-```
+- **Un celular colombiano** se busca una sola vez: salen también las solicitudes
+  que lo tienen con `+57`.
+- **Un fijo o un número de otro país** se busca siempre cuatro veces, aunque la
+  primera ya muestre algo, porque cada persona lo escribe distinto:
+  1. con `+` y el código del país: `"+1 300 000 0001"`;
+  2. con el código y sin el `+`: `"1 300 000 0001"`;
+  3. con `00` y el código: `"00 1 300 000 0001"`;
+  4. sin el código: `"300 000 0001"`.
+
+Un número de otro país escrito sin su código puede verse igual que un celular
+colombiano. Por eso, antes de decir cualquier dato, sigue el paso 2.
 
 Una solicitud suprimida ya no tiene teléfono: esa solo se encuentra por
 radicado.
 
 ### 2. Confirmar que es el titular
 
-Si escribe desde el mismo número de la solicitud, basta. Si no, pídele un dato
-que ya esté guardado, como el radicado o la fecha del envío, y no le digas tú
-los datos. No le pidas la cédula: no la tenemos para comparar.
+Si escribe desde el mismo número de la solicitud y te da el mismo nombre que está
+guardado, basta. Si no, pídele un dato que ya esté guardado, como el radicado o
+la fecha del envío, y no le digas tú los datos. El nombre y el teléfono
+guardados se ven con la consulta por radicado del paso 3. Si el teléfono guardado
+tiene el código de otro país, no es el mismo número, aunque los demás dígitos y
+el nombre coincidan: pídele otro dato. No le pidas la cédula: no la tenemos para
+comparar.
+
+Si salieron varios radicados, confirma cada uno por separado antes de decir,
+corregir o suprimir algo: alguno puede ser de otra persona. Trabaja solo con los
+que confirmaste.
 
 ### 3. Hacer lo que pide
 
@@ -143,8 +158,12 @@ JOIN solicitudes s ON s.radicado = c.radicado
 WHERE c.radicado = 'PH-AAAAMMDD-NNNN';
 ```
 
-Por teléfono, con los últimos 10 dígitos; encuentra las solicitudes con `+57` y
-sin él:
+Para un fijo o un número de otro país, saca primero los radicados con `buscar` y
+usa esa misma consulta con cada uno.
+
+Por teléfono, solo para un celular colombiano. Cambia el número en las cuatro
+formas; no busques por los últimos dígitos, porque saldrían datos de personas de
+otros países:
 
 ```sql
 SELECT c.radicado,
@@ -158,7 +177,7 @@ SELECT c.radicado,
        c.metodo
 FROM consentimientos c
 JOIN solicitudes s ON s.radicado = c.radicado
-WHERE RIGHT(s.telefono, 10) = '3000000001'
+WHERE s.telefono IN ('3000000001', '573000000001', '+573000000001', '00573000000001')
 ORDER BY c.id;
 ```
 
@@ -172,7 +191,8 @@ ORDER BY c.id;
   curl -s https://<dominio>/legal/terminos/v1.md | sha256sum
   ```
 
-Entrega el resultado de la consulta junto con ese `.md`. Mira también sus
+Si buscaste por teléfono, revisa `nombre` y `telefono` en cada fila, como en el
+paso 2, y quita las que no sean del titular. Entrega el resultado de la consulta junto con ese `.md`. Mira también sus
 eventos: una autorización revocada después sigue probando que existió, pero ya
 no permite usar los datos.
 
