@@ -48,8 +48,10 @@ radicado.
 
 Si escribe desde el mismo número de la solicitud y te da el mismo nombre que está
 guardado, basta. Si no, pídele un dato que ya esté guardado, como el radicado o
-la fecha del envío, y no le digas tú los datos. El nombre guardado se ve con la
-consulta por radicado del paso 3. No le pidas la cédula: no la tenemos para
+la fecha del envío, y no le digas tú los datos. El nombre y el teléfono
+guardados se ven con la consulta por radicado del paso 3. Si el teléfono guardado
+tiene el código de otro país, no es el mismo número, aunque los demás dígitos y
+el nombre coincidan: pídele otro dato. No le pidas la cédula: no la tenemos para
 comparar.
 
 Si salieron varios radicados, confirma cada uno por separado antes de decir,
@@ -189,8 +191,8 @@ ORDER BY c.id;
   curl -s https://<dominio>/legal/terminos/v1.md | sha256sum
   ```
 
-Si buscaste por teléfono, revisa `nombre` en cada fila y quita las que no sean
-del titular. Entrega el resultado de la consulta junto con ese `.md`. Mira también sus
+Si buscaste por teléfono, revisa `nombre` y `telefono` en cada fila, como en el
+paso 2, y quita las que no sean del titular. Entrega el resultado de la consulta junto con ese `.md`. Mira también sus
 eventos: una autorización revocada después sigue probando que existió, pero ya
 no permite usar los datos.
 
