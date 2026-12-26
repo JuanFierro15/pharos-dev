@@ -280,26 +280,32 @@ final class BuscarTelefonoTest extends TestCase
     {
         $guia = file_get_contents(__DIR__ . '/../../docs/operacion.md');
         $this->assertIsString($guia);
-        $varios = '/titular\.php (evento [^\n]*--detalle "([^":]+): [^"\n]*)<radicado> <radicado>"/';
-        $this->assertSame(3, preg_match_all($varios, $guia, $comandos));
-        $this->assertSame(['En trámite', 'Cerrado', 'Rechazo'], $comandos[2]);
-        $this->assertSame(1, preg_match('/```sql\r?\n([^`]*FROM eventos_titular[^`]*)```/', $guia, $consulta));
+        $conMarca = '/titular\.php (evento [^\n]*--detalle ")<marca>(: [^"\n<]*)<radicado> <radicado>"/';
+        $this->assertSame(1, preg_match($conMarca, $guia, $comando));
+        $marcas = ['En trámite', 'Espera su mensaje', 'Con el responsable', 'Cerrado'];
+        preg_match_all('/^ *\| `([^`]+)` \| [^|\n]+ \| (sí|no)\b[^|\n]*\|\r?$/mu', $guia, $tabla);
+        $this->assertSame($marcas, $tabla[1]);
+        $this->assertSame(['sí', 'no', 'sí', 'no'], $tabla[2], 'cuáles frenan otro caso');
+        preg_match_all('/```sql\r?\n([^`]*FROM eventos_titular[^`]*)```/', $guia, $consultas);
+        $this->assertCount(2, $consultas[1], 'los eventos de un radicado y los casos de cada día');
+        [$porRadicado, $deCadaDia] = $consultas[1];
 
         $radicados = array_slice(array_keys(self::CELULAR), 0, 3);
-        foreach ($comandos[1] as $comando) {
-            $argumentos = str_getcsv($comando . implode(' ', $radicados) . '"', ' ', '"', '');
-            $resultado = Soporte::ejecutarTitular($argumentos);
+        foreach ($marcas as $marca) {
+            $linea = $comando[1] . $marca . $comando[2] . implode(' ', $radicados) . '"';
+            $resultado = Soporte::ejecutarTitular(str_getcsv($linea, ' ', '"', ''));
             $this->assertSame(0, $resultado['codigo'], $resultado['error']);
         }
 
+        $ver = static fn (string $consulta): array => array_map(
+            static fn (array $evento): string => explode(':', (string) $evento['detalle'])[0],
+            Soporte::pdoAdmin()->query($consulta)->fetchAll(),
+        );
         foreach ([...$radicados, 'PH-20261219-0004'] as $posicion => $radicado) {
-            $eventos = Soporte::pdoAdmin()->query(str_replace('<radicado>', $radicado, $consulta[1]))->fetchAll();
-            $marcas = array_map(
-                static fn (array $evento): string => explode(':', (string) $evento['detalle'])[0],
-                $eventos,
-            );
-            $this->assertSame($posicion < 3 ? $comandos[2] : [], $marcas, $radicado);
+            $vistas = $ver(str_replace('<radicado>', $radicado, $porRadicado));
+            $this->assertSame($posicion < 3 ? $marcas : [], $vistas, $radicado);
         }
+        $this->assertSame(array_reverse($marcas), $ver($deCadaDia), 'los casos de cada día');
     }
 }
 
