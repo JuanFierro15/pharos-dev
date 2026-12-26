@@ -42,6 +42,66 @@ contraseñas. Nunca en el repositorio, en una issue ni en un chat.
 - [ ] Ese cambio está en `main` con el CI en verde.
 - [ ] Docker Desktop abierto en tu computador.
 
+## Conectarte por SSH
+
+Con SSH, o con **Terminal** en cPanel si aparece. El puerto lo dice el hosting;
+en HostGator compartido suele ser el 2222:
+
+```bash
+ssh -p 2222 <usuario>@<dominio>
+```
+
+Si el dominio todavía no apunta al hosting, usa la dirección del servidor que
+sale en cPanel. Sin SSH ni Terminal no se puede publicar: hacen falta para crear
+las tablas.
+
+## Primero: que la cuenta sea de este sitio
+
+**Hazlo antes de subir cualquier paquete, también al actualizar.** El paquete
+siempre se extrae en `public_html` y en `pharos-servidor`: en una cuenta con
+otro sitio, lo reemplazaría.
+
+1. En **Domains**, mira la carpeta (**Document Root**) del dominio. Debe ser
+   `public_html`. **Si es otra, para:** el dominio está agregado a una cuenta que
+   ya tiene otro sitio, y esta guía no sirve ahí. En esa cuenta, la carpeta
+   privada podría quedar dentro de la web. Mira también los demás dominios y
+   subdominios: **si la carpeta de alguno está dentro de `public_html`, para,**
+   porque al actualizar o retirar este sitio se quitaría.
+2. Por SSH o en **Terminal**, con el dominio en la primera línea:
+
+   ```bash
+   dominio='<dominio>'
+   cd ~
+   ajeno=$(ls -A public_html 2>/dev/null | grep -vxE 'cgi-bin|\.well-known|\.htaccess|\.user\.ini|php\.ini|error_log')
+   if grep -qsF -e "rel=\"canonical\" href=\"https://$dominio/\"" -e "rel=\"canonical\" href=\"https://www.$dominio/\"" public_html/index.html; then
+     ajeno=''
+   fi
+   if [ ! -d public_html ]; then
+     echo 'PARA: esta cuenta no tiene public_html'
+   elif [ -n "$ajeno" ]; then
+     echo 'PARA: public_html tiene archivos de otro sitio'
+   elif [ -e servidor-formulario ]; then
+     echo 'PARA: servidor-formulario es del sitio de un cliente'
+   elif [ ! -e pharos-servidor ]; then
+     echo 'SIGUE: no hay servidor del formulario en esta cuenta'
+   elif tr '"' "'" 2>/dev/null < pharos-servidor/config.php | grep -qF -e "://$dominio'" -e "://$dominio/'" -e "://www.$dominio'" -e "://www.$dominio/'"; then
+     echo 'SIGUE: pharos-servidor es de este sitio, es una actualización'
+   else
+     echo 'PARA: pharos-servidor es de otro sitio, o no tiene config.php'
+   fi
+   ```
+
+**Si dice PARA, no subas nada.** Solo hay dos casos en que puedes seguir, después
+de comprobarlos con tus ojos:
+
+- lo que hay en `public_html` es la página de ejemplo del hosting, que se borra
+  en el paso 5.3;
+- `pharos-servidor` la dejó a medias una publicación de este mismo sitio que no
+  terminó el paso 6: no tiene `config.php`, o su `origenes` todavía tiene el dominio del
+  ejemplo, `https://pharos.example`.
+
+En cualquier otro caso, el sitio necesita su propia cuenta de cPanel.
+
 ## 1. Dominio y SSL
 
 1. El dominio apunta al hosting.
@@ -57,14 +117,7 @@ que lo recuerde por un año: sin certificado, nadie podría entrar.
 
 1. En **MultiPHP Manager**, marca el dominio, escoge PHP 8.2 o superior y
    **Apply**.
-2. Entra por SSH (o por **Terminal** en cPanel, si aparece). El puerto lo dice
-   el hosting; en HostGator compartido suele ser el 2222:
-
-   ```bash
-   ssh -p 2222 <usuario>@<dominio>
-   ```
-
-3. Comprueba la versión y las extensiones de la línea de comandos:
+2. Por SSH, comprueba la versión y las extensiones de la línea de comandos:
 
    ```bash
    php -v
@@ -115,7 +168,8 @@ los disparadores que protegen el registro de autorizaciones.
 3. Si `public_html` trae una página de ejemplo del hosting (`index.php`,
    `default.html` o parecida), bórrala: puede salir en vez de la nuestra. Deja
    `cgi-bin` y `.well-known`.
-4. Por SSH, extráelo desde la carpeta de inicio:
+4. Haz otra vez la comprobación de la cuenta si no es el mismo día. Por SSH,
+   extráelo desde la carpeta de inicio:
 
    ```bash
    cd ~
@@ -123,12 +177,10 @@ los disparadores que protegen el registro de autorizaciones.
    ls -A public_html
    ```
 
-   La `p` deja los permisos que trae el paquete, sin importar los que ponga la
-   cuenta.
+   La `p` deja los permisos que trae el paquete. Con los que pone la cuenta por
+   defecto, algunos hostings responden `403` o `500`.
 
-   En la lista deben salir `.htaccess`, `api`, `index.html` y `legal`. Sin SSH
-   se puede con **Extract** en el File Manager, con `/home/<usuario>` como
-   destino.
+   En la lista deben salir `.htaccess`, `api`, `index.html` y `legal`.
 
 5. Vuelve a **MultiPHP Manager** y aplica otra vez la versión de PHP. cPanel la
    guarda en `public_html/.htaccess`, y al extraer se reemplaza ese archivo.
@@ -136,9 +188,11 @@ los disparadores que protegen el registro de autorizaciones.
 
 ## 6. `config.php`
 
+Si `pharos-servidor/config.php` ya está lleno, salta este paso.
+
 ```bash
 cd ~/pharos-servidor
-cp config.ejemplo.php config.php
+[ -e config.php ] || cp config.ejemplo.php config.php
 chmod 600 config.php
 php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
 ```
@@ -183,17 +237,32 @@ migración**: sin ella, el registro de autorizaciones se podría editar.
 
 No borres la demo hasta que pasen todas.
 
+- [ ] **Las carpetas no muestran la lista de sus archivos.** Debe dar `403`:
+
+  ```bash
+  curl -s -o /dev/null -w '%{http_code}\n' https://<dominio>/legal/
+  ```
+
+  **Si todo el sitio da `500`, también la portada,** mira **Errors** en cPanel.
+  Si dice `Option Indexes not allowed here` u `Options not allowed here`, el
+  hosting no acepta la línea `Options -Indexes` de nuestro `.htaccess`. Pide al
+  soporte que la permita. Si no puede, bórrala de `public/.htaccess`, pide que
+  apaguen ellos la lista de carpetas, sube un paquete nuevo y repite esta
+  comprobación: no publiques mientras dé `200`. Para que el CI pase sin esa
+  línea, quita también la prueba 7b de `tests/paquete/paquete.e2e.ts`.
+
 - [ ] **La API responde.** Debe dar `405` y `{"error":"metodo"}`:
 
   ```bash
   curl -s -w ' %{http_code}\n' https://<dominio>/api/solicitud.php
   ```
 
-  Si da `500`, revisa la versión de PHP (paso 5.5), los permisos y
+  Si solo esto da `500`, revisa la versión de PHP (paso 5.5), los permisos y
   `config.php`. El motivo queda en el registro de errores de PHP (**Errors** en
   cPanel, o un archivo `error_log`), sin claves.
 
-- [ ] **Lo privado no se ve.** Las cuatro deben dar `403` o `404`:
+- [ ] **Lo privado no se ve.** Las tres primeras deben dar `403` o `404`, y la
+  última, `403`:
 
   ```bash
   for ruta in pharos-servidor/config.php config.php paquetes/ api/error_log; do
@@ -201,8 +270,10 @@ No borres la demo hasta que pasen todas.
   done
   ```
 
-  Si `api/error_log` da `200`, en **MultiPHP INI Editor** cambia `error_log` a
-  `/home/<usuario>/errores-php.log` y borra el archivo.
+  `api/error_log` es donde PHP puede anotar los errores, con radicados. Todavía
+  no existe, y aun así debe dar `403`: lo niega nuestro `.htaccess`. Si da otra
+  cosa, el servidor no está leyendo ese archivo o no tiene `mod_rewrite`:
+  [retira el sitio](#retirar-el-sitio) hasta resolverlo con el soporte.
 
 - [ ] **`http` lleva a `https`.** Debe dar `301` y la dirección con `https`:
 
@@ -217,15 +288,21 @@ No borres la demo hasta que pasen todas.
   curl -sI https://<dominio>/legal/terminos/v1.md | grep -i '^content-type'
   ```
 
-- [ ] **Issue #16, huella de los documentos.** Por SSH; las cuatro líneas deben
-  decir `ok` (si la versión vigente ya no es la 1, cambia `v1`):
+- [ ] **Issue #16, huella de los documentos.** Por SSH; deben salir cuatro
+  líneas, y todas deben decir `ok`:
 
   ```bash
-  for d in terminos datos-personales cookies reembolso; do
-    h=$(curl -s "https://<dominio>/legal/$d/v1.md" | sha256sum | cut -d' ' -f1)
-    grep -q "$h" pharos-servidor/vigentes.json && echo "ok $d" || echo "NO COINCIDE $d"
-  done
+  cd ~
+  php -r '$v = json_decode(file_get_contents("pharos-servidor/vigentes.json"), true);
+  foreach ($v["documentos"] as $d => $x) echo "$d $x[version] $x[huella]\n";' |
+    grep -v '^aviso-privacidad ' |
+    while read -r d v h; do
+      p=$(curl -s "https://<dominio>/legal/$d/v$v.md" | sha256sum | cut -d' ' -f1)
+      [ "$p" = "$h" ] && echo "ok $d v$v" || echo "NO COINCIDE $d v$v"
+    done
   ```
+
+  El aviso de privacidad no sale: va dentro de la página.
 
 - [ ] **Un envío real.** En la página, llena el formulario con datos de prueba
   tuyos. Debe salir el radicado y llegar el correo de aviso. Si el correo no
@@ -239,7 +316,7 @@ No borres la demo hasta que pasen todas.
 - [ ] **Esa prueba no se puede cambiar.** En phpMyAdmin, con tu radicado:
 
   ```sql
-  UPDATE consentimientos SET publicidad = publicidad WHERE radicado = 'PH-AAAAMMDD-NNNN';
+  UPDATE consentimientos SET publicidad = publicidad WHERE radicado = '<radicado>';
   ```
 
   Debe fallar con `consentimientos es solo de insercion`. Si no falla, la
@@ -248,7 +325,7 @@ No borres la demo hasta que pasen todas.
 - [ ] **Suprime esa solicitud de prueba:**
 
   ```bash
-  php pharos-servidor/titular.php suprimir PH-AAAAMMDD-NNNN --canal formulario --atendio "<tu nombre>" --detalle "Prueba de publicación"
+  php pharos-servidor/titular.php suprimir <radicado> --canal formulario --atendio "<tu nombre>" --detalle "Prueba de publicación"
   ```
 
 - [ ] **La página se ve bien** en el celular y en el computador, y los enlaces
@@ -259,14 +336,44 @@ demo en Cloudflare Pages.
 
 ## Subir una versión nueva
 
-1. Arma el paquete (paso 5.1) y súbelo a `paquetes/`, sin borrar el anterior.
+Si el sitio está [retirado](#retirar-el-sitio), empieza por «Para ponerlo de nuevo».
+
+1. Comprueba la cuenta (sección «Primero»), arma el paquete (paso 5.1) y súbelo a
+   `paquetes/`, sin borrar el anterior.
 2. Si el paquete trae migraciones nuevas, exporta antes la base desde
    phpMyAdmin (**Export**). Esa copia tiene datos personales: guárdala cifrada,
    fuera del repositorio, y bórrala cuando ya no haga falta.
-3. Extrae y aplica otra vez la versión de PHP (pasos 5.4 y 5.5). `config.php` y
-   la base no se tocan.
-4. `php pharos-servidor/migrar.php`.
-5. Repite las comprobaciones, incluidos el envío de prueba y su supresión.
+3. Por SSH, guarda aparte lo publicado y extrae el paquete. Extraerlo encima no
+   sirve: lo que el paquete nuevo ya no trae, como una página legal que se quitó,
+   seguiría publicado.
+
+   ```bash
+   cd ~
+   (
+     set -e
+     paquete='paquetes/<paquete>'
+     tar -tzf "$paquete" > /dev/null
+     anterior=$(mktemp -d "anterior-$(date +%Y%m%d)-XXXX")
+     mkdir "$anterior/web" "$anterior/privado"
+     find public_html -mindepth 1 -maxdepth 1 ! -name cgi-bin ! -name .well-known ! -name .user.ini ! -name php.ini -exec mv -t "$anterior/web" {} +
+     if [ -d pharos-servidor ]; then
+       find pharos-servidor -mindepth 1 -maxdepth 1 ! -name config.php -exec mv -t "$anterior/privado" {} +
+     fi
+     tar -xpzf "$paquete"
+   )
+   ls -A public_html
+   ```
+
+   `config.php` y la base no se tocan. El sitio deja de responder unos segundos.
+   Si el nombre del paquete está mal, sale un error y no cambia nada. Con
+   cualquier otro error, corre el bloque otra vez con el paquete anterior.
+4. Aplica otra vez la versión de PHP (paso 5.5) y corre
+   `php pharos-servidor/migrar.php`.
+5. Si habías puesto a mano algún archivo en `public_html`, cópialo de vuelta. Puede estar en
+   `web`, dentro de cualquier carpeta `anterior-…`, o en cualquier `retirado-…`; si está en
+   varias, usa la copia más nueva. Después repite las comprobaciones (paso 8), incluidos el
+   envío de prueba y su supresión. Cuando pasen, borra todas las `anterior-…` y todas las
+   `retirado-…`.
 
 Lo público y lo privado van siempre juntos, del mismo paquete: si las versiones
 de los documentos no coinciden, el servidor rechaza todos los envíos con
@@ -274,27 +381,59 @@ de los documentos no coinciden, el servidor rechaza todos los envíos con
 
 ## Volver atrás
 
-**A la versión anterior.** Extrae el paquete anterior encima, y aplica otra vez
-la versión de PHP:
+Si el sitio está [retirado](#retirar-el-sitio), empieza por «Para ponerlo de nuevo».
+
+**A la versión anterior.** Mira con `ls ~/paquetes` cómo se llama el paquete
+anterior, corre con ese nombre el bloque de «Subir una versión nueva» (paso 3) y
+aplica otra vez la versión de PHP (paso 5.5). Termina con el paso 5 de «Subir una versión
+nueva».
+
+Devuelve la página, la API y `vigentes.json` a la vez, y quita lo que solo tenía
+la versión nueva. Si alguien alcanzó a aceptar un documento de esa versión, no
+borres su paquete: es donde queda el texto que aceptó. **No restaures la base**
+desde una copia: se perderían las solicitudes y autorizaciones que llegaron
+después.
+
+Si la versión nueva traía un documento legal que ya rige, el sitio vuelve a
+mostrar el anterior y las personas vuelven a aceptar ese. Úsalo solo mientras
+arreglas la falla, y sube cuanto antes un paquete corregido.
+
+**Si falla la primera publicación,** no hay versión anterior: retira el sitio
+mientras se arregla. La demo sigue en su dirección.
+
+## Retirar el sitio
+
+Quita de la web todo lo publicado y lo deja guardado en otra carpeta:
 
 ```bash
 cd ~
-ls paquetes
-tar -xpzf paquetes/<paquete>
+retirado=$(mktemp -d "retirado-$(date +%Y%m%d-%H%M%S)-XXXX")
+find public_html -mindepth 1 -maxdepth 1 ! -name cgi-bin ! -name .well-known -exec mv -t "$retirado" {} +
+rmdir --ignore-fail-on-non-empty "$retirado"
+ls -A public_html
 ```
 
-Devuelve la página, la API y `vigentes.json` a la vez. Los archivos que solo
-tenía la versión nueva quedan ahí sin usarse. **No restaures la base** desde una
-copia: se perderían las solicitudes y autorizaciones que llegaron después.
+En la lista solo pueden quedar `cgi-bin` y `.well-known`. `config.php` y la base
+siguen como estaban. **Para ponerlo de nuevo:**
 
-**Si falla la primera publicación** y no hay versión anterior, quita el sitio
-mientras se arregla. La demo sigue en su dirección:
+1. Devuelve los ajustes de PHP que cPanel guarda en `public_html`, si los había al
+   retirarlo:
 
-```bash
-cd ~
-mkdir -p retirado
-find public_html -mindepth 1 -maxdepth 1 ! -name cgi-bin ! -name .well-known -exec mv -t retirado {} +
-```
+   ```bash
+   cd ~
+   ultimo=$(ls -d retirado-* 2>/dev/null | tail -n 1)
+   for ajuste in .user.ini php.ini; do
+     if [ -n "$ultimo" ] && [ -f "$ultimo/$ajuste" ] && [ ! -e "public_html/$ajuste" ]; then cp -p "$ultimo/$ajuste" public_html/; fi
+   done
+   ```
 
-Para ponerlo de nuevo, vuelve al paso 5.4. La base y `config.php` siguen como
-estaban.
+2. Extrae el paquete, según cuál vayas a usar:
+   - **Uno que ya está en `paquetes/` y sirve** (el que estaba publicado, si la falla no era
+     suya, o uno anterior): comprueba la cuenta (sección «Primero») y corre con él el paso 3 de
+     «Subir una versión nueva».
+   - **Uno nuevo,** con una corrección o con otros cambios: sigue los pasos 1 a 3 de esa sección.
+3. Aplica otra vez la versión de PHP (paso 5.5). Si lo retiraste antes de
+   terminar el paso 6, hazlo ahora. Después corre
+   `php pharos-servidor/migrar.php` (paso 7): si no falta nada, dice
+   `Sin migraciones pendientes.`
+4. Termina con el paso 5 de «Subir una versión nueva».
