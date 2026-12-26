@@ -61,14 +61,15 @@ radicado.
 ### 2. Confirmar que es el titular
 
 **Si pide no recibir más publicidad, hazlo hoy mismo** (paso 3), sin confirmar nada y
-aunque pida algo más; si no dio el número, pídeselo. Lo demás sigue aquí.
+aunque pida algo más. Si no dio el número, pídeselo.
 
 **Nada se muestra, corrige, borra ni entrega sin que lo revisen las dos personas que
 atienden,** que son las responsables de los datos según la política.
 
-**Si una no está, el caso la espera,** con la prórroga de la tabla del comienzo si hace
-falta. Solo si ni así alcanza, la otra lo revisa con el abogado. Antes de irse, deja que la
-otra lea su WhatsApp. Si se van las dos, una sigue mirando los mensajes y los casos.
+**Si una no está, el caso la espera.** La otra lee los mensajes de las dos, pide la prueba que
+falte y avisa la prórroga. Si ni así alcanza, revisa la lista con el abogado: si se cumple
+entera, hace lo que pide; si no, no muestra, cambia ni borra nada, y responde que no se pudo
+confirmar. Si se van las dos, una sigue mirando los mensajes y los casos.
 
 **Quien recibe el mensaje,** el mismo día:
 
@@ -77,8 +78,8 @@ otra lea su WhatsApp. Si se van las dos, una sigue mirando los mensajes y los ca
    o, si no, el número desde el que escribe.
 2. **Anota el caso** con los radicados que salgan, sin `--radicado` y sin datos personales.
    Si no hay ninguno, anótalo igual. Cambia el canal y lo que pide, y di si es por otra
-   persona, si avisa una muerte o si dice que no la hizo. Si solo quiere saber qué datos
-   tenemos, o la prueba, es `consulta`:
+   persona, si avisa una muerte o si dice que no la hizo. Si quiere saber qué datos tenemos,
+   o la prueba, es `consulta` aunque pida algo más, porque vence antes:
 
    ```bash
    php pharos-servidor/titular.php evento reclamo --canal whatsapp --atendio "Nombre de quien atiende" --detalle "Abierto: pide borrar sus datos. <radicado> <radicado>"
@@ -89,13 +90,15 @@ otra lea su WhatsApp. Si se van las dos, una sigue mirando los mensajes y los ca
    `--detalle "Abierto, caso <número>: llegó otro radicado. <radicado>"`.
    Una petición nueva es un caso nuevo.
 3. **Manda esta respuesta,** siempre la misma, con la fecha que da la consulta de cada día
-   (paso 4). No contestes nada más por tu cuenta:
+   (paso 4); si lo anotaste tarde, réstale esos días. Fuera de la baja de publicidad, no
+   contestes nada más por tu cuenta:
 
    > Recibimos tu petición y te respondemos a más tardar el [fecha de `vence`]. Para cuidar
-   > los datos, necesitamos que nos escribas por WhatsApp desde el teléfono que dejaste en
-   > el formulario, con tu nombre y tu apellido. Si no puedes escribir desde ahí o pides por
-   > otra persona, dínoslo aquí mismo. Cómo tratamos los datos:
-   > https://[dominio]/legal/datos-personales/
+   > los datos, necesitamos que nos escribas por WhatsApp al [número] desde el teléfono que
+   > dejaste en el formulario, con tu nombre y tu apellido. Si no puedes escribir desde ahí o
+   > pides por otra persona, dínoslo aquí mismo, con el radicado o ese teléfono. Cómo
+   > tratamos los datos: https://[dominio]/legal/datos-personales/
+
 4. **Cuéntaselo a la otra persona:** el número del caso y cuándo vence. Los datos no van por
    chat.
 
@@ -117,16 +120,21 @@ algo más, revisen la lista otra vez.
 **Si falta algo,** no se muestra, cambia ni borra nada. Decidan por escrito qué prueba pedir
 (en un reclamo, en los 5 días siguientes) y qué responder, sin decir qué falló ni si hay
 solicitud. **Si con la prueba las dos quedan seguras, háganlo** y anoten qué las convenció:
-esa duda ya no cuenta. La cédula no sirve para comparar: no la tenemos. Pueden escribir o
-llamar al teléfono guardado si están seguras de cuál es, sin contar qué datos tenemos. Si no
-están de acuerdo o tienen dudas, pregúntenle al abogado y hagan lo que él diga.
+esa duda ya no cuenta. Si no hay ninguna solicitud, respondan igual.
+La cédula no sirve para comparar: no la tenemos. Pueden escribir o llamar al teléfono
+guardado si están seguras de cuál es, sin contar qué datos tenemos. Si no están de acuerdo o
+tienen dudas, pregúntenle al abogado y hagan lo que él diga.
 
 **Si va a vencer,** avísenle antes a la persona, con el motivo, y anoten en el caso la fecha
-nueva.
+nueva. `vence` no cambia: repítanla en cada anotación que siga.
 
-**Cuando ya tenga la respuesta final, anoten `Cerrado`,** con los dos nombres, qué pasó y
-qué decidieron:
-`--atendio "Nombre y nombre" --detalle "Cerrado, caso <número>: se cumplió todo y se borraron sus datos. <radicado> <radicado>"`.
+**Cuando ya tenga la respuesta final,** o pasen 2 meses sin que mande la prueba, anoten
+`Cerrado` con los dos nombres, qué pasó y qué decidieron:
+
+```bash
+php pharos-servidor/titular.php evento reclamo --canal whatsapp --atendio "Nombre y nombre" --detalle "Cerrado, caso <número>: se cumplió todo y se borraron sus datos. <radicado> <radicado>"
+```
+
 Miren después la consulta de cada día: debe faltar solo ese caso.
 
 **El teléfono es el mismo** solo si:
@@ -138,8 +146,8 @@ Miren después la consulta de cada día: debe faltar solo ese caso.
 
 **El nombre es el mismo** si son iguales un nombre y un apellido, sin mirar tildes; si no se
 guardó apellido, todo lo guardado. No se compara con una solicitud que envió después de
-pedir. Si no dio un radicado, se hace lo que pide solo en las que tengan ese nombre, sin
-mencionar las otras.
+pedir. Si no dio un radicado, se hace lo que pide solo en las que tengan ese nombre, y se
+le dice en cuáles, sin mencionar las otras. Que haya otra con otro nombre no es una duda.
 
 ### 3. Hacer lo que pide
 
@@ -177,8 +185,8 @@ ese dato, o está suprimida y no hay nada que corregir. Si cambió:
 php pharos-servidor/titular.php evento reclamo --radicado <radicado> --canal whatsapp --atendio "Nombre de quien atiende" --detalle "Se corrigió el teléfono"
 ```
 
-**No recibir más publicidad.** Saca el número de las listas de difusión de los dos
-WhatsApp el mismo día. Para esto no pidas nombre ni abras un caso, y hazlo también si piden
+**No recibir más publicidad.** Saca el número de tu lista de difusión el mismo día, y pídele
+a la otra persona que lo saque hoy de la suya. Para esto no pidas nombre ni abras un caso, y hazlo también si piden
 sacar otro número: no se muestra ni se borra nada, y se puede deshacer. De esto responde
 solo que a ese número no le llegarán más promociones, aparezca o no en `buscar`.
 
@@ -230,9 +238,11 @@ Al suprimir:
   suprimir ya no se aceptan para ese radicado.
 - La prueba de la autorización se conserva, sin nombre ni teléfono. Díselo en la
   respuesta, con el motivo.
-- Después de responderle, borra también su conversación y su contacto en los dos WhatsApp, sácalo de las dos
-  listas de difusión y borra el correo de aviso de esa solicitud en todos los buzones
-  que lo reciben: tienen los mismos datos y el comando no los toca.
+- Después de responderle, borra también su conversación y su contacto en los dos
+  WhatsApp, sácalo de las dos listas de difusión y borra el correo de aviso de esa
+  solicitud en todos los buzones que lo reciben: tienen los mismos datos y el comando no
+  los toca. Si queda otra solicitud con ese teléfono, anota antes en ella las dudas de ese
+  chat; si queda un caso abierto, borra el chat al cerrarlo.
 
 Los canales son `whatsapp`, `telefono`, `correo`, `formulario` y `presencial`.
 
@@ -255,8 +265,8 @@ ORDER BY id;
 ```
 
 **Cada día hábil, mira los casos sin cerrar:** los que llevan 3 días hábiles sin respuesta
-(`desde`) y los que están por vencer. `vence` cuenta por lo bajo, sin festivos: nunca cae
-después del plazo de ley.
+(`desde`) y los que están por vencer. `vence` cuenta por lo bajo, sin festivos: si lo anotaste
+el día que llegó, nunca cae después del plazo de ley.
 
 ```sql
 SELECT c.id AS caso,
