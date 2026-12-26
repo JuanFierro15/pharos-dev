@@ -600,3 +600,23 @@ test('19. Sin SITIO_URL, astro build falla sin demo ni pruebas y astro check ter
   expect(check.status, salidaCheck).toBe(0);
   expect(salidaCheck).toContain('Aviso: SITIO_URL no está definida');
 });
+
+test('20. .htaccess empieza por los seis encabezados de seguridad y ninguna línea posterior los nombra', () => {
+  const lineas = readFileSync(path.resolve('public', '.htaccess'), 'utf8').split(/\r?\n/);
+  const nombres = [
+    'X-Content-Type-Options',
+    'Referrer-Policy',
+    'Permissions-Policy',
+    'X-Frame-Options',
+    'Strict-Transport-Security',
+    'Content-Security-Policy',
+  ];
+  expect(lineas[0]).toBe('<IfModule mod_headers.c>');
+  expect(
+    lineas.slice(1, 7).map((linea) => /^ {2}Header always set (\S+) "[^"]+"$/.exec(linea)?.[1]),
+  ).toEqual(nombres);
+  expect(lineas[7]).toBe('</IfModule>');
+  const resto = lineas.slice(8).join('\n').toLowerCase();
+  expect(resto).toContain('options -indexes');
+  expect(nombres.filter((nombre) => resto.includes(nombre.toLowerCase()))).toEqual([]);
+});

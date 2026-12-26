@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Arma en paquete/ lo que se sube al hosting, con su misma estructura, y un
 // .tar.gz para extraerlo en cPanel. La guía está en docs/publicar.md.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -20,6 +21,7 @@ const dist = path.join(raiz, 'dist');
 const privado = path.join(raiz, 'servidor', 'privado');
 const publico = path.join(destino, 'public_html');
 const servidor = path.join(destino, 'pharos-servidor');
+const migraciones = path.join(raiz, 'servidor', 'migraciones');
 const IMAGEN = 'pharos-empaquetar';
 
 // Listas cerradas: un archivo que no esté aquí detiene el paquete, para que
@@ -52,6 +54,20 @@ const PRIVADOS = [
 ];
 // Están en servidor/privado y no se suben.
 const PRIVADOS_FUERA = new Set(['config.php', 'composer.json', 'composer.lock', 'vendor', 'src']);
+// Por el nombre, para que no entre una copia de config.php ni un respaldo de
+// la base: migrar.php ejecuta todo lo que haya en migraciones/.
+const CLASE = /^(?:[A-Z]\w*\/)*[A-Z]\w*\.php$/;
+const MIGRACION = /^\d{3}_\w+\.sql$/;
+// Sin ellos no se arma el paquete, o el servidor no arranca.
+const NECESARIOS = [
+  ...API.map((archivo) => `servidor/publico/${archivo}`),
+  ...[...PRIVADOS, 'composer.json', 'composer.lock', 'src/PuntoEntrada.php'].map(
+    (archivo) => `servidor/privado/${archivo}`,
+  ),
+];
+
+let actual = null;
+let senal = null;
 
 function listar(carpeta) {
   return readdirSync(carpeta, { recursive: true, withFileTypes: true })
@@ -69,17 +85,53 @@ function copiar(origen, final) {
   copyFileSync(origen, final);
 }
 
-function correr(comando, argumentos) {
-  const resultado = spawnSync(comando, argumentos, { cwd: raiz, stdio: 'inherit' });
-  if (resultado.error) throw new Error(`No se pudo correr ${comando}: ${resultado.error.message}`);
-  if (resultado.status !== 0) {
-    throw new Error(`Falló: ${comando} ${argumentos.slice(0, 2).join(' ')}`);
+function correr(
+  comando,
+  argumentos,
+  falla = `Falló: ${comando} ${argumentos.slice(0, 2).join(' ')}`,
+) {
+  return new Promise((resolver, rechazar) => {
+    // Ctrl+C le llega a todo el grupo de la terminal, y `docker create` debe
+    // terminar para que después se borre su contenedor.
+    const aparte = argumentos[0] === 'create';
+    actual = spawn(comando, argumentos, {
+      cwd: raiz,
+      // En Windows, un proceso aparte no puede escribir en esta consola: sin
+      // las tuberías se perdería el motivo que da Docker.
+      stdio: aparte ? ['inherit', 'pipe', 'pipe'] : 'inherit',
+      detached: aparte,
+      windowsHide: true,
+    });
+    actual.stdout?.pipe(process.stdout);
+    actual.stderr?.pipe(process.stderr);
+    actual.on('error', (error) =>
+      rechazar(new Error(`No se pudo correr ${comando}: ${error.message}`)),
+    );
+    // 'close' y no 'exit': llega cuando ya se leyó toda la salida.
+    actual.on('close', (codigo) => {
+      actual = null;
+      if (senal) rechazar(new Error(`Lo interrumpió ${senal}.`));
+      else if (codigo === 0) resolver();
+      else rechazar(new Error(falla));
+    });
+  });
+}
+
+function comprobarServidor() {
+  for (const necesario of NECESARIOS) {
+    const archivo = lstatSync(path.join(raiz, necesario), { throwIfNoEntry: false });
+    if (!archivo) throw new Error(`Falta ${necesario}.`);
+    // Un enlace podría traer el contenido de config.php.
+    if (!archivo.isFile()) throw new Error(`${necesario} no es un archivo normal.`);
+  }
+  if (!existsSync(migraciones) || !listar(migraciones).some((archivo) => /^001_/.test(archivo))) {
+    throw new Error('Falta en servidor/migraciones/ la primera migración, 001_….sql.');
   }
 }
 
 function copiarPublico() {
   const archivos = listar(dist).filter((archivo) => archivo !== SOLO_CLOUDFLARE);
-  for (const necesario of ['.htaccess', 'index.html', '404.html']) {
+  for (const necesario of ['.htaccess', 'index.html', '404.html', 'robots.txt']) {
     if (!archivos.includes(necesario)) throw new Error(`Falta ${necesario} en dist/.`);
   }
   for (const archivo of archivos) {
@@ -87,7 +139,8 @@ function copiarPublico() {
       archivo === '.htaccess' ||
       DOCUMENTO_LEGAL.test(archivo) ||
       (!archivo.split('/').some((parte) => parte.startsWith('.')) &&
-        !archivo.startsWith('api/') &&
+        // Windows junta API/ con api/, y en el hosting solicitud.php quedaría en la otra.
+        !/^api\//i.test(archivo) &&
         EXTENSIONES_PUBLICAS.has(path.posix.extname(archivo).toLowerCase()));
     if (!permitido) {
       throw new Error(
@@ -110,6 +163,7 @@ function copiarPublico() {
 }
 
 function copiarPrivado() {
+  // Que los de PRIVADOS sean archivos normales ya lo miró comprobarServidor.
   for (const entrada of readdirSync(privado)) {
     if (!PRIVADOS.includes(entrada) && !PRIVADOS_FUERA.has(entrada)) {
       throw new Error(
@@ -120,14 +174,13 @@ function copiarPrivado() {
   for (const archivo of PRIVADOS) {
     copiar(path.join(privado, archivo), path.join(servidor, archivo));
   }
-  for (const [origen, carpeta, extension] of [
-    [path.join(privado, 'src'), 'src', '.php'],
-    [path.join(raiz, 'servidor', 'migraciones'), 'migraciones', '.sql'],
+  for (const [origen, carpeta, nombre, descripcion] of [
+    [path.join(privado, 'src'), 'src', CLASE, 'una clase, como PuntoEntrada.php'],
+    [migraciones, 'migraciones', MIGRACION, 'una migración, como 001_tablas.sql'],
   ]) {
     for (const archivo of listar(origen)) {
-      const oculto = archivo.split('/').some((parte) => parte.startsWith('.'));
-      if (oculto || path.extname(archivo) !== extension) {
-        throw new Error(`${carpeta}/${archivo} no es un archivo ${extension} de los que se suben.`);
+      if (!nombre.test(archivo)) {
+        throw new Error(`${carpeta}/${archivo} no se llama como ${descripcion}: no se sube.`);
       }
       copiar(path.join(origen, archivo), path.join(servidor, carpeta, archivo));
     }
@@ -141,7 +194,11 @@ function comprobarHuellas() {
   for (const [documento, { version, huella }] of Object.entries(documentos)) {
     // El aviso de privacidad va dentro de la página y no tiene su propio .md.
     if (documento === 'aviso-privacidad') continue;
-    const ruta = path.join(publico, 'legal', documento, `v${version}.md`);
+    const carpeta = path.join(publico, 'legal', documento);
+    if (!existsSync(path.join(carpeta, 'index.html'))) {
+      throw new Error(`Falta la página de ${documento} en dist/.`);
+    }
+    const ruta = path.join(carpeta, `v${version}.md`);
     if (!existsSync(ruta)) throw new Error(`Falta ${documento} v${version} en dist/.`);
     if (createHash('sha256').update(readFileSync(ruta)).digest('hex') !== huella) {
       throw new Error(`La huella de ${documento} v${version} no coincide con vigentes.json.`);
@@ -163,23 +220,30 @@ function marcaDeTiempo() {
 
 // Las librerías se instalan y el .tar.gz se arma dentro de Docker: este
 // equipo puede no tener PHP, y así los permisos no dependen de Windows. El
-// .tar.gz lleva solo archivos: al extraerlo no cambia los permisos de las
-// carpetas que ya existen, como public_html.
-function instalarYComprimir() {
+// .tar.gz lleva también las carpetas, con sus permisos: si no, los pondría el
+// umask de la cuenta, y con 775 o 700 algunos hostings responden 500 o 403.
+// public_html no va: sus permisos los pone el hosting.
+async function instalarYComprimir() {
   const nombre = `pharos-${marcaDeTiempo()}.tar.gz`;
   const orden = [
-    'set -e',
+    'set -eo pipefail',
     'cd /paquete/pharos-servidor',
     'composer install --no-dev --no-interaction --no-progress --no-scripts --no-plugins',
     'rm composer.json composer.lock',
     'cd /paquete',
-    'find public_html pharos-servidor -type f -print0 | LC_ALL=C sort -z > /tmp/lista',
-    'tar --null -T /tmp/lista --mode=u=rw,go=r --owner=0 --group=0 --numeric-owner -czf /tmp/paquete.tar.gz',
+    // Con cinco cifras quita también el setgid, que una carpeta compartida en
+    // Linux les pasa a las que se crean dentro.
+    'find public_html pharos-servidor -type d -exec chmod 00755 {} +',
+    'find public_html pharos-servidor -type f -exec chmod 644 {} +',
+    'chmod 00700 pharos-servidor',
+    'find public_html pharos-servidor ! -path public_html -print0 | LC_ALL=C sort -z > /tmp/lista',
+    'tar --null --no-recursion -T /tmp/lista --owner=0 --group=0 --numeric-owner -czf /tmp/paquete.tar.gz',
   ].join('\n');
-  correr('docker', ['build', '--quiet', '--tag', IMAGEN, path.join(raiz, 'servidor', 'docker')]);
-  const contenedor = `pharos-empaquetar-${process.pid}`;
+  await correr('docker', ['build', '--quiet', '--tag', IMAGEN, path.join(raiz, 'servidor', 'docker')]);
+  const contenedor = `${IMAGEN}-${process.pid}`;
+  let creado = false;
   try {
-    correr('docker', [
+    await correr('docker', [
       'create',
       '--name',
       contenedor,
@@ -190,44 +254,64 @@ function instalarYComprimir() {
       '-c',
       orden,
     ]);
-    correr('docker', ['cp', destino, `${contenedor}:/paquete`]);
+    creado = true;
+    await correr('docker', ['cp', destino, `${contenedor}:/paquete`]);
     for (const archivo of ['composer.json', 'composer.lock']) {
-      correr('docker', [
+      await correr('docker', [
         'cp',
         path.join(privado, archivo),
         `${contenedor}:/paquete/pharos-servidor/${archivo}`,
       ]);
     }
-    correr('docker', ['start', '--attach', contenedor]);
-    correr('docker', ['cp', `${contenedor}:/paquete/pharos-servidor/vendor`, servidor]);
-    correr('docker', ['cp', `${contenedor}:/tmp/paquete.tar.gz`, path.join(destino, nombre)]);
+    await correr('docker', ['start', '--attach', contenedor]);
+    await correr('docker', ['cp', `${contenedor}:/paquete/pharos-servidor/vendor`, servidor]);
+    await correr('docker', ['cp', `${contenedor}:/tmp/paquete.tar.gz`, path.join(destino, nombre)]);
   } finally {
-    spawnSync('docker', ['rm', '--force', '--volumes', contenedor], { stdio: 'ignore' });
+    const limpieza = spawnSync('docker', ['rm', '--force', '--volumes', contenedor], {
+      stdio: 'ignore',
+    });
+    // Con una señal, `docker create` alcanza a terminar sin que se marque.
+    if ((creado || senal) && limpieza.status !== 0) {
+      process.stderr.write(
+        `Aviso: quedó un contenedor sin borrar. Bórralo con: docker rm --force ${contenedor}\n`,
+      );
+    }
   }
   return nombre;
 }
 
-function empaquetar() {
+async function empaquetar() {
   if (process.argv.length > 2) throw new Error('Este comando no recibe opciones.');
   const sitio = process.env.SITIO_URL ?? '';
   if (!/^https:\/\//i.test(sitio)) {
     throw new Error('Define SITIO_URL con el dominio final y https, por ejemplo https://cliente.com.');
   }
-  const final = spawnSync(process.execPath, [path.join(raiz, 'scripts', 'build-final.mjs')], {
-    cwd: raiz,
-    stdio: 'inherit',
-  });
-  if (final.status !== 0) throw new Error('build:final no pasó.');
+  await correr(
+    process.execPath,
+    [path.join(raiz, 'scripts', 'build-final.mjs')],
+    'build:final no pasó.',
+  );
+  comprobarServidor();
   copiarPublico();
   copiarPrivado();
   comprobarHuellas();
   return instalarYComprimir();
 }
 
+// Sin esto, Ctrl+C termina el proceso antes de borrar el contenedor.
+for (const nombre of ['SIGINT', 'SIGTERM']) {
+  process.on(nombre, () => {
+    senal = nombre;
+    // `docker create` no se corta: Docker podría crear el contenedor después de
+    // que se intentó borrar.
+    if (actual?.spawnargs[1] !== 'create') actual?.kill('SIGKILL');
+  });
+}
+
 // Un paquete viejo no debe quedar como si fuera el de esta corrida.
 rmSync(destino, { recursive: true, force: true });
 try {
-  const nombre = empaquetar();
+  const nombre = await empaquetar();
   console.log(`Paquete listo: paquete/${nombre}. Sigue docs/publicar.md.`);
 } catch (error) {
   rmSync(destino, { recursive: true, force: true });

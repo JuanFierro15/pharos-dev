@@ -39,6 +39,7 @@ services:
           -keyout /etc/ssl/private/paquete.key -out /etc/ssl/certs/paquete.crt
         sed -e 's/\*:80/*:443/' \
           -e 's#^<VirtualHost.*#&\n    SSLEngine on\n    SSLCertificateFile /etc/ssl/certs/paquete.crt\n    SSLCertificateKeyFile /etc/ssl/private/paquete.key#' \
+          -e 's/AllowOverride All/&\n        Options Indexes FollowSymLinks/' \
           /etc/apache2/sites-available/000-default.conf > /etc/apache2/sites-available/paquete.conf
         a2enmod headers rewrite ssl
         a2ensite paquete
