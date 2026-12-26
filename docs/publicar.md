@@ -119,10 +119,12 @@ los disparadores que protegen el registro de autorizaciones.
 
    ```bash
    cd ~
-   tar -xzf paquetes/<paquete>
-   chmod 700 pharos-servidor
+   tar -xpzf paquetes/<paquete>
    ls -A public_html
    ```
+
+   La `p` deja los permisos que trae el paquete, sin importar los que ponga la
+   cuenta.
 
    En la lista deben salir `.htaccess`, `api`, `index.html` y `legal`. Sin SSH
    se puede con **Extract** en el File Manager, con `/home/<usuario>` como
@@ -278,7 +280,7 @@ la versión de PHP:
 ```bash
 cd ~
 ls paquetes
-tar -xzf paquetes/<paquete>
+tar -xpzf paquetes/<paquete>
 ```
 
 Devuelve la página, la API y `vigentes.json` a la vez. Los archivos que solo

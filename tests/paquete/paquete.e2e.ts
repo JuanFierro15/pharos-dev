@@ -70,8 +70,17 @@ function sql(consulta: string): string {
 /** Pide la ruta tal cual: el navegador resolvería los `..` antes de enviarla. */
 function pedirCruda(ruta: string): Promise<{ estado: number; cuerpo: string }> {
   return new Promise((resolver, rechazar) => {
+    // Cada petición abre su conexión: Apache cierra a los 5 s las que quedan
+    // libres, y reusar una en ese momento falla.
+    const opciones = {
+      host: 'localhost',
+      port: PUERTO,
+      path: ruta,
+      rejectUnauthorized: false,
+      agent: false,
+    } as const;
     https
-      .get({ host: 'localhost', port: PUERTO, path: ruta, rejectUnauthorized: false }, (res) => {
+      .get(opciones, (res) => {
         const partes: Buffer[] = [];
         res.on('data', (parte: Buffer) => partes.push(parte));
         res.on('end', () =>
@@ -138,11 +147,55 @@ test('2. En la carpeta privada queda la lista cerrada, con las librerías sin la
 test('2b. El .tar.gz no trae config.php ni librerías del equipo, y solo escribe en sus dos carpetas', () => {
   const nombres = cuenta('tar -tzf paquete.tar.gz').split('\n');
   expect(nombres.length).toBeGreaterThan(50);
-  expect(nombres.filter((n) => !/^(?:public_html|pharos-servidor)\/[^/]/.test(n))).toEqual([]);
-  expect(nombres.filter((n) => n.split('/').includes('..') || n.endsWith('/'))).toEqual([]);
+  expect(
+    nombres.filter(
+      (n) => !/^(?:public_html|pharos-servidor)\/[^/]/.test(n) && n !== 'pharos-servidor/',
+    ),
+  ).toEqual([]);
+  expect(nombres.filter((n) => n.split('/').includes('..'))).toEqual([]);
+  // Cada carpeta viene una sola vez, con sus permisos; public_html/ no, porque
+  // los suyos los pone el hosting.
+  const carpetas = nombres.flatMap((n) => {
+    const partes = n.replace(/\/$/, '').split('/').slice(0, -1);
+    return partes.map((_, i) => `${partes.slice(0, i + 1).join('/')}/`);
+  });
+  expect(new Set(nombres.filter((n) => n.endsWith('/')))).toEqual(
+    new Set(carpetas.filter((n) => n !== 'public_html/')),
+  );
+  expect(nombres).toEqual(
+    expect.arrayContaining(['public_html/api/', 'public_html/legal/terminos/', 'pharos-servidor/src/']),
+  );
+  expect(new Set(nombres).size).toBe(nombres.length);
   // La copia del sitio tenía los dos: ver scripts/probar-paquete.mjs.
   expect(nombres).not.toContain('pharos-servidor/config.php');
   expect(nombres.filter((n) => n.startsWith('pharos-servidor/vendor/phpunit/'))).toEqual([]);
+});
+
+test('2c. Los permisos son los del paquete con cualquier umask, también sobre carpetas que ya estaban mal', () => {
+  for (const umask of ['0002', '0022', '0077']) {
+    for (const antes of ['', 'mkdir -m 777 public_html/legal pharos-servidor']) {
+      const permisos = cuenta(
+        [
+          'set -e',
+          'rm -rf permisos; mkdir permisos; cd permisos',
+          'mkdir -m 750 public_html',
+          antes,
+          `umask ${umask}`,
+          'tar -xpzf ../paquete.tar.gz',
+          // %m muestra también el setgid: 2755.
+          "find . -mindepth 1 -printf '%y%m %P\\n'",
+          'cd ..; rm -rf permisos',
+        ].join('\n'),
+      ).split('\n');
+      const caso = `umask ${umask}, antes: ${antes || 'nada'}`;
+      expect(permisos, caso).toContain('d755 public_html/legal');
+      expect(permisos, caso).toContain('f644 public_html/index.html');
+      expect(permisos.filter((linea) => !/^(?:f644|d755) /.test(linea)).sort(), caso).toEqual([
+        'd700 pharos-servidor',
+        'd750 public_html',
+      ]);
+    }
+  }
 });
 
 test('3. Extraer no cambia los permisos de las carpetas y config.php solo lo lee la cuenta', () => {
@@ -285,11 +338,25 @@ test('7. Con http redirige a https', () => {
   expect(salida).toMatch(/^location: https:\/\/localhost\/legal\/terminos\/\r?$/im);
 });
 
+test('7b. Nuestro .htaccess no deja ver la lista de archivos de /legal/', async () => {
+  expect((await pedirCruda('/legal/')).estado).toBe(403);
+  // Sin él, este Apache sí la muestra: el 403 es de nuestro archivo.
+  cuenta('mv public_html/.htaccess htaccess-aparte');
+  try {
+    const lista = await pedirCruda('/legal/');
+    expect(lista.estado).toBe(200);
+    expect(lista.cuerpo).toContain('Index of /legal');
+  } finally {
+    cuenta('mv htaccess-aparte public_html/.htaccess');
+  }
+  expect((await pedirCruda('/legal/')).estado).toBe(403);
+});
+
 test('8. Extraer el paquete encima repone sus archivos y no toca config.php ni la base', async () => {
   const antes = cuenta('sha256sum pharos-servidor/config.php; stat -c "%a %Y" pharos-servidor/config.php');
   const vigentes = sha256(readFileSync(path.join(SITIO, 'servidor', 'privado', 'vigentes.json')));
   cuenta('echo dañado > pharos-servidor/vigentes.json; echo dañado > public_html/index.html');
-  cuenta('tar -xzf paquete.tar.gz');
+  cuenta('tar -xpzf paquete.tar.gz');
   expect(cuenta('sha256sum pharos-servidor/config.php; stat -c "%a %Y" pharos-servidor/config.php')).toBe(
     antes,
   );

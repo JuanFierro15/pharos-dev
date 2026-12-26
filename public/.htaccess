@@ -6,6 +6,10 @@
   Header always set Strict-Transport-Security "max-age=31536000"
   Header always set Content-Security-Policy "default-src 'self'; object-src 'none'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 </IfModule>
+# Ese bloque va siempre primero y completo. Aquí abajo no se nombra ninguno de sus encabezados.
+
+# Una carpeta sin index.html no muestra la lista de sus archivos.
+Options -Indexes
 
 # Los documentos legales en Markdown: sin charset, el navegador puede dañar las tildes.
 <IfModule mod_mime.c>
@@ -17,6 +21,10 @@
   RewriteCond %{HTTPS} off
   RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # cPanel puede dejar en estas carpetas el registro de errores de PHP, su
+  # configuración, la memoria de un proceso que falló (core.1234) y la cuota de
+  # FTP. Nadie debe poder pedirlos, tampoco como error_log/algo.
+  RewriteRule (^|/)(error_log|php\.ini|\.user\.ini|core\.[0-9]+|\.ftpquota)(/|$) - [F,NC]
 </IfModule>
 
 ErrorDocument 404 /404.html

@@ -87,6 +87,42 @@ final class HtaccessTest extends TestCase
         $this->assertSame("https://localhost/{$this->nombre}/v1.md", $respuesta['cabeceras']['location'] ?? null);
     }
 
+    public function testLoQueDejaElHostingNoSePuedePedir(): void
+    {
+        mkdir($this->raiz . '/api');
+        // Un hosting puede tenerlo activo: entonces error_log/algo entrega error_log.
+        file_put_contents($this->raiz . '/.htaccess', "\nAcceptPathInfo On\n", FILE_APPEND);
+        foreach (['', 'api/'] as $carpeta) {
+            foreach (['error_log', 'php.ini', '.user.ini', 'core.7', 'core.12345', '.ftpquota'] as $archivo) {
+                // Antes de que exista ya se niega: así lo comprueba la guía.
+                $this->assertSame(403, $this->pedir($carpeta . $archivo)['status'], $carpeta . $archivo);
+                file_put_contents("{$this->raiz}/{$carpeta}{$archivo}", 'privado');
+
+                $respuesta = $this->pedir($carpeta . $archivo);
+
+                $this->assertSame(403, $respuesta['status'], $carpeta . $archivo);
+                $this->assertStringNotContainsString('privado', $respuesta['cuerpo'], $carpeta . $archivo);
+                foreach (['/', '/x'] as $resto) {
+                    $this->assertSame(403, $this->pedir($carpeta . $archivo . $resto)['status'], $carpeta . $archivo . $resto);
+                }
+                // Por http, primero https y ahí el 403.
+                $this->assertSame(301, $this->pedir($carpeta . $archivo, [])['status'], $carpeta . $archivo);
+            }
+            // Con mod_speling, Apache serviría el archivo aunque cambien las mayúsculas.
+            foreach (['ERROR_LOG', 'Php.ini', '.User.Ini', 'CORE.7', '.FTPQUOTA'] as $archivo) {
+                $this->assertSame(403, $this->pedir($carpeta . $archivo)['status'], $carpeta . $archivo);
+            }
+            // Un nombre parecido sí se sirve.
+            foreach ([
+                'mi_error_log.txt', 'core.js', 'core.7.js', 'encore.7',
+                'php_ini', '_user.ini', '.user_ini', 'core17', '_ftpquota',
+            ] as $archivo) {
+                file_put_contents("{$this->raiz}/{$carpeta}{$archivo}", 'publico');
+                $this->assertSame(200, $this->pedir($carpeta . $archivo)['status'], $carpeta . $archivo);
+            }
+        }
+    }
+
     /**
      * @param array<string, string> $cabeceras
      */
