@@ -66,11 +66,6 @@ aunque pida algo más. Si no dio el número, pídeselo.
 **Nada se muestra, corrige, borra ni entrega sin que lo revisen las dos personas que
 atienden,** que son las responsables de los datos según la política.
 
-**Si una no está, el caso la espera.** La otra lee los mensajes de las dos, pide la prueba que
-falte y avisa la prórroga. Si ni así alcanza, revisa la lista con el abogado: si se cumple
-entera, hace lo que pide; si no, no muestra, cambia ni borra nada, y responde que no se pudo
-confirmar. Si se van las dos, una sigue mirando los mensajes y los casos.
-
 **Quien recibe el mensaje,** el mismo día:
 
 1. **Busca.** Mira el teléfono guardado en la solicitud que pide (consulta del paso 3) y
@@ -124,6 +119,11 @@ esa duda ya no cuenta. Si no hay ninguna solicitud, respondan igual.
 La cédula no sirve para comparar: no la tenemos. Pueden escribir o llamar al teléfono
 guardado si están seguras de cuál es, sin contar qué datos tenemos. Si no están de acuerdo o
 tienen dudas, pregúntenle al abogado y hagan lo que él diga.
+
+**Si una no está, el caso la espera.** La otra lee los mensajes de las dos, pide la prueba que
+falte y avisa la prórroga. Si ni así alcanza, revisa la lista con el abogado: si se cumple
+entera, hace lo que pide; si no, no muestra, cambia ni borra nada, y responde que no se pudo
+confirmar. Si se van las dos, una sigue mirando los mensajes y los casos.
 
 **Si va a vencer,** avísenle antes a la persona, con el motivo, y anoten en el caso la fecha
 nueva. `vence` no cambia: repítanla en cada anotación que siga.
@@ -211,9 +211,7 @@ php pharos-servidor/titular.php evento revocacion --radicado <radicado> --canal 
 ```
 
 **Borrar.** Quita el nombre, el teléfono y el mensaje, y deja la constancia en
-el mismo paso. **No se puede deshacer.** Antes miren si es o fue cliente de alguna de las
-dos, y pregúntenle al titular si quiere la prueba de su autorización: después de borrar ya
-no hay con qué confirmarlo.
+el mismo paso. **No se puede deshacer.** Antes miren si es o fue cliente de alguna de las dos.
 
 ```bash
 php pharos-servidor/titular.php suprimir <radicado> --canal whatsapp --atendio "Nombre de quien atiende"
