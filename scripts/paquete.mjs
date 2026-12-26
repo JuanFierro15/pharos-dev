@@ -81,16 +81,19 @@ function listar(carpeta) {
     .sort();
 }
 
-/** Con las mayúsculas exactas: Windows acepta otras, y en el hosting ese archivo no existiría. */
-function existe(base, ruta) {
-  let carpeta = base;
-  return ruta.split('/').every((nombre) => {
-    const esta =
-      statSync(carpeta, { throwIfNoEntry: false })?.isDirectory() &&
-      readdirSync(carpeta).includes(nombre);
-    carpeta = path.join(carpeta, nombre);
-    return esta;
-  });
+/**
+ * Exige que `ruta` sea un archivo normal, con las mayúsculas exactas: Windows
+ * acepta otras, y en el hosting ese archivo no existiría.
+ */
+function exigirArchivo(ruta, falta) {
+  let completa = raiz;
+  for (const nombre of ruta.split('/')) {
+    const carpeta = statSync(completa, { throwIfNoEntry: false });
+    if (!carpeta?.isDirectory() || !readdirSync(completa).includes(nombre)) throw new Error(falta);
+    completa = path.join(completa, nombre);
+  }
+  // Un enlace podría traer el contenido de config.php.
+  if (!lstatSync(completa).isFile()) throw new Error(`${ruta} no es un archivo normal.`);
 }
 
 function copiar(origen, final) {
@@ -133,13 +136,7 @@ function correr(
 
 function comprobarServidor() {
   for (const necesario of NECESARIOS) {
-    if (!existe(raiz, necesario)) {
-      throw new Error(`Falta ${necesario}. Las mayúsculas también cuentan.`);
-    }
-    // Un enlace podría traer el contenido de config.php.
-    if (!lstatSync(path.join(raiz, necesario)).isFile()) {
-      throw new Error(`${necesario} no es un archivo normal.`);
-    }
+    exigirArchivo(necesario, `Falta ${necesario}. Las mayúsculas también cuentan.`);
   }
   if (!existsSync(migraciones) || !listar(migraciones).some((archivo) => /^001_/.test(archivo))) {
     throw new Error('Falta en servidor/migraciones/ la primera migración, 001_….sql.');
@@ -211,12 +208,11 @@ function comprobarHuellas() {
   for (const [documento, { version, huella }] of Object.entries(documentos)) {
     // El aviso de privacidad va dentro de la página y no tiene su propio .md.
     if (documento === 'aviso-privacidad') continue;
-    if (!existe(publico, `legal/${documento}/index.html`)) {
-      throw new Error(`Falta la página de ${documento} en dist/.`);
-    }
-    const ruta = path.join(publico, 'legal', documento, `v${version}.md`);
-    if (!existsSync(ruta)) throw new Error(`Falta ${documento} v${version} en dist/.`);
-    if (createHash('sha256').update(readFileSync(ruta)).digest('hex') !== huella) {
+    const carpeta = `dist/legal/${documento}`;
+    exigirArchivo(`${carpeta}/index.html`, `Falta la página de ${documento} en dist/.`);
+    const texto = `${carpeta}/v${version}.md`;
+    exigirArchivo(texto, `Falta ${documento} v${version} en dist/.`);
+    if (createHash('sha256').update(readFileSync(path.join(raiz, texto))).digest('hex') !== huella) {
       throw new Error(`La huella de ${documento} v${version} no coincide con vigentes.json.`);
     }
   }
