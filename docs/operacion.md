@@ -133,12 +133,12 @@ El teléfono es el mismo solo si:
   dígitos.
 
 **El responsable de los datos** son las dos personas que nombra la política: deciden
-juntas, con el abogado y por escrito, aunque el caso lo haya recibido una de ellas. Si una
-no está o no se ponen de acuerdo, se hace lo que diga el abogado, antes de que venza el
-plazo. Deciden qué prueba pedir (en un reclamo, en los 5 días siguientes) y qué responder.
-La cédula no sirve para comparar: no la tenemos. Mientras no quede decidido, no se
-muestra, cambia ni borra nada. Si el plazo va a vencer, avísale a la persona antes, con el
-motivo, como dice la tabla del comienzo.
+juntas y por escrito, aunque el caso lo haya recibido una de ellas. Le preguntan al
+abogado si no están de acuerdo, si una no está o si tienen dudas; entonces se hace lo que
+él diga, antes de que venza el plazo. Deciden qué prueba pedir (en un reclamo, en los 5
+días siguientes) y qué responder. La cédula no sirve para comparar: no la tenemos.
+Mientras no quede decidido, no se muestra, cambia ni borra nada. Si el plazo va a vencer,
+avísale a la persona antes, con el motivo, como dice la tabla del comienzo.
 
 El responsable puede escribir o llamar al teléfono guardado si le sirve y está seguro de
 cuál es el número, sin contar qué datos tenemos. Al terminar anota `Cerrado` y qué
