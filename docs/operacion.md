@@ -58,42 +58,46 @@ guardados con `+57`. Por eso, antes de hacer lo que pide, sigue el paso 2.
 Una solicitud suprimida ya no tiene teléfono: esa solo se encuentra por
 radicado.
 
-### 2. Revisarlo entre las dos personas
+### 2. Confirmar que es el titular
 
 **Si pide no recibir más publicidad, hazlo hoy mismo** (paso 3), sin confirmar nada y
 aunque pida algo más; si no dio el número, pídeselo. Lo demás sigue aquí.
 
 **Nada se muestra, corrige, borra ni entrega sin que lo revisen las dos personas que
-atienden.** Son las responsables de los datos según la política. Si una no está, la otra lee
-sus mensajes y revisa cada caso con el abogado.
+atienden,** que son las responsables de los datos según la política.
+
+**Si una no está, el caso la espera,** con la prórroga de la tabla del comienzo si hace
+falta. Solo si ni así alcanza, la otra lo revisa con el abogado. Antes de irse, deja que la
+otra lea su WhatsApp. Si se van las dos, una sigue mirando los mensajes y los casos.
 
 **Quien recibe el mensaje,** el mismo día:
 
 1. **Busca.** Mira el teléfono guardado en la solicitud que pide (consulta del paso 3) y
-   búscalo como en el paso 1. Si no da un radicado, busca el número que dé o, si no, el
-   número desde el que escribe.
+   búscalo como en el paso 1. Si no da un radicado o está suprimida, busca el número que dé
+   o, si no, el número desde el que escribe.
 2. **Anota el caso** con los radicados que salgan, sin `--radicado` y sin datos personales.
-   Si no hay ninguno, anótalo igual. Cambia el canal y lo que pide, y di si es por
-   otra persona, si avisa una muerte o si dice que no la hizo. Si solo quiere saber qué
-   datos tenemos, o la prueba, es `consulta`:
+   Si no hay ninguno, anótalo igual. Cambia el canal y lo que pide, y di si es por otra
+   persona, si avisa una muerte o si dice que no la hizo. Si solo quiere saber qué datos
+   tenemos, o la prueba, es `consulta`:
 
    ```bash
    php pharos-servidor/titular.php evento reclamo --canal whatsapp --atendio "Nombre de quien atiende" --detalle "Abierto: pide borrar sus datos. <radicado> <radicado>"
    ```
 
    **El primer número que responde es el del caso.** Lo que pase después se anota con ese
-   mismo comando, ese número y los radicados: `--detalle "Abierto, caso <número>: llegó otro radicado. <radicado>"`.
+   mismo comando, ese número y los radicados:
+   `--detalle "Abierto, caso <número>: llegó otro radicado. <radicado>"`.
    Una petición nueva es un caso nuevo.
-3. **Manda esta respuesta,** siempre la misma, y no contestes nada más por tu cuenta:
+3. **Manda esta respuesta,** siempre la misma, con la fecha que da la consulta de cada día
+   (paso 4). No contestes nada más por tu cuenta:
 
-   > Recibimos tu petición y te respondemos a más tardar el [fecha en que vence el
-   > plazo]. Para cuidar los datos, necesitamos que nos escribas por WhatsApp desde el
-   > teléfono que dejaste en el formulario, con tu nombre y tu apellido. Si no puedes
-   > escribir desde ahí o pides por otra persona, dínoslo aquí mismo. Cómo tratamos los
-   > datos: https://[dominio]/legal/datos-personales/
-
-4. **Cuéntaselo a la otra persona:** el número del caso y qué día vence. Los datos no van
-   por chat.
+   > Recibimos tu petición y te respondemos a más tardar el [fecha de `vence`]. Para cuidar
+   > los datos, necesitamos que nos escribas por WhatsApp desde el teléfono que dejaste en
+   > el formulario, con tu nombre y tu apellido. Si no puedes escribir desde ahí o pides por
+   > otra persona, dínoslo aquí mismo. Cómo tratamos los datos:
+   > https://[dominio]/legal/datos-personales/
+4. **Cuéntaselo a la otra persona:** el número del caso y cuándo vence. Los datos no van por
+   chat.
 
 **Revísenlo juntas** cuando vuelva a escribir o, si no escribe, a los 3 días hábiles.
 Busquen otra vez (paso 1) y tengan a la vista los chats y correos de las dos, todas las
@@ -101,7 +105,7 @@ solicitudes con ese teléfono y los eventos de cada una (paso 4). Se hace lo que
 se cumple todo:
 
 1. lo pidió o lo confirmó por WhatsApp **desde el teléfono guardado** en cada solicitud que
-   van a mostrar, corregir o borrar;
+   se va a mostrar, corregir o borrar;
 2. pide por sus propios datos;
 3. el **primer** nombre y apellido que dio es el guardado en esas solicitudes;
 4. nada de lo anotado o escrito sobre ese teléfono, en este caso o en otro, lo pone en duda:
@@ -110,15 +114,18 @@ se cumple todo:
 **Si se cumple todo,** háganlo enseguida (paso 3) y respondan en ese chat. Si antes llega
 algo más, revisen la lista otra vez.
 
-**Si falta algo,** no se muestra, cambia ni borra nada.
-Decidan por escrito qué prueba pedir (en un reclamo, en los 5 días siguientes) y qué
-responder, sin decir qué falló ni si hay solicitud. **Si con la prueba las dos quedan
-seguras, háganlo** y anoten qué las convenció: esa duda ya no cuenta. La cédula no sirve para comparar: no la tenemos. Pueden
-escribir o llamar al teléfono guardado si están seguras de cuál es, sin contar qué datos
-tenemos. Si no están de acuerdo o tienen dudas, pregúntenle al abogado y hagan
-lo que él diga. Si el plazo va a vencer, avísenle a la persona antes, con el motivo.
+**Si falta algo,** no se muestra, cambia ni borra nada. Decidan por escrito qué prueba pedir
+(en un reclamo, en los 5 días siguientes) y qué responder, sin decir qué falló ni si hay
+solicitud. **Si con la prueba las dos quedan seguras, háganlo** y anoten qué las convenció:
+esa duda ya no cuenta. La cédula no sirve para comparar: no la tenemos. Pueden escribir o
+llamar al teléfono guardado si están seguras de cuál es, sin contar qué datos tenemos. Si no
+están de acuerdo o tienen dudas, pregúntenle al abogado y hagan lo que él diga.
 
-**Cuando ya le dieron la respuesta final, anoten `Cerrado`,** con los dos nombres, qué pasó y qué decidieron:
+**Si va a vencer,** avísenle antes a la persona, con el motivo, y anoten en el caso la fecha
+nueva.
+
+**Cuando ya tenga la respuesta final, anoten `Cerrado`,** con los dos nombres, qué pasó y
+qué decidieron:
 `--atendio "Nombre y nombre" --detalle "Cerrado, caso <número>: se cumplió todo y se borraron sus datos. <radicado> <radicado>"`.
 Miren después la consulta de cada día: debe faltar solo ese caso.
 
@@ -131,7 +138,7 @@ Miren después la consulta de cada día: debe faltar solo ese caso.
 
 **El nombre es el mismo** si son iguales un nombre y un apellido, sin mirar tildes; si no se
 guardó apellido, todo lo guardado. No se compara con una solicitud que envió después de
-pedir. Si no dio un radicado, hagan lo que pide solo en las que tengan ese nombre, sin
+pedir. Si no dio un radicado, se hace lo que pide solo en las que tengan ese nombre, sin
 mencionar las otras.
 
 ### 3. Hacer lo que pide
@@ -247,12 +254,15 @@ WHERE radicado = '<radicado>' OR detalle LIKE '%<radicado>%'
 ORDER BY id;
 ```
 
-**Cada día hábil, mira los casos sin cerrar.** El plazo cuenta desde `entro`.
-Busca los que ya pasaron 3 días hábiles sin respuesta (`desde`) y los que están por vencer:
+**Cada día hábil, mira los casos sin cerrar:** los que llevan 3 días hábiles sin respuesta
+(`desde`) y los que están por vencer. `vence` cuenta por lo bajo, sin festivos: nunca cae
+después del plazo de ley.
 
 ```sql
 SELECT c.id AS caso,
        DATE_SUB(c.fecha_utc, INTERVAL 5 HOUR) AS entro,
+       DATE(DATE_ADD(DATE_SUB(c.fecha_utc, INTERVAL 5 HOUR),
+                     INTERVAL IF(c.tipo = 'consulta', 11, 18) DAY)) AS vence,
        c.tipo, c.canal, u.atendido_por,
        c.detalle AS primero, u.detalle AS ultimo,
        DATE_SUB(u.fecha_utc, INTERVAL 5 HOUR) AS desde
