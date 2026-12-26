@@ -319,6 +319,37 @@ test('PQ6. Una carpeta con el nombre de la página o del texto de un documento l
   esperarSoloFaltaDocker();
 });
 
+test('PQ6. En dist/ solo van las extensiones de la lista y las versiones de los documentos legales', () => {
+  crearCaso();
+  for (const archivo of [
+    'INFO.PHP',
+    'sin-extension',
+    'legal/terminos/v0.md',
+    'legal/terminos/v01.md',
+    'legal/terminos/v1.md.php',
+    'legal/terminos/anterior/v1.md',
+    'legal/a_1/v1.md',
+    'otra/legal/terminos/v1.md',
+    '.oculta/nota.txt',
+    'sub/_headers',
+    'sub/.htaccess',
+  ]) {
+    escribir(`dist/${archivo}`);
+    esperarRechazoDelCaso(`dist/${archivo} no está en la lista de lo que se publica`);
+    rmSync(path.join(CASO, 'dist', archivo));
+  }
+  const enlace = path.join(CASO, 'dist', 'enlace');
+  symlinkSync(path.join(CASO, 'servidor'), enlace, 'junction');
+  esperarRechazoDelCaso(`${enlace} no es un archivo normal.`);
+  rmSync(enlace, { recursive: true });
+  for (const extension of 'avif css html ico jpg js png svg txt webp woff2 xml'.split(' ')) {
+    escribir(`dist/extras/archivo.${extension}`);
+  }
+  escribir('dist/extras/FOTO.JPG');
+  escribir('dist/legal/terminos/v10.md');
+  esperarSoloFaltaDocker();
+});
+
 test('PQ6. Una carpeta API/ publicada detiene el paquete, con cualquier mayúscula', () => {
   crearCaso();
   for (const carpeta of ['api', 'API', 'Api', 'apI']) {
@@ -341,6 +372,10 @@ test('PQ7. Si falta algo necesario, se detiene antes de Docker y dice qué falta
     ...['cookies', 'datos-personales', 'reembolso', 'terminos'].map((documento) => [
       `dist/legal/${documento}/index.html`,
       `Falta la página de ${documento} en dist/.`,
+    ]),
+    ...['cookies', 'terminos'].map((documento) => [
+      `dist/legal/${documento}/v1.md`,
+      `Falta ${documento} v1 en dist/.`,
     ]),
     ...[
       'servidor/publico/solicitud.php',
