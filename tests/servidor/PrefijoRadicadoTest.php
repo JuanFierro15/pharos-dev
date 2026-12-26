@@ -203,7 +203,7 @@ final class PrefijoRadicadoTest extends TestCase
             'cotizacion',
             'agora',
             'Ana Pérez',
-            '3107740572',
+            '3000000000',
             'Quiero una página para mi tienda.',
             'nueva',
         ]);
@@ -453,7 +453,7 @@ final class PrefijoRadicadoTest extends TestCase
             return $config;
         });
 
-        $resultado = $this->ejecutarEn($carpeta, ['buscar', '3107740572']);
+        $resultado = $this->ejecutarEn($carpeta, ['buscar', '3000000000']);
 
         $this->assertSame(1, $resultado['codigo']);
         $this->assertSame('', $resultado['salida']);

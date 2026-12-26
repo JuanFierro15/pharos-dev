@@ -31,7 +31,15 @@ for (const motor of motores) {
   }
 }
 
-const env = { ...process.env, PAQUETE_PUERTO: puerto, BASE_DATOS_IMAGEN: MOTORES.mysql };
+/** El motor que prueba un hosting con el registro binario encendido. */
+const conRegistroBinario = (motor) => motor === 'mysql';
+
+const env = {
+  ...process.env,
+  PAQUETE_PUERTO: puerto,
+  BASE_DATOS_IMAGEN: MOTORES.mysql,
+  BASE_DATOS_REGISTRO: '--skip-log-bin',
+};
 for (const clave of Object.keys(env)) {
   if (/^(?:SITIO_|LEGAL_ORIGEN_|FORMULARIO_ORIGEN_)/i.test(clave)) delete env[clave];
 }
@@ -120,6 +128,7 @@ process.on('SIGHUP', interrumpir(129));
 async function probar(motor, paquete) {
   console.log(`\n== Paquete con ${MOTORES[motor]} ==`);
   env.BASE_DATOS_IMAGEN = MOTORES[motor];
+  env.BASE_DATOS_REGISTRO = conRegistroBinario(motor) ? '--log-bin' : '--skip-log-bin';
   bajar();
   try {
     await docker('up', '--build', '--wait');
@@ -138,7 +147,9 @@ async function probar(motor, paquete) {
         'tar -xpzf paquete.tar.gz',
         `sed 's/__PUERTO__/${puerto}/' config-de-prueba.php > pharos-servidor/config.php`,
         'chmod 600 pharos-servidor/config.php',
-        'php pharos-servidor/migrar.php',
+        // Con el registro binario migrar falla a medias: lo corre la primera
+        // prueba, que necesita ver la falla.
+        ...(conRegistroBinario(motor) ? [] : ['php pharos-servidor/migrar.php']),
       ].join('\n'),
     );
     await correr(

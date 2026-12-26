@@ -104,6 +104,29 @@ function archivos(carpeta: string): Array<{ modo: string; ruta: string }> {
 
 let radicado = '';
 
+// Con el registro binario, scripts/probar-paquete.mjs publica sin migrar: aquí se ve
+// la falla y su salida, y las pruebas que siguen usan la base que queda.
+if (MOTOR === 'mysql') {
+  test('0. Con el registro binario, migrar falla en la 002 hasta que se permite crear disparadores', () => {
+    expect(
+      sql('SELECT @@log_bin, @@log_bin_trust_function_creators'),
+      'La base debe arrancar con log_bin encendido y log_bin_trust_function_creators apagado: sin eso esta prueba no prueba nada.',
+    ).toBe('1\t0');
+    const migrar = 'php pharos-servidor/migrar.php';
+    const migraciones = () => sql('SELECT nombre FROM migraciones ORDER BY nombre');
+
+    const primero = docker('php', ['bash', '-c', migrar], ['--user', 'pharos', '--workdir', CASA]);
+    expect(primero.estado, primero.salida).not.toBe(0);
+    expect(primero.error).toContain('002_disparadores_consentimientos.sql');
+    expect(primero.error).toContain('1419');
+    expect(migraciones()).toBe('001_tablas.sql');
+
+    sql('SET GLOBAL log_bin_trust_function_creators = 1');
+    expect(cuenta(migrar)).toBe('Migraciones aplicadas: 002_disparadores_consentimientos.sql');
+    expect(migraciones()).toBe('001_tablas.sql\n002_disparadores_consentimientos.sql');
+  });
+}
+
 test('1. En public_html queda lo compilado y la API, y nada más', () => {
   const dist = path.join(SITIO, 'dist');
   const esperados = readdirSync(dist, { recursive: true, withFileTypes: true })
