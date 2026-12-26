@@ -61,10 +61,11 @@ radicado.
 ### 2. Revisarlo entre las dos personas
 
 **Si pide no recibir más publicidad, hazlo hoy mismo** (paso 3), sin confirmar nada y
-aunque pida algo más. Lo demás sigue aquí.
+aunque pida algo más; si no dio el número, pídeselo. Lo demás sigue aquí.
 
 **Nada se muestra, corrige, borra ni entrega sin que lo revisen las dos personas que
-atienden.** Son las responsables de los datos según la política.
+atienden.** Son las responsables de los datos según la política. Si una no está, la otra lee
+sus mensajes y revisa cada caso con el abogado.
 
 **Quien recibe el mensaje,** el mismo día:
 
@@ -72,15 +73,16 @@ atienden.** Son las responsables de los datos según la política.
    búscalo como en el paso 1. Si no da un radicado, busca el número que dé o, si no, el
    número desde el que escribe.
 2. **Anota el caso** con los radicados que salgan, sin `--radicado` y sin datos personales.
-   Si no hay ninguno, anótalo igual. Cambia el canal y lo que pide; si solo quiere saber
-   qué datos tenemos, o la prueba, es `consulta`:
+   Si no hay ninguno, anótalo igual. Cambia el canal y lo que pide, y di si es por
+   otra persona, si avisa una muerte o si dice que no la hizo. Si solo quiere saber qué
+   datos tenemos, o la prueba, es `consulta`:
 
    ```bash
    php pharos-servidor/titular.php evento reclamo --canal whatsapp --atendio "Nombre de quien atiende" --detalle "Abierto: pide borrar sus datos. <radicado> <radicado>"
    ```
 
-   **El número que responde es el del caso.** Lo que pase después se anota con ese mismo
-   comando y ese número: `--detalle "Abierto, caso <número>: llegó otro radicado. <radicado>"`.
+   **El primer número que responde es el del caso.** Lo que pase después se anota con ese
+   mismo comando, ese número y los radicados: `--detalle "Abierto, caso <número>: llegó otro radicado. <radicado>"`.
    Una petición nueva es un caso nuevo.
 3. **Manda esta respuesta,** siempre la misma, y no contestes nada más por tu cuenta:
 
@@ -94,28 +96,29 @@ atienden.** Son las responsables de los datos según la política.
    por chat.
 
 **Revísenlo juntas** cuando vuelva a escribir o, si no escribe, a los 3 días hábiles.
-Busquen otra vez (paso 1) y tengan a la vista los chats de los dos WhatsApp, todas las
+Busquen otra vez (paso 1) y tengan a la vista los chats y correos de las dos, todas las
 solicitudes con ese teléfono y los eventos de cada una (paso 4). Se hace lo que pide solo si
 se cumple todo:
 
-1. escribió por WhatsApp **desde el teléfono guardado** en cada solicitud que van a mostrar,
-   corregir o borrar;
+1. lo pidió o lo confirmó por WhatsApp **desde el teléfono guardado** en cada solicitud que
+   van a mostrar, corregir o borrar;
 2. pide por sus propios datos;
 3. el **primer** nombre y apellido que dio es el guardado en esas solicitudes;
 4. nada de lo anotado o escrito sobre ese teléfono, en este caso o en otro, lo pone en duda:
-   un nombre que no coincidió, un aviso de que el titular murió, «yo no la hice».
+   otro nombre dado desde ahí, un aviso de que el titular murió, «yo no la hice».
 
 **Si se cumple todo,** háganlo enseguida (paso 3) y respondan en ese chat. Si antes llega
 algo más, revisen la lista otra vez.
 
 **Si falta algo,** no se muestra, cambia ni borra nada.
 Decidan por escrito qué prueba pedir (en un reclamo, en los 5 días siguientes) y qué
-responder, sin decir qué falló. La cédula no sirve para comparar: no la tenemos. Pueden
+responder, sin decir qué falló ni si hay solicitud. **Si con la prueba las dos quedan
+seguras, háganlo** y anoten qué las convenció: esa duda ya no cuenta. La cédula no sirve para comparar: no la tenemos. Pueden
 escribir o llamar al teléfono guardado si están seguras de cuál es, sin contar qué datos
-tenemos. Si no están de acuerdo, una no está o tienen dudas, pregúntenle al abogado y hagan
+tenemos. Si no están de acuerdo o tienen dudas, pregúntenle al abogado y hagan
 lo que él diga. Si el plazo va a vencer, avísenle a la persona antes, con el motivo.
 
-**Al terminar, anoten `Cerrado`,** con los dos nombres, qué pasó y qué decidieron:
+**Cuando ya le dieron la respuesta final, anoten `Cerrado`,** con los dos nombres, qué pasó y qué decidieron:
 `--atendio "Nombre y nombre" --detalle "Cerrado, caso <número>: se cumplió todo y se borraron sus datos. <radicado> <radicado>"`.
 Miren después la consulta de cada día: debe faltar solo ese caso.
 
@@ -220,7 +223,7 @@ Al suprimir:
   suprimir ya no se aceptan para ese radicado.
 - La prueba de la autorización se conserva, sin nombre ni teléfono. Díselo en la
   respuesta, con el motivo.
-- Borra también su conversación y su contacto en los dos WhatsApp, sácalo de las dos
+- Después de responderle, borra también su conversación y su contacto en los dos WhatsApp, sácalo de las dos
   listas de difusión y borra el correo de aviso de esa solicitud en todos los buzones
   que lo reciben: tienen los mismos datos y el comando no los toca.
 
