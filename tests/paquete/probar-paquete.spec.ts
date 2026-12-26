@@ -31,8 +31,9 @@ function nombreDe(comando, argumentos) {
   return 'paquete';
 }
 
-function anotar(nombre, argumentos) {
-  appendFileSync(SIM_LOG, JSON.stringify({ nombre, argumentos }) + '\\n');
+function anotar(nombre, argumentos, env) {
+  const base = env && { imagen: env.BASE_DATOS_IMAGEN, registro: env.BASE_DATOS_REGISTRO };
+  appendFileSync(SIM_LOG, JSON.stringify({ nombre, argumentos, base }) + '\\n');
 }
 
 // Como paquete.mjs mientras compila: el que hace el trabajo es un hijo suyo. En
@@ -63,7 +64,7 @@ function hijoSinGrupo() {
 
 childProcess.spawn = (comando, argumentos, opciones) => {
   const nombre = nombreDe(comando, argumentos);
-  if (nombre !== 'paquete') anotar(nombre, argumentos);
+  if (nombre !== 'paquete') anotar(nombre, argumentos, nombre === 'up' ? opciones.env : undefined);
   if (nombre === SIM_SENAL_EN && SIM_KILL) return hijoSinGrupo();
   if (nombre === SIM_SENAL_EN) {
     const hijo = spawn(process.execPath, ['-e', COLGADO], opciones);
@@ -109,6 +110,8 @@ writeFileSync('paquete/pharos-2026-01-01-0000.tar.gz', '');
 interface Evento {
   nombre: string;
   argumentos: string[];
+  /** Solo en `up`: con qué arranca la base. */
+  base?: { imagen: string; registro: string };
 }
 
 test.beforeAll(() => {
@@ -127,7 +130,7 @@ test.afterAll(() => {
   rmSync(BASE, { recursive: true, force: true });
 });
 
-function correr(variables: Record<string, string> = {}): {
+function correr(variables: Record<string, string> = {}, motores = ['mysql']): {
   estado: number | null;
   salida: string;
   eventos: Evento[];
@@ -148,7 +151,7 @@ function correr(variables: Record<string, string> = {}): {
       '--import',
       pathToFileURL(SIMULADOR).href,
       path.join('scripts', 'probar-paquete.mjs'),
-      'mysql',
+      ...motores,
     ],
     {
       cwd: REPO,
@@ -272,4 +275,29 @@ test('PP4. Fuera de Windows, si el proceso que corría ya terminó, limpia igual
   expect(sinPermiso.eventos[0]).toEqual(cierre);
   expect(nombres(sinPermiso.eventos)).toEqual(['kill', 'rm', 'down']);
   expect(existsSync(COPIA)).toBe(false);
+});
+
+for (const delEquipo of [undefined, '--log-bin', '--skip-log-bin']) {
+  test(`PP5. Solo mysql arranca con el registro binario y deja migrar para la prueba, con ${delEquipo ?? 'nada'} en el equipo`, () => {
+    const { estado, salida, eventos } = correr(
+      delEquipo ? { BASE_DATOS_REGISTRO: delEquipo } : {},
+      [],
+    );
+    expect(estado, salida).toBe(0);
+    const de = (nombre: string) => eventos.filter((evento) => evento.nombre === nombre);
+    expect(de('up').map(({ base }) => base)).toEqual([
+      { imagen: 'mysql:8.0', registro: '--log-bin' },
+      { imagen: 'mariadb:10.6', registro: '--skip-log-bin' },
+    ]);
+    const [mysql, mariadb] = de('exec').map(({ argumentos }) => argumentos.at(-1) ?? '');
+    // Extrae y deja config.php como la otra: solo le falta migrar.
+    expect(mysql).toMatch(/chmod 600 pharos-servidor\/config\.php$/);
+    expect(mariadb).toBe(`${mysql}\nphp pharos-servidor/migrar.php`);
+  });
+}
+
+test('PP5. El compose del paquete toma el registro binario del entorno, y sin él lo apaga', () => {
+  expect(
+    readFileSync(path.join(RAIZ, 'servidor', 'docker', 'compose.paquete.yaml'), 'utf8'),
+  ).toMatch(/^ {4}command: \["\$\{BASE_DATOS_REGISTRO:---skip-log-bin\}"\]\r?$/m);
 });

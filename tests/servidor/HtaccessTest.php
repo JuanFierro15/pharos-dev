@@ -77,6 +77,14 @@ final class HtaccessTest extends TestCase
         }
     }
 
+    public function testUnaPaginaQueNoExisteTambienLlevaLosEncabezados(): void
+    {
+        $respuesta = $this->pedir('no-existe');
+
+        $this->assertSame(404, $respuesta['status']);
+        $this->assertEncabezados($respuesta['cabeceras'], 'no-existe');
+    }
+
     public function testPorHttpRedirigeAHttps(): void
     {
         file_put_contents("{$this->raiz}/v1.md", 'contenido');
