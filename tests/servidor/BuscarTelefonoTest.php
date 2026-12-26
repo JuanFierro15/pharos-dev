@@ -402,20 +402,17 @@ final class BuscarTelefonoTest extends TestCase
         $this->assertSame([], $this->casosAbiertos());
     }
 
-    public function testLaGuiaDiceQueMarcasFrenanYDaElEjemploCompleto(): void
+    public function testLosEjemplosDeLaGuiaAbrenSiguenYCierranUnCaso(): void
     {
         $guia = (string) file_get_contents(__DIR__ . '/../../docs/operacion.md');
-        preg_match_all('/^ *\| `([^`]+)` \| [^|\n]+ \| ([^|\n]+) \|\r?$/mu', $guia, $tabla);
-        $this->assertSame(
-            ['En trámite' => 'sí', 'Espera su mensaje' => 'no', 'Con el responsable' => 'sí', 'Cerrado' => 'no; si pasó por el responsable, sí, salvo que diga «vuelve al trato normal»'],
-            array_combine($tabla[1], $tabla[2]),
-        );
-        // Los dos ejemplos, corridos como están: el primero abre un caso y el segundo lo cierra.
-        $this->assertSame(1, preg_match('/titular\.php (evento reclamo [^\n]*--detalle )("En trámite: [^\n]*")/u', $guia, $abrir));
-        $this->assertSame(1, preg_match('/`--detalle ("Cerrado, caso <número>: [^`\n]*")`/', $guia, $cerrar));
-        $correr = static fn (string $detalle): array => Soporte::ejecutarTitular(str_getcsv($abrir[1] . $detalle, ' ', '"', ''));
+        $this->assertSame(1, preg_match('/titular\.php (evento reclamo [^\n]*--atendio )("[^"]*" --detalle "Abierto: [^\n]*")/u', $guia, $abrir));
+        $this->assertSame(1, preg_match('/`--detalle ("Abierto, caso <número>: [^`\n]*")`/u', $guia, $seguir));
+        $this->assertSame(1, preg_match('/`--atendio ("[^"]*" --detalle "Cerrado, caso <número>: [^`\n]*")`/u', $guia, $cerrar));
+        $correr = static fn (string $resto): array => Soporte::ejecutarTitular(str_getcsv($abrir[1] . $resto, ' ', '"', ''));
         $caso = self::numero($correr($abrir[2])['salida']);
-        $this->assertSame([$caso => 'En trámite'], $this->casosAbiertos());
+        $this->assertSame([$caso => 'Abierto'], $this->casosAbiertos());
+        $this->assertSame(0, $correr('Juan --detalle ' . str_replace('<número>', (string) $caso, $seguir[1]))['codigo']);
+        $this->assertSame([$caso => 'Abierto'], $this->casosAbiertos());
         $this->assertSame(0, $correr(str_replace('<número>', (string) $caso, $cerrar[1]))['codigo']);
         $this->assertSame([], $this->casosAbiertos());
     }
