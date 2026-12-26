@@ -101,7 +101,11 @@ function borrarEmpaquetador() {
 
 function interrumpir(codigo) {
   return () => {
-    cerrarActual();
+    try {
+      cerrarActual();
+    } catch (error) {
+      process.stderr.write(`No se pudo cerrar lo que estaba corriendo: ${error.message}\n`);
+    }
     borrarEmpaquetador();
     bajar();
     borrarSitioTemporal(sitio);

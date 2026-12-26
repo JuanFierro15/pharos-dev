@@ -255,7 +255,7 @@ for (const [senal, codigo, momento] of [
   });
 }
 
-test('PP4. Fuera de Windows, si el proceso que corría ya terminó, limpia igual; si el sistema no deja cerrarlo, lo dice', () => {
+test('PP4. Fuera de Windows, si el proceso que corría ya terminó, limpia igual; si el sistema no deja cerrarlo, lo dice y también limpia', () => {
   const interrumpido = { SIM_SENAL: 'SIGINT', SIM_SENAL_EN: 'paquete' };
   const cierre = { nombre: 'kill', argumentos: ['-1073741824', 'SIGKILL'] };
 
@@ -267,7 +267,9 @@ test('PP4. Fuera de Windows, si el proceso que corría ya terminó, limpia igual
 
   rmSync(LOG);
   const sinPermiso = correr({ ...interrumpido, SIM_KILL: 'EPERM' });
-  expect(sinPermiso.estado, sinPermiso.salida).toBe(1);
-  expect(sinPermiso.salida).toContain('Error: kill EPERM');
+  expect(sinPermiso.estado, sinPermiso.salida).toBe(130);
+  expect(sinPermiso.salida).toContain('No se pudo cerrar lo que estaba corriendo: kill EPERM');
   expect(sinPermiso.eventos[0]).toEqual(cierre);
+  expect(nombres(sinPermiso.eventos)).toEqual(['kill', 'rm', 'down']);
+  expect(existsSync(COPIA)).toBe(false);
 });

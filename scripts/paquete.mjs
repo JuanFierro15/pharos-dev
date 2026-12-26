@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Arma en paquete/ lo que se sube al hosting, con su misma estructura, y un
 // .tar.gz para extraerlo en cPanel. La guía está en docs/publicar.md.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   copyFileSync,
@@ -11,6 +11,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -80,6 +81,18 @@ function listar(carpeta) {
     .sort();
 }
 
+/** Con las mayúsculas exactas: Windows acepta otras, y en el hosting ese archivo no existiría. */
+function existe(base, ruta) {
+  let carpeta = base;
+  return ruta.split('/').every((nombre) => {
+    const esta =
+      statSync(carpeta, { throwIfNoEntry: false })?.isDirectory() &&
+      readdirSync(carpeta).includes(nombre);
+    carpeta = path.join(carpeta, nombre);
+    return esta;
+  });
+}
+
 function copiar(origen, final) {
   mkdirSync(path.dirname(final), { recursive: true });
   copyFileSync(origen, final);
@@ -102,8 +115,9 @@ function correr(
       detached: aparte,
       windowsHide: true,
     });
-    actual.stdout?.pipe(process.stdout);
-    actual.stderr?.pipe(process.stderr);
+    // Sin pipe(): si la terminal se cierra, dejaría de leer y nunca llegaría 'close'.
+    actual.stdout?.on('data', (texto) => process.stdout.write(texto));
+    actual.stderr?.on('data', (texto) => process.stderr.write(texto));
     actual.on('error', (error) =>
       rechazar(new Error(`No se pudo correr ${comando}: ${error.message}`)),
     );
@@ -119,10 +133,13 @@ function correr(
 
 function comprobarServidor() {
   for (const necesario of NECESARIOS) {
-    const archivo = lstatSync(path.join(raiz, necesario), { throwIfNoEntry: false });
-    if (!archivo) throw new Error(`Falta ${necesario}.`);
+    if (!existe(raiz, necesario)) {
+      throw new Error(`Falta ${necesario}. Las mayúsculas también cuentan.`);
+    }
     // Un enlace podría traer el contenido de config.php.
-    if (!archivo.isFile()) throw new Error(`${necesario} no es un archivo normal.`);
+    if (!lstatSync(path.join(raiz, necesario)).isFile()) {
+      throw new Error(`${necesario} no es un archivo normal.`);
+    }
   }
   if (!existsSync(migraciones) || !listar(migraciones).some((archivo) => /^001_/.test(archivo))) {
     throw new Error('Falta en servidor/migraciones/ la primera migración, 001_….sql.');
@@ -194,11 +211,10 @@ function comprobarHuellas() {
   for (const [documento, { version, huella }] of Object.entries(documentos)) {
     // El aviso de privacidad va dentro de la página y no tiene su propio .md.
     if (documento === 'aviso-privacidad') continue;
-    const carpeta = path.join(publico, 'legal', documento);
-    if (!existsSync(path.join(carpeta, 'index.html'))) {
+    if (!existe(publico, `legal/${documento}/index.html`)) {
       throw new Error(`Falta la página de ${documento} en dist/.`);
     }
-    const ruta = path.join(carpeta, `v${version}.md`);
+    const ruta = path.join(publico, 'legal', documento, `v${version}.md`);
     if (!existsSync(ruta)) throw new Error(`Falta ${documento} v${version} en dist/.`);
     if (createHash('sha256').update(readFileSync(ruta)).digest('hex') !== huella) {
       throw new Error(`La huella de ${documento} v${version} no coincide con vigentes.json.`);
@@ -228,7 +244,8 @@ async function instalarYComprimir() {
   const orden = [
     'set -eo pipefail',
     'cd /paquete/pharos-servidor',
-    'composer install --no-dev --no-interaction --no-progress --no-scripts --no-plugins',
+    // Se detiene si una clase no está en el archivo con su nombre: en Windows no se nota.
+    'composer install --no-dev --no-interaction --no-progress --no-scripts --no-plugins --optimize-autoloader --strict-psr-autoloader',
     'rm composer.json composer.lock',
     'cd /paquete',
     // Con cinco cifras quita también el setgid, que una carpeta compartida en
@@ -267,16 +284,24 @@ async function instalarYComprimir() {
     await correr('docker', ['cp', `${contenedor}:/paquete/pharos-servidor/vendor`, servidor]);
     await correr('docker', ['cp', `${contenedor}:/tmp/paquete.tar.gz`, path.join(destino, nombre)]);
   } finally {
-    const limpieza = spawnSync('docker', ['rm', '--force', '--volumes', contenedor], {
-      stdio: 'ignore',
+    // Aparte, para que otro Ctrl+C no lo corte. Y sin bloquear, para enterarse de esa señal.
+    const borrado = await new Promise((resolver) => {
+      spawn('docker', ['rm', '--force', '--volumes', contenedor], {
+        stdio: 'ignore',
+        detached: true,
+        windowsHide: true,
+      })
+        .on('error', () => resolver(false))
+        .on('close', (codigo) => resolver(codigo === 0));
     });
     // Con una señal, `docker create` alcanza a terminar sin que se marque.
-    if ((creado || senal) && limpieza.status !== 0) {
+    if ((creado || senal) && !borrado) {
       process.stderr.write(
         `Aviso: quedó un contenedor sin borrar. Bórralo con: docker rm --force ${contenedor}\n`,
       );
     }
   }
+  if (senal) throw new Error(`Lo interrumpió ${senal}.`);
   return nombre;
 }
 
@@ -298,8 +323,10 @@ async function empaquetar() {
   return instalarYComprimir();
 }
 
-// Sin esto, Ctrl+C termina el proceso antes de borrar el contenedor.
-for (const nombre of ['SIGINT', 'SIGTERM']) {
+// Con la terminal cerrada, escribir falla: sin esto, Node termina antes de limpiar.
+for (const salida of [process.stdout, process.stderr]) salida.on('error', () => {});
+// Sin esto, Ctrl+C o cerrar la terminal terminan el proceso antes de borrar el contenedor.
+for (const nombre of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
   process.on(nombre, () => {
     senal = nombre;
     // `docker create` no se corta: Docker podría crear el contenedor después de

@@ -123,7 +123,8 @@ childProcess.spawn = function spawnSimulado(comando, args = [], opciones = {}) {
     kind,
     env: envResumen(opciones.env),
     ...(opciones.detached ? { detached: true } : {}),
-    ...(opciones.stdio?.includes?.('pipe') ? { tuberias: opciones.stdio } : {}),
+    // Sin la opción, Node usa tuberías.
+    stdio: opciones.stdio ?? 'pipe',
   });
   if (config.throwOn === kind) {
     throw new Error(`spawn simulado falló en ${kind}`);
@@ -148,8 +149,8 @@ childProcess.spawn = function spawnSimulado(comando, args = [], opciones = {}) {
     setTimeout(() => {
       clearInterval(intervalo);
       process.emit(config.signalName ?? 'SIGINT');
-      // Si no lo cortaron, termina bien.
-      if (config.signalOnArg && !cortado) terminar(hijo, opciones, 0, null);
+      // Si no lo cortaron, termina como diga `status`.
+      if (config.signalOnArg && !cortado) terminar(hijo, opciones, statusDe(kind), null);
     }, 20);
     return hijo;
   }
