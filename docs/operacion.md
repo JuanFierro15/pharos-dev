@@ -85,8 +85,8 @@ confirmar. Si se van las dos, una sigue mirando los mensajes y los casos.
    php pharos-servidor/titular.php evento reclamo --canal whatsapp --atendio "Nombre de quien atiende" --detalle "Abierto: pide borrar sus datos. <radicado> <radicado>"
    ```
 
-   **El primer número que responde es el del caso.** Lo que pase después se anota con ese
-   mismo comando, ese número y los radicados:
+   **El número que responde al abrirlo es el del caso.** Lo que pase después se anota con
+   ese mismo comando, ese número y los radicados:
    `--detalle "Abierto, caso <número>: llegó otro radicado. <radicado>"`.
    Una petición nueva es un caso nuevo.
 3. **Manda esta respuesta,** siempre la misma, con la fecha que da la consulta de cada día
@@ -190,8 +190,8 @@ a la otra persona que lo saque hoy de la suya. Para esto no pidas nombre ni abra
 sacar otro número: no se muestra ni se borra nada, y se puede deshacer. De esto responde
 solo que a ese número no le llegarán más promociones, aparezca o no en `buscar`.
 
-Deja la constancia con cada radicado de ese mismo teléfono (paso 2). `publicidad` sigue en
-`1`, porque es la prueba de lo que aceptó ese día:
+Deja la constancia con cada radicado de ese mismo teléfono (paso 2). `publicidad` no se
+cambia, porque es la prueba de lo que escogió ese día:
 
 ```bash
 php pharos-servidor/titular.php evento baja-publicidad --radicado <radicado> --canal whatsapp --atendio "Nombre de quien atiende"
@@ -242,7 +242,8 @@ Al suprimir:
   WhatsApp, sácalo de las dos listas de difusión y borra el correo de aviso de esa
   solicitud en todos los buzones que lo reciben: tienen los mismos datos y el comando no
   los toca. Si queda otra solicitud con ese teléfono, anota antes en ella las dudas de ese
-  chat; si queda un caso abierto, borra el chat al cerrarlo.
+  chat, con `evento reclamo --radicado <otro>`; si queda un caso abierto, borra el chat al
+  cerrarlo.
 
 Los canales son `whatsapp`, `telefono`, `correo`, `formulario` y `presencial`.
 
