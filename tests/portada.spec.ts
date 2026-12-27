@@ -9,15 +9,18 @@ interface Opciones {
   memoria?: number;
   nucleos?: number;
   agente?: string;
-  /** Lo que tarda en abrirse cada cuadro de la prueba del equipo. */
-  msPorCuadro?: number;
+  /** Lo que tarda cada dibujo en la prueba del equipo. */
+  msPorDibujo?: number;
+  sinWebgl?: boolean;
+  /** A qué velocidad llegaron las imágenes de la página; null si no se sabe. */
+  mbps?: number | null;
   /** Corta la descarga con un error al llegar a estos bytes, o a esta parte de lo necesario. */
   cortar?: { bytes?: number; trasLoNecesario?: number };
   /** Milisegundos entre trozo y trozo de 64 KB. */
   lentitud?: number;
   /** No termina de llegar hasta que la prueba llame a window.soltar(). */
   retener?: boolean;
-  danar?: 'indice' | 'cuadros';
+  danar?: 'indice' | 'imagenes';
 }
 
 /** Fija el equipo y la red, para que la decisión no dependa de dónde corre. */
@@ -30,14 +33,23 @@ async function preparar(page: Page, opciones: Opciones = {}) {
     fijar('hardwareConcurrency', o.nucleos ?? 8);
     if (o.agente) fijar('userAgent', o.agente);
 
-    const abrir = window.createImageBitmap.bind(window) as (b: ImageBitmapSource) => Promise<ImageBitmap>;
-    let abiertos = 0;
-    window.createImageBitmap = (async (origen: ImageBitmapSource) => {
-      if (++abiertos > 4) return abrir(origen);
-      // Los cuatro primeros son la prueba del equipo.
-      await new Promise((r) => setTimeout(r, o.msPorCuadro ?? 0));
-      return abrir(new ImageData(1, 1));
-    }) as typeof window.createImageBitmap;
+    const medir = performance.getEntriesByType.bind(performance);
+    const mbps = o.mbps === undefined ? 20 : o.mbps;
+    const imagen = mbps && { transferSize: 200_000, startTime: 0, responseEnd: 1600 / mbps };
+    performance.getEntriesByType = (tipo) =>
+      tipo === 'resource' ? ((imagen ? [imagen] : []) as unknown as PerformanceEntryList) : medir(tipo);
+
+    // La gráfica de quien corre las pruebas no decide: el tiempo lo pone cada una.
+    WebGL2RenderingContext.prototype.readPixels = () => {
+      const fin = performance.now() + (o.msPorDibujo ?? 0);
+      while (performance.now() < fin);
+    };
+    // Conserva lo dibujado, para poder leerlo desde la prueba.
+    const contexto = HTMLCanvasElement.prototype.getContext as (tipo: string, extra?: object) => RenderingContext | null;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, tipo: string, extra?: object) {
+      if (tipo !== 'webgl2') return contexto.call(this, tipo, extra);
+      return o.sinWebgl ? null : contexto.call(this, tipo, { ...extra, preserveDrawingBuffer: true });
+    } as typeof HTMLCanvasElement.prototype.getContext;
 
     const pedir = window.fetch.bind(window);
     window.fetch = async (...argumentos: Parameters<typeof fetch>) => {
@@ -47,7 +59,7 @@ async function preparar(page: Page, opciones: Opciones = {}) {
       const largo = new DataView(datos.buffer).getUint32(0, true);
       const necesarios = 4 + largo + JSON.parse(new TextDecoder().decode(datos.subarray(4, 4 + largo))).primeros;
       if (o.danar === 'indice') datos.fill(255, 0, 4);
-      if (o.danar === 'cuadros') datos.fill(0, 4 + largo);
+      if (o.danar === 'imagenes') datos.fill(0, 4 + largo);
       const corte = o.cortar ? (o.cortar.bytes ?? necesarios + o.cortar.trasLoNecesario!) : Infinity;
       const suelto = new Promise<void>((r) => ((window as unknown as { soltar: () => void }).soltar = r));
       const signal = argumentos[1]?.signal;
@@ -95,7 +107,9 @@ const brillo = (page: Page, desde: number, hasta: number) =>
   page.evaluate(
     ([a, b]) => {
       const l = document.querySelector<HTMLCanvasElement>('.escena__lienzo')!;
-      const d = l.getContext('2d')!.getImageData(0, Math.floor(l.height * a!), l.width, Math.floor(l.height * (b! - a!))).data;
+      const copia = Object.assign(document.createElement('canvas'), { width: l.width, height: l.height }).getContext('2d')!;
+      copia.drawImage(l, 0, 0);
+      const d = copia.getImageData(0, Math.floor(l.height * a!), l.width, Math.floor(l.height * (b! - a!))).data;
       let suma = 0;
       for (let i = 0; i < d.length; i += 4) suma += (d[i]! + d[i + 1]! + d[i + 2]!) / 3;
       return suma / (d.length / 4);
@@ -121,7 +135,7 @@ for (const [caso, tamano, archivo] of [
     expect(pedidos).toHaveLength(1);
     expect(pedidos[0]).toMatch(archivo);
     const { inicio, carga } = await page.evaluate(() => ({
-      inicio: performance.getEntriesByType('resource').find((r) => r.name.endsWith('.bin'))!.startTime,
+      inicio: performance.getEntries().find((r) => r.name.endsWith('.bin'))!.startTime,
       carga: (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).loadEventStart,
     }));
     expect(inicio, 'no compite con la primera carga').toBeGreaterThanOrEqual(carga);
@@ -136,13 +150,15 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebK
 for (const [caso, opciones, motivo, tamano, movimiento, ruta] of [
   ['con ahorro de datos', { red: { saveData: true } }, 'red'],
   ['con conexión 3g', { red: { effectiveType: '3g' } }, 'red'],
-  ['con 4g de 2,9 Mbps', { red: { downlink: 2.9 } }, 'red'],
+  ['si las imágenes llegaron a 1,4 Mbps', { mbps: 1.4 }, 'red'],
+  ['con 1,4 Mbps según el navegador, sin otra medida', { mbps: null, red: { downlink: 1.4 } }, 'red'],
   ['con 2 GB de memoria', { memoria: 2 }, 'equipo'],
   ['con 2 núcleos', { nucleos: 2 }, 'equipo'],
   ['en un iPhone', { agente: IPHONE }, 'iphone'],
   ['con menos movimiento', {}, 'pantalla', COMPUTADOR, 'reduce'],
   ['en una pantalla baja', {}, 'pantalla', { width: 844, height: 390 }],
   ['al entrar por un ancla', {}, 'posicion', COMPUTADOR, 'no-preference', '/#contacto'],
+  ['con menos movimiento, aunque se pida la realista', {}, 'pantalla', COMPUTADOR, 'reduce', '/?portada=real'],
 ] as [string, Opciones, string, typeof COMPUTADOR?, ('reduce' | 'no-preference')?, string?][]) {
   test(`PR2. Se queda la pintada y no se descarga nada ${caso}`, async ({ page }) => {
     await preparar(page, opciones);
@@ -159,11 +175,55 @@ for (const [caso, opciones, motivo, tamano, movimiento, ruta] of [
   });
 }
 
+for (const [caso, opciones, ruta] of [
+  // En un wifi normal, el navegador puede calcular mucho menos de lo que hay.
+  ['las imágenes llegaron rápido y el navegador calcula 1,3 Mbps', { mbps: 8, red: { downlink: 1.3 } }, '/'],
+  ['no hay cómo medir la red', { mbps: null, red: null }, '/'],
+  ['se pide con ?portada=real en un equipo flojo y con ahorro de datos', { red: { saveData: true }, memoria: 2, msPorDibujo: 40 }, '/?portada=real'],
+] as [string, Opciones, string][]) {
+  test(`PR15. Se muestra la realista si ${caso}`, async ({ page }) => {
+    await preparar(page, opciones);
+    await page.setViewportSize(COMPUTADOR);
+    await page.goto(ruta);
+    await estado(page, 'real');
+  });
+}
+
+test('PR16. Si el equipo dibuja despacio, baja la nitidez antes de rendirse', async ({ page }) => {
+  await preparar(page);
+  await page.addInitScript(() => {
+    // Tarda según los píxeles que tenga que dibujar: 20 ms con todos.
+    WebGL2RenderingContext.prototype.readPixels = function () {
+      const fin = performance.now() + (20 * this.canvas.width) / innerWidth;
+      while (performance.now() < fin);
+    };
+  });
+  await page.setViewportSize(COMPUTADOR);
+  await page.goto('/');
+  await estado(page, 'real');
+  expect(await page.locator('.escena__lienzo').evaluate((l: HTMLCanvasElement) => l.width / innerWidth)).toBeCloseTo(0.5, 1);
+});
+
+test('PR17. Si la gráfica se cae a la mitad, vuelve la pintada', async ({ page }) => {
+  await preparar(page);
+  await page.setViewportSize(COMPUTADOR);
+  await page.goto('/');
+  await estado(page, 'real');
+  await irA(page, 0.5);
+  await page.locator('.escena__lienzo').evaluate((l: HTMLCanvasElement) => l.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
+  await estado(page, 'pintada');
+  await expect(page.locator('.escena')).toHaveAttribute('data-motivo', 'falla');
+  await expect(page.locator('.escena__escenario')).toHaveCSS('visibility', 'visible');
+  await irA(page, 0);
+  await expect(page.locator('.escena__cel--texto')).toHaveCSS('opacity', '1');
+});
+
 for (const [caso, opciones, motivo] of [
-  ['el equipo tarda en abrir los cuadros', { msPorCuadro: 60 }, 'equipo'],
+  ['el equipo dibuja muy despacio', { msPorDibujo: 40 }, 'equipo'],
+  ['no hay WebGL', { sinWebgl: true }, 'falla'],
   ['la red se cae antes de lo necesario', { cortar: { bytes: 300_000 } }, 'falla'],
   ['el índice llega dañado', { danar: 'indice' }, 'falla'],
-  ['los cuadros llegan dañados', { danar: 'cuadros' }, 'falla'],
+  ['las imágenes llegan dañadas', { danar: 'imagenes' }, 'falla'],
   // Sin datos del navegador, la propia descarga mide: 64 KB cada 400 ms son 1,3 Mbps.
   ['la descarga resulta lenta', { red: null, lentitud: 400 }, 'red'],
 ] as [string, Opciones, string][]) {
@@ -228,7 +288,9 @@ for (const [caso, tamano] of [['computador', COMPUTADOR], ['celular', CELULAR]] 
     for (const vuelta of [1, 2]) {
       await irA(page, 1);
       expect(await brillo(page, 0, 0.3), `noche, vuelta ${vuelta}`).toBeLessThan(110);
-      for (const parte of [boton, page.locator('.encabezado'), page.locator('.escena__pausa')]) {
+      // La pausa sigue a mano: de noche el agua también se mueve.
+      await expect(page.locator('.escena__pausa')).toBeVisible();
+      for (const parte of [boton, page.locator('.encabezado')]) {
         await expect(parte, `vuelta ${vuelta}`).toHaveCSS('visibility', 'hidden');
       }
       await irA(page, 0);
@@ -252,7 +314,9 @@ test('PR8. El agua se mueve sola y se puede pausar y reanudar con el teclado', a
   const agua = () =>
     page.evaluate(() => {
       const l = document.querySelector<HTMLCanvasElement>('.escena__lienzo')!;
-      return [...l.getContext('2d')!.getImageData(0, Math.floor(l.height * 0.8), 400, 40).data].join();
+      const copia = Object.assign(document.createElement('canvas'), { width: 400, height: 40 }).getContext('2d')!;
+      copia.drawImage(l, 0, Math.floor(l.height * 0.8), 400, 40, 0, 0, 400, 40);
+      return [...copia.getImageData(0, 0, 400, 40).data].join();
     });
   const pausa = page.locator('.escena__pausa');
   const antes = await agua();
@@ -317,7 +381,9 @@ for (const [ancho, alto] of [
       const medidas = await page.evaluate(() => {
         const lienzo = document.querySelector<HTMLCanvasElement>('.escena__lienzo')!;
         const marco = lienzo.getBoundingClientRect();
-        const c = lienzo.getContext('2d')!;
+        const copia = Object.assign(document.createElement('canvas'), { width: lienzo.width, height: lienzo.height });
+        const c = copia.getContext('2d', { willReadFrequently: true })!;
+        c.drawImage(lienzo, 0, 0);
         const lum = (rgb: number[]) => {
           const [r, g, b] = rgb.map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
           return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;

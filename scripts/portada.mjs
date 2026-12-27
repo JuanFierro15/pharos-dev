@@ -4,7 +4,8 @@
 // <material>-video. Las fotos son lo que se ve; del video sale el movimiento del
 // agua, guardado como cuánto se aclara o se oscurece cada punto del mar. Sirve
 // igual de día y de noche. Del video sale también la noche sin el haz, que lo
-// dibuja el código para poder moverlo.
+// dibuja el código para poder moverlo. Un formato puede no tener video: con
+// "agua.video" y "agua.zona" toma las olas de esa parte del video de otro.
 //
 // La cámara va de una foto a la otra por una malla: "puntos", en
 // portada.config.json, dice dónde está cada cosa en la foto de día y dónde en la
@@ -51,10 +52,11 @@ function buscar(carpeta, nombre, tipos) {
 }
 
 /** Un tramo del video como cuadros RGB, sin el ruido de la compresión. */
-async function tramo(video, c, desde, hasta) {
+async function tramo(video, { ancho, alto, zona }, desde, hasta) {
+  const recorte = zona ? `crop=iw*${zona[2]}:ih*${zona[3]}:iw*${zona[0]}:ih*${zona[1]},` : '';
   const crudo = await correr('ffmpeg', ['-v', 'error', '-ss', String(desde), '-t', String(hasta - desde), '-i', video, '-an',
-    '-vf', `scale=${c.ancho}:${c.alto}:flags=lanczos,hqdn3d=2:2:4:4,fps=${CUADROS_POR_SEGUNDO}`, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-']);
-  const largo = c.ancho * c.alto * 3;
+    '-vf', `${recorte}scale=${ancho}:${alto}:flags=lanczos,hqdn3d=2:2:4:4,fps=${CUADROS_POR_SEGUNDO}`, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-']);
+  const largo = ancho * alto * 3;
   const cuadros = [];
   for (let i = 0; i + largo <= crudo.length; i += largo) cuadros.push(crudo.subarray(i, i + largo));
   if (cuadros.length < 6) throw new Error(`El video no tiene el tramo de ${desde} a ${hasta} s: ajusta portada.config.json.`);
@@ -102,6 +104,28 @@ async function mascaraDelMar({ orilla, rocas }, { ancho, alto }) {
     if (dentroDe(orilla, x, y) && !rocas.some((r) => dentroDe(r, x, y))) mascara[p] = 255;
   }
   return crudoGris(gris(mascara, ancho, alto).blur(2.5));
+}
+
+/**
+ * El mar de la foto sin sus olas, que están quietas: queda el color, corrido a
+ * lo ancho. Solo cuenta lo que es mar, para no traer el color de las rocas.
+ */
+async function alisarMar(foto, mascara, { ancho, alto }) {
+  const parte = 6;
+  const pesado = Buffer.alloc(ancho * alto * 3);
+  for (let p = 0; p < mascara.length; p++) for (let i = p * 3; i < p * 3 + 3; i++) pesado[i] = Math.round((foto[i] * mascara[p]) / 255);
+  const extender = (imagen) =>
+    imagen.resize(Math.round(ancho / parte), alto, { fit: 'fill' }).blur(7).toColourspace('srgb').raw().toBuffer()
+      .then((b) => sharp(b, { raw: { width: Math.round(ancho / parte), height: alto, channels: b.length / (Math.round(ancho / parte) * alto) } })
+        .resize(ancho, alto, { fit: 'fill' }).raw().toBuffer());
+  const [colores, peso] = await Promise.all([extender(color(pesado, ancho, alto)), extender(gris(mascara, ancho, alto))]);
+  const canales = peso.length / mascara.length;
+  const salida = Buffer.from(foto);
+  for (let p = 0; p < mascara.length; p++) {
+    const w = peso[p * canales] / 255;
+    if (w > 0.02) for (let i = p * 3; i < p * 3 + 3; i++) salida[i] = entre(Math.round(colores[i] / w), 0, 255);
+  }
+  return salida;
 }
 
 /** Rellena un polígono con lo que hay en su borde, como una lona tensa. */
@@ -219,7 +243,7 @@ const FOTOS = ['png', 'jpg', 'jpeg', 'webp'];
 
 async function armar(formato, c, carpeta) {
   const malla = hacerMalla(c, formato);
-  const video = buscar(carpeta, `${c.material}-video`, VIDEOS);
+  const video = buscar(carpeta, `${c.agua.video ?? c.material}-video`, VIDEOS);
   const fotos = { dia: buscar(carpeta, `${c.material}-dia`, FOTOS), noche: buscar(carpeta, `${c.material}-noche`, FOTOS) };
   for (const foto of Object.values(fotos)) {
     const { width, height } = await sharp(foto).metadata();
@@ -228,34 +252,41 @@ async function armar(formato, c, carpeta) {
     }
   }
   const { ancho, alto } = c;
-  const { desde, dura, franja, calidad } = c.agua;
-  const deDia = await tramo(video, c, desde, desde + dura + COSTURA);
+  const { desde, dura, franja, calidad, zona } = c.agua;
+  const arriba = Math.round(alto * franja);
+  // Con video propio se usa el cuadro entero; si no, solo la parte con olas.
+  const olas = zona ? { ancho, alto: alto - arriba, zona } : c;
+  const deDia = await tramo(video, olas, desde, desde + dura + COSTURA);
   const largo = dura * CUADROS_POR_SEGUNDO;
   const costura = COSTURA * CUADROS_POR_SEGUNDO;
   if (deDia.length < largo + costura) throw new Error(`Faltan cuadros del agua en "${formato}".`);
-  const deNoche = await tramo(video, c, c.noche.desde, c.noche.hasta);
-
-  // Las dos fotos sin olas propias donde el agua se mueve, y la noche sin haz.
   const media = promedio(deDia);
   const [mascaraDia, mascaraNoche] = await Promise.all([mascaraDelMar(c.mar.dia, c), mascaraDelMar(c.mar.noche, c)]);
-  let sinHaz = percentil(deNoche, 0.03);
-  const { haz } = c.noche;
-  if (haz) sinHaz = rellenar(sinHaz, c, haz.zona);
-  const fotoNoche = await sharp(fotos.noche).resize(ancho, alto, { fit: 'cover' }).removeAlpha().raw().toBuffer();
-  const cambia = Buffer.alloc(ancho * alto);
-  if (haz) {
+
+  // Las dos fotos sin olas propias donde el agua se mueve, y la noche sin haz.
+  const chica = (foto) => sharp(foto).resize(ancho, alto, { fit: 'cover' }).removeAlpha().raw().toBuffer();
+  const [fotoDia, fotoNoche] = await Promise.all([chica(fotos.dia), chica(fotos.noche)]);
+  const marDia = zona ? await alisarMar(fotoDia, mascaraDia, c) : Buffer.from(media.map(Math.round));
+  let marNoche;
+  let dondeNoche = mascaraNoche;
+  if (c.noche) {
+    const { haz, desde: inicio, hasta } = c.noche;
+    marNoche = rellenar(percentil(await tramo(video, c, inicio, hasta), 0.03), c, haz.zona);
     // El haz va a la izquierda de la torre: ni ella ni su balcón se tocan.
     const linterna = Math.max(...haz.zona.map(([x]) => x));
+    const cambia = Buffer.alloc(ancho * alto);
     for (let p = 0; p < cambia.length; p++) {
       const y = Math.floor(p / ancho) / alto;
       const falta = (y < haz.balcon ? linterna : haz.torre) - (p % ancho) / ancho;
       if (falta <= 0 || y > franja) continue;
-      const sobra = Math.max(...[0, 1, 2].map((i) => fotoNoche[p * 3 + i] - sinHaz[p * 3 + i]));
+      const sobra = Math.max(...[0, 1, 2].map((i) => fotoNoche[p * 3 + i] - marNoche[p * 3 + i]));
       cambia[p] = Math.round(255 * entre((sobra - 1) / 3) * entre(falta / 0.012));
     }
+    dondeNoche = await crudoGris(gris(cambia, ancho, alto).median(7).blur(2));
+    for (let p = 0; p < dondeNoche.length; p++) dondeNoche[p] = Math.max(dondeNoche[p], mascaraNoche[p]);
+  } else {
+    marNoche = await alisarMar(fotoNoche, mascaraNoche, c);
   }
-  const sinHazDonde = await crudoGris(gris(cambia, ancho, alto).median(7).blur(2));
-  for (let p = 0; p < sinHazDonde.length; p++) sinHazDonde[p] = Math.max(sinHazDonde[p], mascaraNoche[p]);
 
   // Un canal por foto, en un cuarto de tamaño y sin pérdida.
   const dosMascaras = Buffer.alloc(ancho * alto * 3);
@@ -265,10 +296,10 @@ async function armar(formato, c, carpeta) {
   }
 
   // El agua: 128 es "igual que la foto"; más, más claro; menos, más oscuro.
-  const arriba = Math.round(alto * franja);
+  const salto = zona ? 0 : arriba * ancho * 3;
   const variacion = (cuadro) => {
     const salida = Buffer.alloc(ancho * (alto - arriba) * 3);
-    for (let i = 0, j = arriba * ancho * 3; i < salida.length; i++, j++) salida[i] = entre(Math.round((128 * (cuadro[j] + 4)) / (media[j] + 4)), 0, 255);
+    for (let i = 0, j = salto; i < salida.length; i++, j++) salida[i] = entre(Math.round((128 * (cuadro[j] + 4)) / (media[j] + 4)), 0, 255);
     return salida;
   };
   const agua = await Promise.all(
@@ -284,8 +315,8 @@ async function armar(formato, c, carpeta) {
     }),
   );
   const [dia, noche, mascara] = await Promise.all([
-    combinar(fotos.dia, Buffer.from(media.map(Math.round)), mascaraDia, c),
-    combinar(fotos.noche, sinHaz, sinHazDonde, c),
+    combinar(fotos.dia, marDia, mascaraDia, c),
+    combinar(fotos.noche, marNoche, dondeNoche, c),
     color(dosMascaras, ancho, alto).resize(ancho / 4, alto / 4).webp({ lossless: true }).toBuffer(),
   ]);
   const archivo = empacar({ ancho, alto, franja: arriba, porSegundo: CUADROS_POR_SEGUNDO, linterna: c.linterna, malla }, { dia, mascara, noche }, agua);

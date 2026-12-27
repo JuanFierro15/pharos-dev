@@ -59,7 +59,7 @@ void main() {
   float largo = dot(v, rumbo);
   float lado = abs(dot(v, vec2(-rumbo.y, rumbo.x)));
   float ancho = 0.012 + max(largo, 0.0) * 0.115;
-  float haz = smoothstep(0.02, 0.06, largo) * exp(-2.4 * (lado * lado) / (ancho * ancho)) * exp(-1.7 * max(largo, 0.0));
+  float haz = smoothstep(0.0, 0.05, largo) * exp(-2.4 * (lado * lado) / (ancho * ancho)) * exp(-1.7 * max(largo, 0.0));
   float halo = exp(-length(v) * 17.0) * 0.55;
   // Sobre el mar, la luz se queda en la cresta de las olas.
   float cresta = mix(1.0, clamp((ola.g - 0.72) * 1.9, 0.0, 1.8), marNoche);
