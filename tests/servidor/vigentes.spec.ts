@@ -28,6 +28,7 @@ const CASILLAS_ESPERADAS = {
 const SERVICIOS_ESPERADOS = {
   faro: 'Faro',
   agora: 'Ágora',
+  kairos: 'Kairós (próximamente)',
   hermes: 'Hermes',
   dedalo: 'Dédalo',
   atenea: 'Atenea',

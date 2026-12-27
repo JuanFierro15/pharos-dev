@@ -225,12 +225,12 @@ for (const ancho of [1024, 1440]) {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
     const caja = async (s: string) => (await page.locator(s).boundingBox())!;
-    for (const [primero, segundo] of [['faro', 'agora'], ['dedalo', 'atenea']]) {
+    for (const [primero, segundo] of [['faro', 'agora'], ['kairos', 'hermes'], ['dedalo', 'atenea']]) {
       const a = await caja(`[data-plan="${primero}"]`);
       const b = await caja(`[data-plan="${segundo}"]`);
       expect(Math.abs(a.y - b.y), `${primero} y ${segundo} en la misma fila`).toBeLessThanOrEqual(2);
       expect(b.x, `${segundo} a la derecha de ${primero}`).toBeGreaterThanOrEqual(a.x + a.width);
-      for (const parte of ['.plan__precios', '.boton']) {
+      for (const parte of ['.plan__precio:first-child .plan__valor', '.boton']) {
         const izquierda = await caja(`[data-plan="${primero}"] ${parte}`);
         const derecha = await caja(`[data-plan="${segundo}"] ${parte}`);
         expect(

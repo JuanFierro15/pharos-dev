@@ -187,6 +187,7 @@ test('F1. El formulario tiene los campos, etiquetas, opciones y las tres casilla
       opciones: [
         { valor: 'faro', texto: 'Faro' },
         { valor: 'agora', texto: 'Ágora' },
+        { valor: 'kairos', texto: 'Kairós (próximamente)' },
         { valor: 'hermes', texto: 'Hermes' },
         { valor: 'dedalo', texto: 'Dédalo' },
         { valor: 'atenea', texto: 'Atenea' },

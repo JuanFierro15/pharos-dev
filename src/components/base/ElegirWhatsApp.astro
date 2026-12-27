@@ -8,6 +8,8 @@ interface Props {
   id: string;
   texto?: string;
   plan?: string;
+  /** El plan todavía no se vende: el saludo pide un cupo. */
+  cupo?: boolean;
   variante?: 'oro' | 'filete';
   class?: string;
 }
@@ -16,6 +18,7 @@ const {
   id,
   texto = 'Escríbenos por WhatsApp',
   plan,
+  cupo = false,
   variante = 'oro',
   class: clase,
 } = Astro.props;
@@ -47,7 +50,7 @@ const ancla = `--ancla-${id}`;
         <li>
           <a
             class="eleccion__persona"
-            href={enlaceWhatsApp(persona, plan)}
+            href={enlaceWhatsApp(persona, plan, cupo)}
             target="_blank"
             rel="noopener"
             data-persona={persona.id}
