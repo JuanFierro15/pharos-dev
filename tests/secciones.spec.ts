@@ -150,7 +150,7 @@ test('S3. Los siete planes y los extras muestran sus textos y precios exactos', 
     /^\s*Por cada barbero o estilista adicional\s*\$20\.000\/mes\s*$/,
   ]);
   await expect(kairos.locator('.plan__nota')).toHaveText(
-    'Todavía no está disponible. Pide tu cupo: no pagas nada hasta que lo esté.',
+    'Todavía no está disponible. Pedir cupo no cuesta nada ni te obliga a contratarlo.',
   );
   // Solo Kairós está por salir.
   await expect(page.locator('.plan__estado')).toHaveCount(1);

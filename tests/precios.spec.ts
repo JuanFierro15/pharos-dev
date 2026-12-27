@@ -1,75 +1,125 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { gruposPlanes, extras } from '../src/lib/planes.ts';
+import { extras, formatearPrecio, gruposPlanes, type Plan } from '../src/lib/planes.ts';
 
 // La página, los términos y PRODUCT.md dicen los mismos precios: un cliente
-// puede exigir cualquiera de los que publicamos.
+// puede exigir cualquiera de los que publicamos. Se compara la celda completa,
+// así un monto, un «desde» o un «al mes» de más tampoco pasa.
 
-interface Precio {
-  monto: number;
-  desde: boolean;
-  mensual: boolean;
-}
+/** Nombre y precio, tal como están escritos en la tabla de planes. */
+type Fila = string[];
+/** Con los precios de un plan del catálogo, sus filas en un documento. */
+type Escribir = (nombre: string, precios: string[]) => Fila[];
 
 const leer = (documento: string) => readFileSync(path.join(process.cwd(), documento), 'utf8');
-const TERMINOS = 'src/content/legal/terminos/v1.md';
 
-/** Precios de cada fila de la tabla de planes, por el nombre con que empieza. */
-function preciosPorFila(texto: string): Record<string, Precio[]> {
-  const inicio = texto.indexOf('| Plan | Qué incluye | Precio |');
-  const filas: Record<string, Precio[]> = {};
-  for (const fila of texto.slice(inicio).split(/\r?\n/).slice(2)) {
-    if (!fila.startsWith('|')) break;
-    const celdas = fila.split('|').map((celda) => celda.trim());
-    filas[celdas[1].replace(' (próximamente)', '')] = [
-      ...celdas[3].matchAll(/(desde )?\$([\d.]+)( al mes|\/mes)?/g),
-    ].map(([, desde, monto, mes]) => ({
-      monto: Number(monto.replaceAll('.', '')),
-      desde: desde !== undefined,
-      mensual: mes !== undefined,
-    }));
-  }
-  return filas;
+function filasDe(texto: string): Fila[] {
+  const lineas = texto.split(/\r?\n/);
+  const inicio = lineas.indexOf('| Plan | Qué incluye | Precio |');
+  const fin = lineas.findIndex((linea, i) => i > inicio && !linea.startsWith('|'));
+  return lineas.slice(inicio + 2, fin).map((linea) => {
+    const [nombre, , ...precio] = linea.split('|').slice(1, -1).map((celda) => celda.trim());
+    return [nombre, ...precio];
+  });
 }
 
-function preciosDelCatalogo(): Record<string, Precio[]> {
-  const planes: Record<string, Precio[]> = {};
-  for (const plan of gruposPlanes.flatMap((grupo) => grupo.planes)) {
-    planes[plan.nombre] = plan.precios.flatMap(({ desde, unico, mensual }) => [
-      ...(unico === undefined ? [] : [{ monto: unico, desde, mensual: false }]),
-      ...(mensual === undefined ? [] : [{ monto: mensual, desde, mensual: true }]),
-    ]);
-  }
-  planes.Extras = extras.map(({ unico }) => ({ monto: unico, desde: false, mensual: false }));
-  return planes;
+const soloPrecio: Escribir = (nombre, [precio]) => [[nombre, precio]];
+
+const DOCUMENTOS: Record<string, Record<Plan['id'], Escribir>> = {
+  'src/content/legal/terminos/v1.md': {
+    faro: soloPrecio,
+    agora: (nombre, [precio]) => [
+      [nombre, `${precio}, más el plan de la plataforma de la tienda, que pagas tú directamente`],
+    ],
+    kairos: (nombre, [base, adicional]) => [
+      [nombre, `${base} con hasta 2 barberos o estilistas, y ${adicional} por cada uno adicional`],
+    ],
+    hermes: (nombre, [whatsapp, chatbot]) => [
+      [nombre, whatsapp],
+      [`${nombre} con chatbot`, `${chatbot}; el montaje se cotiza según tu negocio`],
+    ],
+    dedalo: soloPrecio,
+    atenea: soloPrecio,
+    argos: soloPrecio,
+  },
+  'PRODUCT.md': {
+    faro: soloPrecio,
+    agora: (nombre, [precio]) => [
+      [nombre, `${precio}, más el plan de la plataforma, que paga el cliente`],
+    ],
+    kairos: (nombre, [base, adicional]) => [
+      [nombre, `${base} con hasta 2 barberos o estilistas; ${adicional} por cada uno adicional`],
+    ],
+    hermes: (nombre, [whatsapp, chatbot]) => [
+      [nombre, `${whatsapp}; chatbot ${chatbot}, con el montaje cotizado según el negocio`],
+    ],
+    dedalo: soloPrecio,
+    atenea: soloPrecio,
+    argos: soloPrecio,
+  },
+};
+
+/** Las filas que debe tener el documento, en el orden de la página. */
+function filasEsperadas(documento: string): Fila[] {
+  // Los términos escriben el mes completo; PRODUCT.md, como la página.
+  const escribir = (precio: string) =>
+    documento === 'PRODUCT.md' ? precio : precio.replace('/mes', ' al mes');
+  return [
+    ...gruposPlanes
+      .flatMap((grupo) => grupo.planes)
+      .flatMap((plan) =>
+        DOCUMENTOS[documento][plan.id](
+          `${plan.nombre}${plan.proximamente ? ' (próximamente)' : ''}`,
+          plan.precios.map((precio) => escribir(formatearPrecio(precio))),
+        ),
+      ),
+    ['Extras', extras.map(({ unico }) => formatearPrecio({ desde: false, unico })).join('; ')],
+  ];
 }
 
-/** Los términos ponen el chatbot de Hermes en su propia fila. */
-function preciosDeLosTerminos(): Record<string, Precio[]> {
-  const { Hermes, ...demas } = preciosDelCatalogo();
-  return { ...demas, Hermes: Hermes.slice(0, 1), 'Hermes con chatbot': Hermes.slice(1) };
+for (const documento of Object.keys(DOCUMENTOS)) {
+  test(`PR1. ${documento} tiene los mismos planes y precios que la página`, () => {
+    expect(filasDe(leer(documento))).toEqual(filasEsperadas(documento));
+  });
 }
 
-test('PR1. PRODUCT.md tiene los mismos planes y precios que la página', () => {
-  expect(preciosPorFila(leer('PRODUCT.md'))).toEqual(preciosDelCatalogo());
-});
-
-test('PR2. Los términos tienen los mismos planes y precios que la página', () => {
-  expect(preciosPorFila(leer(TERMINOS))).toEqual(preciosDeLosTerminos());
+test('PR2. Las filas de los términos se leen completas, con su nombre y su precio', () => {
+  const filas = filasDe(leer('src/content/legal/terminos/v1.md'));
+  expect(filas).toHaveLength(9);
+  expect(filas[2]).toEqual([
+    'Kairós (próximamente)',
+    '$50.000 al mes con hasta 2 barberos o estilistas, y $20.000 al mes por cada uno adicional',
+  ]);
+  expect(filas[4]).toEqual([
+    'Hermes con chatbot',
+    'desde $60.000 al mes; el montaje se cotiza según tu negocio',
+  ]);
+  expect(filas[8]).toEqual(['Extras', '$150.000; $50.000']);
 });
 
 for (const [cambio, antes, despues] of [
-  ['otro monto', '$20.000 al mes', '$15.000 al mes'],
+  ['con otro monto', '$20.000 al mes', '$15.000 al mes'],
+  ['con los puntos mal puestos', '$50.000 al mes', '$500.00 al mes'],
   ['sin «al mes»', '$20.000 al mes', '$20.000'],
+  ['con «mensuales» de más', '| $400.000 |', '| $400.000 mensuales |'],
   ['sin «desde»', 'desde $60.000', '$60.000'],
   ['con un «desde» de más', '| $400.000 |', '| desde $400.000 |'],
+  ['con un «Desde» en mayúscula', '| $400.000 |', '| Desde $400.000 |'],
+  ['con otra cifra de montaje', 'el montaje se cotiza según tu negocio |', 'montaje desde $ 490.000 |'],
+  ['con una cifra sin signo', 'el montaje se cotiza según tu negocio |', 'montaje de 490.000 pesos |'],
   ['sin una fila', '| Argos |', '| Otro |'],
+  ['con una fila repetida', '| Hermes | WhatsApp', '| Hermes | Chatbot | desde $490.000 |\n| Hermes | WhatsApp'],
+  ['con Kairós sin «(próximamente)»', '| Kairós (próximamente) |', '| Kairós |'],
+  ['con otro plan «(próximamente)»', '| Faro |', '| Faro (próximamente) |'],
 ]) {
   test(`PR3. Los términos ${cambio} ya no coinciden con la página`, () => {
-    const texto = leer(TERMINOS);
+    const documento = 'src/content/legal/terminos/v1.md';
+    const texto = leer(documento);
     expect(texto.split(antes)).toHaveLength(2);
-    expect(preciosPorFila(texto.replace(antes, despues))).not.toEqual(preciosDeLosTerminos());
+    const filas = filasDe(texto.replace(antes, () => despues));
+    expect(filas.length).toBeGreaterThanOrEqual(9);
+    expect(filas).not.toEqual(filasEsperadas(documento));
   });
 }
 
