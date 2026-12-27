@@ -97,6 +97,7 @@ test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exact
     'Ágora',
     'Un mismo negocio, dos páginas distintas',
     'Ahorra tiempo con respuestas automáticas por WhatsApp',
+    'Kairós',
     'Hermes',
     'Optimiza tu negocio con sistemas a tu medida',
     'Dédalo',
@@ -106,10 +107,10 @@ test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exact
     'Extras',
   ]);
 
-  await expect(page.locator('#planes article')).toHaveCount(6);
+  await expect(page.locator('#planes article')).toHaveCount(7);
 });
 
-test('S3. Los seis planes y los extras muestran sus textos y precios exactos', async ({ page }) => {
+test('S3. Los siete planes y los extras muestran sus textos y precios exactos', async ({ page }) => {
   await page.goto('/');
 
   const faro = bloquePlan(page, 'Faro');
@@ -135,8 +136,37 @@ test('S3. Los seis planes y los extras muestran sus textos y precios exactos', a
     agora.getByText('Más el plan de la plataforma, que pagas tú directamente.', { exact: true }),
   ).toBeVisible();
 
+  const kairos = bloquePlan(page, 'Kairós');
+  await expect(kairos).toHaveCount(1);
+  await expect(kairos.locator('.plan__estado')).toHaveText('Próximamente');
+  await expect(kairos.locator('.plan__estado')).toBeVisible();
+  await expect(
+    kairos.getByText('Citas y agendamiento por WhatsApp para barberías y salones de belleza.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(kairos.locator('.plan__precio')).toHaveText([
+    /^\s*Con hasta 2 barberos o estilistas\s*\$50\.000\/mes\s*$/,
+    /^\s*Por cada barbero o estilista adicional\s*\$20\.000\/mes\s*$/,
+  ]);
+  await expect(kairos.locator('.plan__nota')).toHaveText(
+    'Todavía no está disponible. Pide tu cupo: no pagas nada hasta que lo esté.',
+  );
+  // Solo Kairós está por salir.
+  await expect(page.locator('.plan__estado')).toHaveCount(1);
+
   const hermes = bloquePlan(page, 'Hermes');
   await expect(hermes).toHaveCount(1);
+  await expect(
+    hermes.getByText('WhatsApp con agenda o chatbot para restaurantes, tiendas y otros negocios.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  const evaluacion = hermes.locator('.plan__nota');
+  await expect(evaluacion).toHaveText(
+    'El chatbot se evalúa con cada cliente. La mensualidad depende de tus citas y mensajes, y el montaje se cotiza según tu negocio.',
+  );
+  await expect(evaluacion.locator('strong')).toHaveText('El chatbot se evalúa con cada cliente.');
   await expect(
     hermes.getByText('WhatsApp Business y agendamiento', { exact: true }),
   ).toBeVisible();
@@ -144,7 +174,7 @@ test('S3. Los seis planes y los extras muestran sus textos y precios exactos', a
   await expect(
     hermes.getByText('Chatbot con agenda y recordatorios, que responde 24/7', { exact: true }),
   ).toBeVisible();
-  await expect(hermes.getByText('desde $490.000 + $120.000/mes', { exact: true })).toBeVisible();
+  await expect(hermes.getByText('desde $60.000/mes', { exact: true })).toBeVisible();
 
   const dedalo = bloquePlan(page, 'Dédalo');
   await expect(dedalo).toHaveCount(1);
@@ -171,13 +201,13 @@ test('S3. Los seis planes y los extras muestran sus textos y precios exactos', a
   await expect(argos).not.toContainText('desde');
   await expect(argos).not.toContainText('COP');
 
-  for (const nombre of ['Faro', 'Ágora', 'Hermes', 'Dédalo', 'Atenea', 'Argos']) {
+  for (const nombre of ['Faro', 'Ágora', 'Kairós', 'Hermes', 'Dédalo', 'Atenea', 'Argos']) {
     await expect(bloquePlan(page, nombre), `${nombre} no debe decir COP`).not.toContainText(
       'COP',
     );
   }
 
-  for (const nombre of ['Faro', 'Ágora', 'Dédalo', 'Atenea', 'Argos']) {
+  for (const nombre of ['Faro', 'Ágora', 'Kairós', 'Dédalo', 'Atenea', 'Argos']) {
     await expect(bloquePlan(page, nombre), `${nombre} no debe tener 24/7`).not.toContainText(
       '24/7',
     );
@@ -217,6 +247,12 @@ test('S5. Cada plan tiene su selector de WhatsApp con Juan y Miguel y el saludo 
   const planes = [
     { id: 'faro', nombre: 'Faro' },
     { id: 'agora', nombre: 'Ágora' },
+    {
+      id: 'kairos',
+      nombre: 'Kairós',
+      boton: 'Pedir cupo en Kairós',
+      motivo: 'quiero pedir cupo en Kairós',
+    },
     { id: 'hermes', nombre: 'Hermes' },
     { id: 'dedalo', nombre: 'Dédalo' },
     { id: 'atenea', nombre: 'Atenea' },
@@ -227,7 +263,7 @@ test('S5. Cada plan tiene su selector de WhatsApp con Juan y Miguel y el saludo 
     const bloque = bloquePlan(page, plan.nombre);
     const boton = bloque.locator(`[popovertarget="whatsapp-${plan.id}"]`);
     await expect(boton, `botón de ${plan.nombre}`).toHaveCount(1);
-    await expect(boton).toHaveText(`Pedir el plan ${plan.nombre}`);
+    await expect(boton).toHaveText(plan.boton ?? `Pedir el plan ${plan.nombre}`);
     await expect(boton).toHaveClass(/\bboton--filete\b/);
     await expect(boton).not.toHaveClass(/\bboton--oro\b/);
 
@@ -248,7 +284,7 @@ test('S5. Cada plan tiene su selector de WhatsApp con Juan y Miguel y el saludo 
       expect(url.origin).toBe('https://wa.me');
       expect(url.pathname).toBe(`/${numero}`);
       expect(url.searchParams.get('text')).toBe(
-        `Hola, ${nombre}. Vi la página de Pharos Dev y me interesa el plan ${plan.nombre}.`,
+        `Hola, ${nombre}. Vi la página de Pharos Dev y ${plan.motivo ?? `me interesa el plan ${plan.nombre}`}.`,
       );
       await expect(enlace).toHaveAttribute('target', '_blank');
       await expect(enlace).toHaveAttribute('rel', 'noopener');
@@ -604,26 +640,27 @@ test('S13. axe sin violaciones a 360 y 1440 px con un panel de plan abierto y ce
     const cerrado = await new AxeBuilder({ page }).analyze();
     expect(cerrado.violations, `violaciones cerrado a ${ancho}px`).toEqual([]);
 
-    const boton = page.locator('[popovertarget="whatsapp-faro"]');
-    await boton.click();
-    await expect(page.locator('#whatsapp-faro')).toBeVisible();
-    const abierto = await new AxeBuilder({ page }).analyze();
-    expect(abierto.violations, `violaciones con panel abierto a ${ancho}px`).toEqual([]);
+    for (const id of ['faro', 'kairos']) {
+      await page.locator(`[popovertarget="whatsapp-${id}"]`).click();
+      await expect(page.locator(`#whatsapp-${id}`)).toBeVisible();
+      const abierto = await new AxeBuilder({ page }).analyze();
+      expect(abierto.violations, `violaciones con el panel de ${id} a ${ancho}px`).toEqual([]);
 
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#whatsapp-faro')).toBeHidden();
+      await page.keyboard.press('Escape');
+      await expect(page.locator(`#whatsapp-${id}`)).toBeHidden();
+    }
     const cerradoDeNuevo = await new AxeBuilder({ page }).analyze();
     expect(cerradoDeNuevo.violations, `violaciones tras cerrar a ${ancho}px`).toEqual([]);
   }
 });
 
-test('S14. Con Tab se llega a los seis botones de plan en orden y Enter abre su panel', async ({
+test('S14. Con Tab se llega a los siete botones de plan en orden y Enter abre su panel', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
-  const ids = ['faro', 'agora', 'hermes', 'dedalo', 'atenea', 'argos'];
+  const ids = ['faro', 'agora', 'kairos', 'hermes', 'dedalo', 'atenea', 'argos'];
 
   async function botonEnfocado(): Promise<string | null> {
     return page.evaluate(() => {
@@ -655,7 +692,7 @@ test('S14. Con Tab se llega a los seis botones de plan en orden y Enter abre su 
     await expect(panel, `panel de ${id} cerrado`).toBeHidden();
     if (indice < ids.length - 1) {
       await page.keyboard.press('Tab');
-      // Entre Ágora y Hermes están los botones de las cuatro ideas de diseño.
+      // Entre Ágora y Kairós están los botones de las cuatro ideas de diseño.
       if (id === 'agora') {
         for (const idea of ['la-portada', 'penumbra', 'palo-de-totumo', 'kilometro-0']) {
           await expect(page.locator(`[data-abre-idea="idea-${idea}"]`)).toBeFocused();

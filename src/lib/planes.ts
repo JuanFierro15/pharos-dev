@@ -10,11 +10,15 @@ export interface PrecioPlan {
 }
 
 export interface Plan {
-  id: 'faro' | 'agora' | 'hermes' | 'dedalo' | 'atenea' | 'argos';
+  id: 'faro' | 'agora' | 'kairos' | 'hermes' | 'dedalo' | 'atenea' | 'argos';
   nombre: string;
   descripcion?: string;
   precios: readonly PrecioPlan[];
   nota?: string;
+  /** Aviso que no puede pasar desapercibido: `fuerte` va en negrita. */
+  aviso?: { fuerte: string; texto: string };
+  /** Anunciado pero sin construir: se pide cupo y no se ofrece a los buscadores. */
+  proximamente?: true;
 }
 
 export interface GrupoPlanes {
@@ -91,17 +95,36 @@ export const gruposPlanes: readonly GrupoPlanes[] = [
     titulo: 'Ahorra tiempo con respuestas automáticas por WhatsApp',
     planes: [
       {
+        id: 'kairos',
+        nombre: 'Kairós',
+        descripcion: 'Citas y agendamiento por WhatsApp para barberías y salones de belleza.',
+        precios: [
+          { concepto: 'Con hasta 2 barberos o estilistas', desde: false, mensual: 50000 },
+          { concepto: 'Por cada barbero o estilista adicional', desde: false, mensual: 20000 },
+        ],
+        aviso: {
+          fuerte: 'Todavía no está disponible.',
+          texto: 'Pide tu cupo: no pagas nada hasta que lo esté.',
+        },
+        proximamente: true,
+      },
+      {
         id: 'hermes',
         nombre: 'Hermes',
+        descripcion: 'WhatsApp con agenda o chatbot para restaurantes, tiendas y otros negocios.',
         precios: [
           { concepto: 'WhatsApp Business y agendamiento', desde: true, unico: 150000 },
           {
             concepto: 'Chatbot con agenda y recordatorios, que responde 24/7',
             desde: true,
-            unico: 490000,
-            mensual: 120000,
+            mensual: 60000,
           },
         ],
+        aviso: {
+          fuerte: 'El chatbot se evalúa con cada cliente.',
+          texto:
+            'La mensualidad depende de tus citas y mensajes, y el montaje se cotiza según tu negocio.',
+        },
       },
     ],
   },

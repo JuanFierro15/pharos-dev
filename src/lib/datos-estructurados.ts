@@ -31,6 +31,8 @@ export function negocioJsonLd(sitio: URL, descripcion: string): Record<string, u
 
   for (const grupo of gruposPlanes) {
     for (const plan of grupo.planes) {
+      // Google solo recibe lo que ya se puede contratar.
+      if (plan.proximamente) continue;
       for (const precio of plan.precios) {
         const nombre = precio.concepto ? `${plan.nombre}: ${precio.concepto}` : plan.nombre;
         ofertas.push({

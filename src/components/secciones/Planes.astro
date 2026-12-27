@@ -18,7 +18,10 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
               {grupo.planes.map((plan) => (
                 <article class="plan" data-plan={plan.id}>
                   <div class="plan__cabeza">
-                    <h3 class="plan__nombre">{plan.nombre}</h3>
+                    <div class="plan__titulo">
+                      <h3 class="plan__nombre">{plan.nombre}</h3>
+                      {plan.proximamente && <p class="plan__estado">Próximamente</p>}
+                    </div>
                     {plan.descripcion && <p class="plan__descripcion">{plan.descripcion}</p>}
                   </div>
                   <ul class="plan__precios">
@@ -32,12 +35,22 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
                     ))}
                   </ul>
                   {plan.nota && <p class="plan__nota">{plan.nota}</p>}
+                  {plan.aviso && (
+                    <p class="plan__nota">
+                      <strong class="plan__fuerte">{plan.aviso.fuerte}</strong> {plan.aviso.texto}
+                    </p>
+                  )}
                   <div class="plan__accion">
                     <ElegirWhatsApp
                       id={`whatsapp-${plan.id}`}
                       plan={plan.nombre}
                       variante="filete"
-                      texto={`Pedir el plan ${plan.nombre}`}
+                      cupo={plan.proximamente}
+                      texto={
+                        plan.proximamente
+                          ? `Pedir cupo en ${plan.nombre}`
+                          : `Pedir el plan ${plan.nombre}`
+                      }
                     />
                   </div>
                 </article>
@@ -113,6 +126,24 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
     color: var(--marmol);
   }
 
+  .plan__titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--espacio-1) var(--espacio-3);
+  }
+
+  .plan__estado {
+    font-size: var(--texto-sm);
+    font-weight: 600;
+    color: var(--oro-luz);
+  }
+
+  .plan__fuerte {
+    font-weight: 600;
+    color: var(--marmol);
+  }
+
   .plan__descripcion,
   .plan__nota {
     max-width: var(--medida-texto);
@@ -125,6 +156,7 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
 
   .plan__precios {
     display: grid;
+    align-content: start;
     gap: var(--espacio-3);
     list-style: none;
     padding: 0;

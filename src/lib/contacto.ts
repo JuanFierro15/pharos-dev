@@ -11,10 +11,13 @@ export const equipo: readonly Persona[] = [
   { id: 'miguel', nombre: 'Miguel', numero: '573203648491', visible: '320 364 8491' },
 ];
 
-/** Enlace de WhatsApp con un saludo ya escrito, que la persona puede cambiar. */
-export function enlaceWhatsApp(persona: Persona, plan?: string): string {
-  const saludo = plan
-    ? `Hola, ${persona.nombre}. Vi la página de Pharos Dev y me interesa el plan ${plan}.`
-    : `Hola, ${persona.nombre}. Vi la página de Pharos Dev y quiero saber más.`;
+/**
+ * Enlace de WhatsApp con un saludo ya escrito, que la persona puede cambiar.
+ * Con `cupo`, el plan todavía no se vende y el saludo pide un cupo.
+ */
+export function enlaceWhatsApp(persona: Persona, plan?: string, cupo = false): string {
+  let motivo = 'quiero saber más';
+  if (plan) motivo = cupo ? `quiero pedir cupo en ${plan}` : `me interesa el plan ${plan}`;
+  const saludo = `Hola, ${persona.nombre}. Vi la página de Pharos Dev y ${motivo}.`;
   return `https://wa.me/${persona.numero}?text=${encodeURIComponent(saludo)}`;
 }

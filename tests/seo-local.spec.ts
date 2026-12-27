@@ -45,6 +45,7 @@ const JSON_LD_ESPERADO = {
     {
       '@type': 'Offer',
       name: 'Hermes: WhatsApp Business y agendamiento',
+      description: 'WhatsApp con agenda o chatbot para restaurantes, tiendas y otros negocios.',
       itemOffered: { '@type': 'Service', name: 'Hermes: WhatsApp Business y agendamiento' },
       priceSpecification: [
         { '@type': 'PriceSpecification', minPrice: 150000, priceCurrency: 'COP' },
@@ -53,15 +54,15 @@ const JSON_LD_ESPERADO = {
     {
       '@type': 'Offer',
       name: 'Hermes: Chatbot con agenda y recordatorios, que responde 24/7',
+      description: 'WhatsApp con agenda o chatbot para restaurantes, tiendas y otros negocios.',
       itemOffered: {
         '@type': 'Service',
         name: 'Hermes: Chatbot con agenda y recordatorios, que responde 24/7',
       },
       priceSpecification: [
-        { '@type': 'PriceSpecification', minPrice: 490000, priceCurrency: 'COP' },
         {
           '@type': 'UnitPriceSpecification',
-          minPrice: 120000,
+          minPrice: 60000,
           priceCurrency: 'COP',
           referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' },
         },

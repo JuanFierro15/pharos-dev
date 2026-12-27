@@ -32,6 +32,12 @@ const SELECTORES_WHATSAPP = [
     saludoMiguel: 'Hola, Miguel. Vi la página de Pharos Dev y me interesa el plan Ágora.',
   },
   {
+    id: 'whatsapp-kairos',
+    plan: 'Kairós',
+    saludoJuan: 'Hola, Juan. Vi la página de Pharos Dev y quiero pedir cupo en Kairós.',
+    saludoMiguel: 'Hola, Miguel. Vi la página de Pharos Dev y quiero pedir cupo en Kairós.',
+  },
+  {
     id: 'whatsapp-hermes',
     plan: 'Hermes',
     saludoJuan: 'Hola, Juan. Vi la página de Pharos Dev y me interesa el plan Hermes.',
@@ -130,7 +136,7 @@ async function simularSinPopover(page: Page, opciones?: { inyectarHuerfano?: boo
 
   return {
     verificar() {
-      expect(panelesSinPopover, 'paneles sin popover en el HTML').toBe(9);
+      expect(panelesSinPopover, 'paneles sin popover en el HTML').toBe(10);
       expect(supportsCambiados, 'reglas @supports modificadas').toBeGreaterThanOrEqual(2);
       panelesSinPopover = 0;
       supportsCambiados = 0;
@@ -149,7 +155,7 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-test('C1. Sin popover, los nueve paneles cargan ocultos sin desborde ni errores a 360 y 1440 px', async ({
+test('C1. Sin popover, los diez paneles cargan ocultos sin desborde ni errores a 360 y 1440 px', async ({
   page,
 }) => {
   const erroresConsola: string[] = [];
@@ -190,7 +196,7 @@ test('C1. Sin popover, los nueve paneles cargan ocultos sin desborde ni errores 
   expect(erroresPagina, 'errores de página').toEqual([]);
 });
 
-test('C2 y C3. Los ocho selectores y el menú abren sus enlaces por encima de la página y caben en la ventana', async ({
+test('C2 y C3. Los nueve selectores y el menú abren sus enlaces por encima de la página y caben en la ventana', async ({
   page,
 }) => {
   const simulacion = await simularSinPopover(page);
@@ -543,7 +549,7 @@ test('C9. Con popover nativo el respaldo no actúa y el menú se cierra al escog
   await page.goto('/');
 
   const paneles = page.locator('[popover]');
-  await expect(paneles).toHaveCount(9);
+  await expect(paneles).toHaveCount(10);
 
   const enBody = await page.evaluate(() =>
     [...document.querySelectorAll('[popover]')].some((el) => el.parentElement === document.body),
