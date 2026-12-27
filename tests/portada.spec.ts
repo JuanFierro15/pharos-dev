@@ -255,10 +255,8 @@ test('PR8. El agua se mueve sola y se puede pausar y reanudar con el teclado', a
       return [...l.getContext('2d')!.getImageData(0, Math.floor(l.height * 0.8), 400, 40).data].join();
     });
   const pausa = page.locator('.escena__pausa');
-  await page.waitForTimeout(500);
   const antes = await agua();
-  await page.waitForTimeout(500);
-  expect(await agua()).not.toBe(antes);
+  await expect.poll(async () => (await agua()) !== antes, 'se mueve sola').toBe(true);
 
   await pausa.focus();
   await page.keyboard.press('Enter');
@@ -270,8 +268,7 @@ test('PR8. El agua se mueve sola y se puede pausar y reanudar con el teclado', a
 
   await page.keyboard.press('Enter');
   await expect(pausa).toHaveText(/Pausar el agua/);
-  await page.waitForTimeout(500);
-  expect(await agua()).not.toBe(quieta);
+  await expect.poll(async () => (await agua()) !== quieta, 'se reanuda').toBe(true);
 });
 
 test('PR9. Al pedir menos movimiento desde el formulario, la página no salta', async ({ page }) => {
@@ -306,8 +303,8 @@ test('PR10. Al girar el celular vuelve la pintada', async ({ page }) => {
 
 // El texto a plena opacidad, contra el píxel más desfavorable que tiene detrás.
 for (const [ancho, alto] of [
-  [320, 640], [390, 844], [481, 854], [768, 1024], [1024, 600], [1024, 768], [1180, 820],
-  [1280, 720], [1280, 853], [1366, 768], [1440, 900], [1536, 730], [1920, 1080], [2560, 1300],
+  [320, 640], [390, 844], [481, 854], [768, 1024], [1024, 576], [1024, 768], [1100, 690], [1180, 820],
+  [1280, 720], [1280, 800], [1280, 853], [1366, 768], [1440, 900], [1536, 730], [1920, 1080], [2560, 1300],
 ] as const) {
   test(`PR11. A ${ancho}x${alto} el texto contrasta con la foto`, async ({ page }) => {
     await preparar(page);

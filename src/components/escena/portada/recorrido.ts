@@ -82,6 +82,8 @@ export class Recorrido {
     });
     vista.observe(p.escena);
     this.observadores.push(tamano, vista);
+    // El primer dibujo va ya, sin esperar turno: el canvas nunca se ve vacío.
+    this.paso(performance.now());
   }
 
   /** Vuelve a dibujar si hace falta; `sucio` si cambió algo más que el scroll. */

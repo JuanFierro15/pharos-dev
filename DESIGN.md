@@ -227,9 +227,9 @@ escenario vertical de 9:16 anclado abajo, que baja un 14 % (22 % en
 pantallas de 700 px de alto o menos) para que la linterna quede debajo de
 los botones; el cielo se alarga hacia arriba para cubrir lo que deja libre.
 El texto va a la izquierda en su propio cel, a 62 % del ancho como máximo en
-horizontal y a todo el ancho en vertical. En horizontal casi cuadrado (entre 6/5
-y 3/2) el escenario también baja un 14 %, para que el párrafo no caiga sobre las
-islas.
+horizontal y a todo el ancho en vertical. En horizontal el escenario también
+baja para que el párrafo no caiga sobre las islas: un 7 % hasta 50rem de alto, y
+un 14 % en una tableta (31/20 o menos) o hasta 40rem de alto.
 
 En el celular (30rem o menos) el botón de WhatsApp ocupa todo el ancho y
 "Ver planes" pasa a enlace subrayado. En 52rem o menos, la navegación se

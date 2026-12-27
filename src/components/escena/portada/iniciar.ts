@@ -144,7 +144,6 @@ async function mostrar(partes: Partes): Promise<void> {
     escena.dataset.portada = 'real';
     if (encabezado) encabezado.dataset.portada = 'real';
     recorrido = new Recorrido(partes, paquete, camino, { dia, noche, mascara });
-    recorrido.despertar(true);
   } catch {
     pintada('falla');
   } finally {

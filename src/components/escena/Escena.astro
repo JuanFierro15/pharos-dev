@@ -113,6 +113,8 @@ const faro = await plano('faro', hFaro, vFaro);
   }
 
   .escena__marco {
+    /* Cuánto baja la costa para que el párrafo no caiga sobre las islas. */
+    --baja: 0%;
     position: relative;
     height: 100svh;
     min-height: 36rem;
@@ -139,7 +141,7 @@ const faro = await plano('faro', hFaro, vFaro);
     top: 50%;
     aspect-ratio: 16 / 9;
     width: max(100cqw, 100cqh * 16 / 9);
-    translate: 0 -50%;
+    translate: 0 calc(var(--baja) - 50%);
   }
 
   .plano {
@@ -214,7 +216,7 @@ const faro = await plano('faro', hFaro, vFaro);
     z-index: 1;
     grid-row: 2;
     align-self: start;
-    width: min(62rem, 62cqw);
+    width: min(66rem, 62cqw);
     padding: clamp(var(--espacio-4), 5cqh, var(--espacio-8)) var(--margen-lateral) var(--espacio-6);
     color: var(--azul-egeo);
   }
@@ -228,7 +230,7 @@ const faro = await plano('faro', hFaro, vFaro);
 
   .portada__propuesta {
     margin-block-start: clamp(var(--espacio-4), 3cqh, var(--espacio-6));
-    max-width: 34rem;
+    max-width: 44rem;
     font-size: var(--texto-lg);
     font-weight: 500;
     line-height: 1.55;
@@ -253,15 +255,24 @@ const faro = await plano('faro', hFaro, vFaro);
     margin-block-start: clamp(var(--espacio-5), 4cqh, var(--espacio-7));
   }
 
-  /* Horizontal casi cuadrado (una tableta): el lema ocupa más líneas y el
-     párrafo llegaría a las islas. La costa baja y el cielo la cubre arriba. */
-  @media (min-aspect-ratio: 6/5) and (max-aspect-ratio: 3/2) {
-    .escena__escenario {
-      translate: 0 -36%;
+  /* Horizontal: en un portátil la costa baja un poco; en una tableta o una
+     ventana muy baja, más, porque el texto ocupa más alto. El cielo se alarga
+     para cubrir lo que queda libre arriba. */
+  @media (min-aspect-ratio: 6/5) and (max-height: 50rem) {
+    .escena__marco {
+      --baja: 7%;
     }
+  }
 
+  @media (min-aspect-ratio: 6/5) and (max-aspect-ratio: 31/20), (min-aspect-ratio: 6/5) and (max-height: 40rem) {
+    .escena__marco {
+      --baja: 14%;
+    }
+  }
+
+  @media (min-aspect-ratio: 6/5) {
     .plano--cielo {
-      inset: -16% 0 0;
+      inset: calc(-1.2 * var(--baja)) 0 0;
     }
 
     .plano--cielo img {
