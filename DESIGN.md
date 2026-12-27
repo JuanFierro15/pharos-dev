@@ -16,6 +16,7 @@ colors:
   marmol-tenue: "#c9d2d8"
   pizarra: "#4f5b63"
   azul-bruma: "#8c9aa3"
+  tinta-error: "#8f2d1c"
 typography:
   display:
     fontFamily: "Cinzel Variable, Cinzel, Georgia, serif"
@@ -161,7 +162,7 @@ dorado activo que funciona como luz.
 - **Mármol tenue** (`marmol-tenue`): texto secundario sobre azul.
 - **Pizarra** (`pizarra`): texto secundario sobre claro.
 - **Azul bruma** (`azul-bruma`): las islas lejanas; no se usa en texto.
-- **Tinta de error** (`#8f2d1c`): solo los errores del formulario, sobre mármol y
+- **Tinta de error** (`tinta-error`): solo los errores del formulario, sobre mármol y
   siempre con su mensaje escrito.
 
 ### Named Rules
@@ -342,7 +343,7 @@ decorativas.
 Una hoja de mármol sobre el mar del atardecer, con filete Oro Pharos arriba:
 fondo firme, campos blancos con borde Pizarra y texto Azul Egeo. La confirmación
 usa la misma hoja. Los errores van en Tinta de error, con borde de 2 px en el
-campo.
+campo o la casilla.
 
 ### Captura de trabajo
 La imagen de cada proyecto en "Lo que hemos construido": 16:10, con filete

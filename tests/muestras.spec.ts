@@ -14,15 +14,15 @@ const MUESTRAS = [
 ];
 /** Las muestras, el mar de Planes y el de Contacto. */
 const CON_ESPERA = MUESTRAS.length + 2;
-const DE_LA_SECCION = /agua|amanecer|fondo-(noche|roca|alba)|tienda-|bahareque/;
+const AL_ACERCARSE = /agua|amanecer|fondo-(noche|roca|alba)|tienda-|bahareque|paso-\d|atardecer|\/noche/;
+const DEL_CIERRE = ['paso-1', 'paso-2', 'paso-3', 'paso-4', 'atardecer', '/noche'];
 
 const pesos = (texto: string) => Number(texto.replace(/\D/g, ''));
 
-/** Baja por la sección para que cargue todo lo que espera a verse. */
+/** Baja por la página para que cargue todo lo que espera a verse. */
 async function recorrer(page: Page) {
   await page.evaluate(async () => {
-    const fin = document.querySelector<HTMLElement>('#como-trabajamos')!.offsetTop;
-    for (let y = 0; y <= fin; y += 400) {
+    for (let y = 0; y <= document.documentElement.scrollHeight; y += 400) {
       scrollTo({ top: y, behavior: 'instant' });
       // Dos cuadros dibujados: el observador avisa una vez por cuadro.
       await new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo)));
@@ -96,32 +96,35 @@ for (const [ancho, alto, movimiento] of [
   [390, 844, 'reducido'],
   [1440, 900, 'reducido'],
 ] as const) {
-  test(`M4. A ${ancho} px y con movimiento ${movimiento} las muestras y el mar no se piden al entrar, y cargan al acercarse`, async ({
+  test(`M4. A ${ancho} px y con movimiento ${movimiento} las muestras y las fotos de abajo no se piden al entrar, y cargan al acercarse`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: ancho, height: alto });
     if (movimiento === 'reducido') await page.emulateMedia({ reducedMotion: 'reduce' });
     const pedidas: string[] = [];
     page.on('request', (peticion) => {
-      if (peticion.resourceType() === 'image' && DE_LA_SECCION.test(peticion.url())) {
+      if (peticion.resourceType() === 'image' && AL_ACERCARSE.test(peticion.url())) {
         pedidas.push(peticion.url());
       }
     });
     await page.goto('/', { waitUntil: 'networkidle' });
-    expect(pedidas, 'nada de la sección en la primera carga').toEqual([]);
+    expect(pedidas, 'nada de eso en la primera carga').toEqual([]);
 
     await recorrer(page);
     await expect(page.locator('.escenario.cerca')).toHaveCount(MUESTRAS.length);
     await expect
       .poll(() =>
         page
-          .locator('.escenario img, .horizonte img')
+          .locator('.escenario img, .horizonte img, .paso__ventana img, .contacto__mar img, .pie__costa img')
           .evaluateAll((imagenes) =>
             (imagenes as HTMLImageElement[]).filter((img) => !img.complete || !img.naturalWidth).length,
           ),
       )
       .toBe(0);
     expect(pedidas.some((url) => /agua/.test(url)), 'el mar de fondo').toBe(true);
+    for (const foto of DEL_CIERRE) {
+      expect(pedidas.some((url) => url.includes(foto)), foto).toBe(true);
+    }
   });
 }
 
@@ -169,6 +172,7 @@ test('M11. Al imprimir desde la portada, sin bajar, salen las muestras y el mar'
     await expect(escenario).toHaveCSS('content-visibility', 'visible');
   }
   await expect(page.locator('.tramo--noche')).toHaveCSS('background-image', /agua/);
+  await expect(page.locator('#contacto')).toHaveCSS('background-image', /agua/);
 
   await page.emulateMedia({ media: 'screen' });
   await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
@@ -201,6 +205,7 @@ test('M5. Sin scripts las muestras y el mar se ven igual', async ({ browser }) =
     const escenario = page.locator('.escenario').last();
     await expect(escenario).toHaveCSS('content-visibility', 'visible');
     await expect(page.locator('.tramo--noche')).toHaveCSS('background-image', /agua/);
+    await expect(page.locator('#contacto')).toHaveCSS('background-image', /agua/);
   } finally {
     await contexto.close();
   }
@@ -228,6 +233,8 @@ test('M8. El velo que une la portada con los planes solo va en la pintada', asyn
   await page.goto('/');
   const velo = () =>
     page.locator('#planes').evaluate((nodo) => getComputedStyle(nodo, '::before').display);
+  // La página pone su propia marca un momento después de cargar y borraría esta.
+  await expect(page.locator('.escena')).toHaveAttribute('data-portada', 'pintada');
   expect(await velo()).toBe('block');
   await page.locator('.escena').evaluate((nodo: HTMLElement) => {
     nodo.dataset.portada = 'real';

@@ -642,8 +642,8 @@ test('S10. Los id de las secciones son únicos y el menú lleva a cada una', asy
   ]);
 });
 
-test('S12. Sin desborde horizontal a 360, 768 y 1440 px', async ({ page }) => {
-  for (const ancho of [360, 768, 1440]) {
+test('S12. Sin desborde horizontal entre 320 y 1920 px', async ({ page }) => {
+  for (const ancho of [320, 360, 768, 1280, 1440, 1920]) {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
     const sinDesborde = await page.evaluate(
@@ -835,7 +835,7 @@ test('S17. En computador el formulario va al lado del título de contacto, y en 
 });
 
 for (const ancho of [1024, 1440]) {
-  test(`S18. A ${ancho} px el título de contacto arranca con el formulario y el aviso llena su columna`, async ({
+  test(`S18. A ${ancho} px el título de contacto arranca con el formulario y el aviso sigue en su columna, sin un hueco grande`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
@@ -858,7 +858,7 @@ for (const ancho of [1024, 1440]) {
     expect(m.arranque).toBeLessThanOrEqual(1);
     expect(m.columna).toBeLessThanOrEqual(1);
     expect(m.entreMedio).toBeLessThanOrEqual(64);
-    expect(Math.abs(m.abajo), 'sin hueco debajo del aviso').toBeLessThanOrEqual(140);
+    expect(Math.abs(m.abajo), 'el aviso termina a menos de 140 px del final del formulario').toBeLessThanOrEqual(140);
   });
 }
 
@@ -884,7 +884,7 @@ for (const ancho of [360, 1023, 1440]) {
   });
 }
 
-for (const ancho of [360, 1440]) {
+for (const ancho of [320, 360, 1440, 1920]) {
   test(`S20. A ${ancho} px, de los pasos al pie todo se lee, también con errores`, async ({
     page,
   }) => {
@@ -930,4 +930,49 @@ test('S21. El pie de las páginas legales lleva la misma costa y ya no hay olas 
   const { renglones, flojos } = await medirContraste(page, ['footer.pie']);
   expect(renglones).toBeGreaterThan(8);
   expect(flojos).toEqual([]);
+});
+
+test('S22. En la hoja clara el foco es bronce en cada control, también en la confirmación', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('[data-confirmacion]').evaluate((nodo: HTMLElement) => {
+    nodo.hidden = false;
+  });
+  await page.locator('#form-nombre').focus();
+  const vistos: string[] = [];
+  for (let i = 0; i < 20; i++) {
+    const foco = await page.evaluate(() => {
+      const nodo = document.activeElement as HTMLElement;
+      const { outlineColor, outlineStyle } = getComputedStyle(nodo);
+      return {
+        dentro: Boolean(nodo.closest('[data-formulario], [data-confirmacion]')),
+        nombre: nodo.id || nodo.textContent!.trim(),
+        contorno: `${outlineStyle} ${outlineColor}`,
+      };
+    });
+    if (!foco.dentro) break;
+    expect(foco.contorno, foco.nombre).toBe('solid rgb(138, 106, 43)');
+    vistos.push(foco.nombre);
+    await page.keyboard.press('Tab');
+  }
+  for (const nombre of ['form-nombre', 'form-servicio', 'form-terminos', 'Enviar solicitud', 'Enviar otra solicitud']) {
+    expect(vistos).toContain(nombre);
+  }
+});
+
+test('S23. El servicio elegido se lee en su campo y, con errores, campos y casillas llevan borde rojo de 2 px', async ({
+  page,
+}) => {
+  await page.goto('/');
+  // El texto de un <select> no lo miden ni axe ni la ayuda de contraste.
+  const servicio = page.locator('#form-servicio');
+  await expect(servicio).toHaveCSS('color', 'rgb(17, 47, 72)');
+  await expect(servicio).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+
+  await page.locator('[data-enviar]').click();
+  for (const id of ['form-nombre', 'form-telefono', 'form-servicio', 'form-terminos', 'form-datos']) {
+    await expect(page.locator(`#${id}`), id).toHaveCSS('border', '2px solid rgb(143, 45, 28)');
+  }
+  await expect(page.locator('#form-publicidad')).toHaveCSS('border', '1px solid rgb(79, 91, 99)');
 });
