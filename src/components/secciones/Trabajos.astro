@@ -100,11 +100,8 @@ const tamanos =
     gap: var(--espacio-8) var(--espacio-7);
   }
 
-  /* Las partes de una fila miden lo mismo: nombres, textos y botones quedan a
-     la misma altura aunque un texto ocupe un renglón más. */
   .trabajo {
     display: grid;
-    grid-template-rows: auto auto 1fr auto;
     gap: var(--espacio-4);
   }
 
@@ -149,6 +146,13 @@ const tamanos =
   @media (min-width: 52rem) {
     .trabajos {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Los dos de una fila comparten sus cuatro partes (imagen, nombre, texto y
+       botones), para que queden a la misma altura aunque un renglón se parta. */
+    .trabajo {
+      grid-row: span 4;
+      grid-template-rows: subgrid;
     }
   }
 </style>

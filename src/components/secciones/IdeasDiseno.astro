@@ -369,6 +369,11 @@ const nombreVentana = (id: string) => `idea-${id}`;
     border-radius: var(--radio-md);
   }
 
+  /* Un navegador sin <dialog> mostraría las cuatro ventanas en la página. */
+  .visor:not([open]) {
+    display: none;
+  }
+
   .visor::backdrop {
     background: rgb(11 34 54 / 0.86);
   }

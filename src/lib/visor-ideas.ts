@@ -1,13 +1,20 @@
 // Abre cada idea de diseño en su ventana. El navegador se encarga del foco
-// (entra a la ventana y vuelve al botón) y de cerrar con Esc.
-for (const boton of document.querySelectorAll<HTMLButtonElement>('[data-abre-idea]')) {
+// (entra a la ventana y vuelve al botón) y de cerrar con Esc. En uno sin
+// <dialog> los botones no hacen nada y la idea se queda en su miniatura.
+const botones =
+  typeof HTMLDialogElement === 'function'
+    ? document.querySelectorAll<HTMLButtonElement>('[data-abre-idea]')
+    : [];
+
+for (const boton of botones) {
   const ventana = document.getElementById(boton.dataset.abreIdea ?? '');
   if (!(ventana instanceof HTMLDialogElement)) continue;
 
   boton.addEventListener('click', () => {
     if (ventana.open) return;
     ventana.showModal();
-    ventana.querySelector('.visor__lienzo')?.scrollTo({ top: 0, behavior: 'instant' });
+    const lienzo = ventana.querySelector('.visor__lienzo');
+    if (lienzo) lienzo.scrollTop = 0;
   });
 
   ventana.querySelector('[data-cierra-idea]')?.addEventListener('click', () => ventana.close());
