@@ -314,9 +314,10 @@ qué es, texto y botones) y cada parte a la misma altura que la de al lado.
 ### Ideas de diseño
 Páginas dibujadas que no se construyeron, a todo el ancho bajo Faro y Ágora: el
 título del negocio arriba y sus dos ideas debajo, del mismo tamaño y alineadas,
-con la retícula de los trabajos. En el celular va la captura de celular. Se distinguen de los trabajos porque no llevan
-enlace: llevan debajo la barra "Ampliar" (nunca encima, para no tapar el
-diseño), que abre la página completa en una ventana Azul noche. La imagen completa solo se descarga al abrirla.
+con la retícula de los trabajos. En el celular va la captura de celular. Se
+distinguen de los trabajos porque no llevan enlace: llevan debajo la barra
+"Ampliar" (nunca encima, para no tapar el diseño), que abre la página completa
+en una ventana Azul noche. La imagen completa solo se descarga al abrirla.
 
 ### Pie
 Olas de filete sobre Azul noche, logo en una tinta, los dos WhatsApp, Neiva, los enlaces
