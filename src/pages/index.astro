@@ -2,7 +2,6 @@
 import Base from '../layouts/Base.astro';
 import Encabezado from '../components/escena/Encabezado.astro';
 import Escena from '../components/escena/Escena.astro';
-import PlanoSuelto from '../components/escena/PlanoSuelto.astro';
 import Greca from '../components/base/Greca.astro';
 import ElegirWhatsApp from '../components/base/ElegirWhatsApp.astro';
 import Pie from '../components/base/Pie.astro';
@@ -11,12 +10,15 @@ import ComoTrabajamos from '../components/secciones/ComoTrabajamos.astro';
 import Trabajos from '../components/secciones/Trabajos.astro';
 import Contacto from '../components/secciones/Contacto.astro';
 import Formulario from '../components/formulario/Formulario.astro';
-import bruma from '../assets/escena/h3-bruma.webp';
-import mar from '../assets/escena/v4-mar.webp';
+import { getImage, Picture } from 'astro:assets';
+import atardecer from '../assets/cierre/atardecer.webp';
+import agua from '../assets/planes/agua.webp';
 import { negocioJsonLd } from '../lib/datos-estructurados';
 import '../styles/botones.css';
 import '../styles/secciones.css';
 
+// El mismo recorte que usa Planes: el navegador no lo vuelve a pedir.
+const fondoAgua = await getImage({ src: agua, format: 'avif', quality: 50 });
 const descripcion =
   'Páginas web, perfil de Google Maps, WhatsApp con agenda y sistemas a la medida para negocios en Neiva y toda Colombia. Precios a la vista desde $150.000.';
 ---
@@ -45,13 +47,6 @@ const descripcion =
     </section>
 
     <section id="como-trabajamos" class="seccion campo-claro" aria-labelledby="titulo-como">
-      <PlanoSuelto
-        class="bruma-suelta"
-        imagen={bruma}
-        franja={0.4}
-        anchos={[960, 1440, 1920, 2688]}
-        sizes="max(100vw, 60rem)"
-      />
       <Greca />
       <div class="seccion__cabeza">
         <h2 id="titulo-como">Cómo trabajamos</h2>
@@ -71,13 +66,15 @@ const descripcion =
       <Trabajos />
     </section>
 
-    <section id="contacto" class="seccion campo-oscuro contacto" aria-labelledby="titulo-contacto">
-      <PlanoSuelto
-        class="contacto__mar"
-        imagen={mar}
-        franja={0.318}
-        anchos={[860, 1080, 1512]}
-        sizes="max(100vw, 53.1rem)"
+    <section id="contacto" class="seccion campo-oscuro contacto" aria-labelledby="titulo-contacto" data-al-acercarse style={`--agua: url(${fondoAgua.src})`}>
+      <Picture
+        src={atardecer}
+        alt=""
+        formats={['avif', 'webp']}
+        widths={[1080, 1440, 1640]}
+        sizes="max(100vw, 75rem)"
+        loading="lazy"
+        pictureAttributes={{ class: 'contacto__mar' }}
       />
       <div class="contacto__cuerpo">
         <div class="seccion__cabeza contacto__cabeza">
@@ -122,10 +119,10 @@ const descripcion =
     display: none;
   }
 
-  /* La bruma de la escena tapa el corte entre Planes y Cómo trabajamos: el
-     azul se deshace en mármol en vez de terminar en una línea. */
+  /* El mar del amanecer se deshace en el mármol, sin una línea. */
   #como-trabajamos {
     position: relative;
+    background: linear-gradient(var(--marmol), #f1f5f5 55%, var(--marmol-sombra));
   }
 
   #como-trabajamos::before {
@@ -138,107 +135,100 @@ const descripcion =
     pointer-events: none;
   }
 
-  /* Los trazos ocupan el tercio de arriba del plano: quedan sobre el azul,
-     debajo de la última línea de Planes. */
-  #como-trabajamos :global(.bruma-suelta) {
-    position: absolute;
-    inset-inline: 0;
-    top: calc(var(--espacio-seccion) * -0.92);
-    height: max(22.5vw, 13.5rem);
-    pointer-events: none;
+  /* La tarde: el beige se calienta hasta el color del cielo de Contacto. */
+  #trabajos {
+    background: linear-gradient(var(--marmol-sombra) 60%, #f7e3c0);
   }
 
-  #como-trabajamos :global(.bruma-suelta img) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 0;
-  }
-
-  /* Contacto cierra el descenso: arriba, el horizonte del mar pintado; hacia
-     abajo, el agua se oscurece hasta el azul del pie. */
+  /* Atardece: el cielo, el horizonte y, debajo, el mar que se oscurece hasta el
+     azul del pie. El horizonte de la foto está al 45,9 % de su alto. */
   .contacto {
+    --alto-mar: max(53.2vw, 40rem);
     position: relative;
     isolation: isolate;
     overflow: clip;
-    background: linear-gradient(var(--azul-egeo) 40%, var(--azul-noche));
+    padding-block-start: calc(var(--alto-mar) * 0.459 + var(--espacio-9));
+    background:
+      linear-gradient(rgb(17 47 72 / 0.72), rgb(11 34 54 / 0.8) 70%, var(--azul-noche)),
+      var(--agua) 50% 100% / max(100%, 70rem) auto,
+      var(--azul-noche);
+  }
+
+  /* Como el agua de Planes: con scripts, espera a que se acerque. */
+  @media (scripting: enabled) {
+    .contacto:not(.cerca) {
+      background-image: none;
+    }
   }
 
   .contacto :global(.contacto__mar) {
     position: absolute;
     inset: 0 0 auto;
     z-index: -1;
-    height: clamp(30rem, 57vw, 60rem);
-    -webkit-mask-image: linear-gradient(#000 45%, transparent);
-    mask-image: linear-gradient(#000 45%, transparent);
+    height: var(--alto-mar);
+    -webkit-mask-image: linear-gradient(#000 62%, transparent);
+    mask-image: linear-gradient(#000 62%, transparent);
   }
 
-  /* Capa azul: deja el horizonte a la vista y asegura el contraste donde
-     empieza el texto. */
+  /* Arriba, el color con que termina Trabajos, para que el cielo no tenga corte.
+     Abajo, una capa azul que deja libre el horizonte y asegura el contraste
+     donde empieza el texto. */
   .contacto :global(.contacto__mar)::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      rgb(17 47 72 / 0.12),
-      rgb(17 47 72 / 0.76) calc(var(--espacio-seccion) + var(--espacio-8)),
-      rgb(17 47 72 / 0.8)
-    );
+    background:
+      linear-gradient(#f7e3c0, rgb(247 227 192 / 0) 26%),
+      linear-gradient(
+        rgb(17 47 72 / 0) 46.5%,
+        rgb(17 47 72 / 0.72) calc(45.9% + var(--espacio-9)),
+        rgb(17 47 72 / 0.82)
+      );
   }
 
   .contacto :global(.contacto__mar img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 0;
+    object-position: 70% 0;
   }
 
   .contacto__cuerpo {
     max-width: var(--ancho-max);
     margin-inline: auto;
-    padding-block-start: var(--espacio-7);
   }
 
-  /* El halo de la linterna, detrás de la acción principal. */
   .contacto__luz {
-    position: relative;
     justify-self: start;
     margin-block-start: var(--espacio-3);
   }
 
-  .contacto__luz::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    left: 50%;
-    top: 50%;
-    width: 150%;
-    height: 11rem;
-    translate: -50% -50%;
-    background: radial-gradient(closest-side, rgb(255 236 186 / 0.6), rgb(250 218 146 / 0.26) 42%, rgb(250 218 146 / 0.07) 72%, transparent);
-    pointer-events: none;
-  }
-
+  /* En computador, el título y WhatsApp arrancan a la altura del formulario y el
+     aviso de privacidad ocupa el resto de su columna. */
   @media (min-width: 64rem) {
     .contacto__cuerpo {
       display: grid;
       grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-      gap: var(--espacio-9);
+      grid-template-rows: auto 1fr;
+      gap: var(--espacio-7) var(--espacio-9);
       align-items: start;
     }
 
-    .contacto__cuerpo > .seccion__contenido {
-      width: 100%;
-      margin-block-start: 0;
-    }
-  }
-
-  /* La cabeza acompaña mientras se llena el formulario, si cabe en la
-     pantalla. */
-  @media (min-width: 64rem) and (min-height: 40rem) {
     .contacto__cabeza {
-      position: sticky;
-      top: var(--espacio-8);
+      width: 100%;
+    }
+
+    .contacto__cuerpo > .seccion__contenido,
+    .contacto__cuerpo :global(.formulario) {
+      display: contents;
+    }
+
+    .contacto__cuerpo :global(:is(.formulario__formulario, .formulario__exito)) {
+      grid-area: 1 / 2 / span 2;
+    }
+
+    .contacto__cuerpo :global(.formulario__aviso) {
+      grid-area: 2 / 1;
     }
   }
 </style>
