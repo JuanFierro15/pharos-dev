@@ -16,6 +16,15 @@ Options -Indexes
   AddType "text/markdown; charset=utf-8" .md
 </IfModule>
 
+# Lo de /_astro/ lleva en el nombre una huella de su contenido: si cambia, cambia
+# el nombre. Por eso se puede guardar un año.
+<IfModule mod_setenvif.c>
+  SetEnvIf Request_URI "/_astro/" CON_HUELLA
+  <IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=31536000, immutable" env=CON_HUELLA
+  </IfModule>
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteCond %{HTTPS} off

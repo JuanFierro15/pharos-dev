@@ -5,6 +5,10 @@
 // movimiento reducido, o sin animaciones por scroll, la composición queda
 // fija. El encabezado del sitio va aparte, antes de <main>, y se monta sobre
 // el marco.
+//
+// Encima, si la conexión y el equipo dan, se funde la misma costa en versión
+// realista (portada/iniciar.ts). La pintada es la que carga siempre y la que
+// queda si la otra no se puede mostrar.
 import { getImage } from 'astro:assets';
 import ElegirWhatsApp from '../base/ElegirWhatsApp.astro';
 import hCielo from '../../assets/escena/h1-cielo.webp';
@@ -76,6 +80,8 @@ const faro = await plano('faro', hFaro, vFaro);
         <div class="linterna"></div>
       </div>
     </div>
+    <canvas class="escena__lienzo" aria-hidden="true"></canvas>
+    <div class="escena__velo" aria-hidden="true"></div>
 
     <div id="contenido" class="escena__cel--texto">
       <h1 id="titulo-portada" class="portada__lema">Páginas web y sistemas para negocios en Neiva</h1>
@@ -89,6 +95,14 @@ const faro = await plano('faro', hFaro, vFaro);
         <a class="boton boton--filete portada__planes" href="#planes">Ver planes</a>
       </div>
     </div>
+
+    <button type="button" class="escena__pausa">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
+        <path class="escena__icono-pausa" d="M4 3h3v10H4zM9 3h3v10H9z"></path>
+        <path class="escena__icono-mover" d="M5 3l8 5-8 5z"></path>
+      </svg>
+      <span data-texto>Pausar el agua</span>
+    </button>
   </div>
 </section>
 
@@ -200,7 +214,7 @@ const faro = await plano('faro', hFaro, vFaro);
     z-index: 1;
     grid-row: 2;
     align-self: start;
-    width: min(54rem, 62cqw);
+    width: min(62rem, 62cqw);
     padding: clamp(var(--espacio-4), 5cqh, var(--espacio-8)) var(--margen-lateral) var(--espacio-6);
     color: var(--azul-egeo);
   }
@@ -237,6 +251,22 @@ const faro = await plano('faro', hFaro, vFaro);
     flex-wrap: wrap;
     gap: var(--espacio-3);
     margin-block-start: clamp(var(--espacio-5), 4cqh, var(--espacio-7));
+  }
+
+  /* Horizontal casi cuadrado (una tableta): el lema ocupa más líneas y el
+     párrafo llegaría a las islas. La costa baja y el cielo la cubre arriba. */
+  @media (min-aspect-ratio: 6/5) and (max-aspect-ratio: 3/2) {
+    .escena__escenario {
+      translate: 0 -36%;
+    }
+
+    .plano--cielo {
+      inset: -16% 0 0;
+    }
+
+    .plano--cielo img {
+      object-position: 50% 100%;
+    }
   }
 
   /* Vertical: escenario 9:16 con el cielo tranquilo arriba para el texto. */
@@ -390,6 +420,95 @@ const faro = await plano('faro', hFaro, vFaro);
     }
   }
 
+  /* La portada realista. El canvas cubre el marco y dibuja la imagen en el
+     mismo lugar del escenario; el movimiento lo lleva portada/recorrido.ts. */
+  .escena__lienzo,
+  .escena__velo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Al final, la noche se funde con el azul de Planes. */
+  .escena__velo {
+    background: linear-gradient(transparent 45%, var(--azul-egeo));
+  }
+
+  .escena__pausa {
+    display: none;
+  }
+
+  .escena[data-portada='real'] {
+    height: 240svh;
+  }
+
+  .escena[data-portada='real'] .escena__marco {
+    position: sticky;
+    top: 0;
+  }
+
+  .escena[data-portada='real'] .escena__lienzo {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 1400ms ease-in-out;
+  }
+
+  .escena[data-portada='real'] .escena__velo {
+    visibility: visible;
+  }
+
+  /* La pintada se queda quieta debajo mientras dura el fundido, y después no
+     se dibuja. */
+  .escena[data-portada='real'] .escena__escenario {
+    visibility: hidden;
+    transition: visibility 0s 1500ms;
+  }
+
+  .escena[data-portada='real'] :is(.plano, .haz, .escena__cel--texto),
+  :global(.encabezado[data-portada='real']) {
+    animation: none;
+  }
+
+  :global(.encabezado[data-portada='real']) {
+    position: sticky;
+    top: 0;
+  }
+
+  .escena[data-portada='real'] .escena__pausa {
+    position: absolute;
+    z-index: 1;
+    left: var(--margen-lateral);
+    bottom: var(--espacio-4);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espacio-2);
+    min-height: 2.75rem;
+    padding: 0 var(--espacio-4) 0 var(--espacio-3);
+    font: 600 var(--texto-xs) / 1 var(--fuente-texto);
+    color: var(--marmol);
+    background: rgb(11 34 54 / 0.72);
+    border: var(--filete) solid rgb(253 251 245 / 0.4);
+    border-radius: var(--radio-boton);
+    cursor: pointer;
+  }
+
+  .escena[data-portada='real'] .escena__pausa:hover {
+    background: var(--azul-noche);
+  }
+
+  .escena__pausa:focus-visible {
+    outline-color: var(--oro-luz);
+  }
+
+  .escena__pausa[data-pausado='true'] .escena__icono-pausa,
+  .escena__pausa:not([data-pausado='true']) .escena__icono-mover {
+    display: none;
+  }
+
   @keyframes hundir-cielo {
     to { transform: translateY(-3%) scale(1.04); filter: blur(2px); }
   }
@@ -423,3 +542,7 @@ const faro = await plano('faro', hFaro, vFaro);
     to { transform: translateY(-100%); opacity: 0; visibility: hidden; }
   }
 </style>
+
+<script>
+  import './portada/iniciar';
+</script>

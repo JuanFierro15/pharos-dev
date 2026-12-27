@@ -17,7 +17,8 @@
     "test:servidor": "node scripts/probar-servidor.mjs",
     "test:formulario": "node scripts/probar-formulario.mjs",
     "paquete": "node scripts/paquete.mjs",
-    "test:paquete": "node scripts/probar-paquete.mjs"
+    "test:paquete": "node scripts/probar-paquete.mjs",
+    "portada": "node scripts/portada.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.8",

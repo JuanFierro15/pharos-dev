@@ -1,0 +1,22 @@
+{
+  "horizontal": {
+    "material": "computador",
+    "ancho": 1280,
+    "alto": 720,
+    "foto": { "ancho": 2400, "calidad": 80, "final": "foto" },
+    "presupuesto": 5000000,
+    "agua": { "desde": 0.4, "dura": 3, "franja": 0.64 },
+    "recorrido": { "desde": 4, "hasta": 10, "cuadros": 120 },
+    "ajuste": { "escala": 1, "x": 0, "y": 0 }
+  },
+  "vertical": {
+    "material": "celular",
+    "ancho": 720,
+    "alto": 1280,
+    "foto": { "ancho": 1200, "calidad": 78, "final": "foto" },
+    "presupuesto": 2500000,
+    "agua": { "desde": 0.4, "dura": 3, "franja": 0.64 },
+    "recorrido": { "desde": 4, "hasta": 10, "cuadros": 96 },
+    "ajuste": { "escala": 1, "x": 0, "y": 0 }
+  }
+}
