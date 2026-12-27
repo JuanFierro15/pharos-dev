@@ -297,10 +297,10 @@ enlace el panel se cierra.
 
 ### Escena multiplano
 El componente que define el sistema. Cinco planos con transparencia, en
-versión horizontal y vertical, más el halo de la linterna, dibujado en código, y
-un solo haz de luz, que es una imagen ya suavizada. El punto de la linterna está en tokens (77.6 % y
-31.2 % del plano en horizontal; 76.8 % y 50.5 % en vertical) y todo lo que
-gira o crece lo hace desde ese punto.
+versión horizontal y vertical, más el halo de la linterna, dibujado en
+código, y un solo haz de luz, que es una imagen ya suavizada. El punto de la
+linterna está en tokens (77.6 % y 31.2 % del plano en horizontal; 76.8 % y
+50.5 % en vertical) y todo lo que gira o crece lo hace desde ese punto.
 
 ### Portada realista
 La misma costa, con el mismo encuadre, en fotografía. Se funde sobre la pintada
