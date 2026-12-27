@@ -337,7 +337,7 @@ function empacar(datos, { dia, mascara, noche }, agua) {
   const lugares = { dia: poner(dia), mascara: poner(mascara), noche: poner(noche) };
   // Con las fotos y los primeros cuadros del agua ya se puede mostrar.
   const lugaresAgua = agua.map(poner);
-  const [inicio, largo] = lugaresAgua[Math.min(7, agua.length - 1)];
+  const [inicio, largo] = lugaresAgua[Math.min(3, agua.length - 1)];
   const indice = Buffer.from(JSON.stringify({ ...datos, ...lugares, agua: lugaresAgua, primeros: inicio + largo, total: posicion }));
   const cabeza = Buffer.alloc(4);
   cabeza.writeUInt32LE(indice.length);

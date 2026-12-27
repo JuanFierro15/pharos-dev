@@ -2,15 +2,13 @@
 // pintada queda como estaba: aquí no hay nada que la persona necesite.
 import horizontal from '../../../assets/portada/horizontal.bin?url';
 import vertical from '../../../assets/portada/vertical.bin?url';
-import { MBPS_MINIMO, motivoParaLaPintada, OBLIGADA, PANTALLA, VERTICAL, type Motivo } from './decidir';
+import { motivoParaLaPintada, OBLIGADA, PANTALLA, VERTICAL, type Motivo } from './decidir';
 import { leerPaquete, type Paquete } from './paquete';
-import { Pintor } from './pintor';
+import { Pintor, unCuadro } from './pintor';
 import { encajar, Recorrido, toma, type Partes } from './recorrido';
 
 /** Si en este tiempo no llegó lo necesario, se deja de intentar. */
 const PLAZO = 20_000;
-/** Con estos bytes ya se puede medir la descarga. */
-const MUESTRA = 256_000;
 /** Lo que puede tardar un dibujo. Si se pasa, se prueba con menos píxeles. */
 const MS_POR_DIBUJO = 14;
 const NITIDECES = [1, 0.7, 0.5];
@@ -32,11 +30,13 @@ function buscarPartes(): Partes | null {
  * La mayor nitidez con que este equipo dibuja sin trabarse, o null si con
  * ninguna. Se mide en la mitad del recorrido, donde hay más por dibujar.
  */
-function nitidezPosible(partes: Partes, pintor: Pintor, anchoFoto: number): number | null {
+async function nitidezPosible(partes: Partes, pintor: Pintor, anchoFoto: number, signal: AbortSignal): Promise<number | null> {
   for (const nitidez of NITIDECES) {
     const ms = pintor.medir(toma(0.6, encajar(partes, anchoFoto, nitidez)));
     partes.escena.dataset.ms = ms.toFixed(1);
     if (ms <= MS_POR_DIBUJO) return nitidez;
+    await unCuadro();
+    if (signal.aborted) return null;
   }
   return null;
 }
@@ -92,22 +92,20 @@ async function mostrar(partes: Partes, obligada: boolean): Promise<void> {
   const plazo = setTimeout(() => pintada('red'), PLAZO);
   try {
     const respuesta = await fetch(enVertical.matches ? vertical : horizontal, { signal, priority: 'low' });
-    const inicio = performance.now();
-    let medida = obligada;
     let avisar!: (p: Paquete) => void;
     const primeros = new Promise<Paquete>((r) => (avisar = r));
     const lectura = leerPaquete(respuesta, (p) => {
-      if (!medida && p.recibidos >= MUESTRA) {
-        medida = true;
-        const mbps = (p.recibidos * 8) / (performance.now() - inicio) / 1000;
-        if (mbps < MBPS_MINIMO) return pintada('red');
-      }
       if (p.recibidos >= p.indice.primeros) avisar(p);
     });
     // Con las fotos ya abajo, un corte no daña nada: el agua sigue con los
     // cuadros que alcanzaron a llegar.
     lectura.catch(() => {});
     const paquete = await Promise.race([primeros, lectura.then(() => yaEsta(primeros))]);
+    clearTimeout(plazo);
+    // Encender la gráfica puede trabar la página un momento: se hace con la
+    // persona quieta arriba, no mientras baja.
+    await estarArriba(signal);
+    if (signal.aborted) return;
 
     const { indice } = paquete;
     const [dia, noche, mascara] = (await Promise.all(
@@ -116,13 +114,14 @@ async function mostrar(partes: Partes, obligada: boolean): Promise<void> {
     const anchoFoto = dia.width;
     if (!signal.aborted) {
       lienzo.addEventListener('webglcontextlost', () => pintada('falla'), { signal });
-      pintor = new Pintor(lienzo, indice, { dia, noche, mascara });
+      pintor = new Pintor(lienzo, indice);
+      await pintor.preparar({ dia, noche, mascara }, signal);
     }
     for (const foto of [dia, noche, mascara]) foto.close();
     if (signal.aborted || !pintor) return;
-    const nitidez = nitidezPosible(partes, pintor, anchoFoto) ?? (obligada ? NITIDECES.at(-1)! : null);
+    const nitidez = (await nitidezPosible(partes, pintor, anchoFoto, signal)) ?? (obligada ? NITIDECES.at(-1)! : null);
+    if (signal.aborted) return;
     if (nitidez === null) return pintada('equipo');
-    clearTimeout(plazo);
     await estarArriba(signal);
     if (signal.aborted) return;
 

@@ -7,17 +7,12 @@ import AxeBuilder from '@axe-core/playwright';
 interface Opciones {
   red?: { saveData?: boolean; effectiveType?: string; downlink?: number } | null;
   memoria?: number;
-  nucleos?: number;
   agente?: string;
   /** Lo que tarda cada dibujo en la prueba del equipo. */
   msPorDibujo?: number;
   sinWebgl?: boolean;
-  /** A qué velocidad llegaron las imágenes de la página; null si no se sabe. */
-  mbps?: number | null;
   /** Corta la descarga con un error al llegar a estos bytes, o a esta parte de lo necesario. */
   cortar?: { bytes?: number; trasLoNecesario?: number };
-  /** Milisegundos entre trozo y trozo de 64 KB. */
-  lentitud?: number;
   /** No termina de llegar hasta que la prueba llame a window.soltar(). */
   retener?: boolean;
   danar?: 'indice' | 'imagenes';
@@ -30,14 +25,11 @@ async function preparar(page: Page, opciones: Opciones = {}) {
       Object.defineProperty(navigator, nombre, { configurable: true, get: () => valor });
     fijar('connection', o.red === null ? undefined : { effectiveType: '4g', downlink: 10, saveData: false, ...o.red });
     fijar('deviceMemory', o.memoria ?? 8);
-    fijar('hardwareConcurrency', o.nucleos ?? 8);
     if (o.agente) fijar('userAgent', o.agente);
 
-    const medir = performance.getEntriesByType.bind(performance);
-    const mbps = o.mbps === undefined ? 20 : o.mbps;
-    const imagen = mbps && { transferSize: 200_000, startTime: 0, responseEnd: 1600 / mbps };
-    performance.getEntriesByType = (tipo) =>
-      tipo === 'resource' ? ((imagen ? [imagen] : []) as unknown as PerformanceEntryList) : medir(tipo);
+    // Sin tarjeta gráfica, dibujar a todo ritmo satura el equipo: 15 por segundo.
+    window.requestAnimationFrame = (paso) => window.setTimeout(() => paso(performance.now()), 66);
+    window.cancelAnimationFrame = (turno) => window.clearTimeout(turno);
 
     // La gráfica de quien corre las pruebas no decide: el tiempo lo pone cada una.
     WebGL2RenderingContext.prototype.readPixels = () => {
@@ -69,7 +61,6 @@ async function preparar(page: Page, opciones: Opciones = {}) {
           async pull(control) {
             if (signal?.aborted) return control.error(new DOMException('cancelado', 'AbortError'));
             if (o.retener && enviados > 0) await suelto;
-            if (o.lentitud) await new Promise((r) => setTimeout(r, o.lentitud));
             if (enviados >= corte) return control.error(new TypeError('se cayó la red'));
             const hasta = Math.min(datos.length, corte, enviados + 65_536);
             control.enqueue(datos.slice(enviados, hasta));
@@ -150,10 +141,7 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebK
 for (const [caso, opciones, motivo, tamano, movimiento, ruta] of [
   ['con ahorro de datos', { red: { saveData: true } }, 'red'],
   ['con conexión 3g', { red: { effectiveType: '3g' } }, 'red'],
-  ['si las imágenes llegaron a 1,4 Mbps', { mbps: 1.4 }, 'red'],
-  ['con 1,4 Mbps según el navegador, sin otra medida', { mbps: null, red: { downlink: 1.4 } }, 'red'],
-  ['con 2 GB de memoria', { memoria: 2 }, 'equipo'],
-  ['con 2 núcleos', { nucleos: 2 }, 'equipo'],
+  ['con 1 GB de memoria', { memoria: 1 }, 'equipo'],
   ['en un iPhone', { agente: IPHONE }, 'iphone'],
   ['con menos movimiento', {}, 'pantalla', COMPUTADOR, 'reduce'],
   ['en una pantalla baja', {}, 'pantalla', { width: 844, height: 390 }],
@@ -177,9 +165,9 @@ for (const [caso, opciones, motivo, tamano, movimiento, ruta] of [
 
 for (const [caso, opciones, ruta] of [
   // En un wifi normal, el navegador puede calcular mucho menos de lo que hay.
-  ['las imágenes llegaron rápido y el navegador calcula 1,3 Mbps', { mbps: 8, red: { downlink: 1.3 } }, '/'],
-  ['no hay cómo medir la red', { mbps: null, red: null }, '/'],
-  ['se pide con ?portada=real en un equipo flojo y con ahorro de datos', { red: { saveData: true }, memoria: 2, msPorDibujo: 40 }, '/?portada=real'],
+  ['el navegador calcula 0,8 Mbps', { red: { downlink: 0.8 } }, '/'],
+  ['el navegador no dice cómo es la red', { red: null }, '/'],
+  ['se pide con ?portada=real en un equipo flojo y con ahorro de datos', { red: { saveData: true }, memoria: 1, msPorDibujo: 40 }, '/?portada=real'],
 ] as [string, Opciones, string][]) {
   test(`PR15. Se muestra la realista si ${caso}`, async ({ page }) => {
     await preparar(page, opciones);
@@ -192,9 +180,9 @@ for (const [caso, opciones, ruta] of [
 test('PR16. Si el equipo dibuja despacio, baja la nitidez antes de rendirse', async ({ page }) => {
   await preparar(page);
   await page.addInitScript(() => {
-    // Tarda según los píxeles que tenga que dibujar: 20 ms con todos.
+    // Con más de la mitad de los píxeles se traba.
     WebGL2RenderingContext.prototype.readPixels = function () {
-      const fin = performance.now() + (20 * this.canvas.width) / innerWidth;
+      const fin = performance.now() + (this.canvas.width > innerWidth * 0.6 ? 30 : 0);
       while (performance.now() < fin);
     };
   });
@@ -221,11 +209,9 @@ test('PR17. Si la gráfica se cae a la mitad, vuelve la pintada', async ({ page 
 for (const [caso, opciones, motivo] of [
   ['el equipo dibuja muy despacio', { msPorDibujo: 40 }, 'equipo'],
   ['no hay WebGL', { sinWebgl: true }, 'falla'],
-  ['la red se cae antes de lo necesario', { cortar: { bytes: 300_000 } }, 'falla'],
+  ['la red se cae antes de lo necesario', { cortar: { bytes: 100_000 } }, 'falla'],
   ['el índice llega dañado', { danar: 'indice' }, 'falla'],
   ['las imágenes llegan dañadas', { danar: 'imagenes' }, 'falla'],
-  // Sin datos del navegador, la propia descarga mide: 64 KB cada 400 ms son 1,3 Mbps.
-  ['la descarga resulta lenta', { red: null, lentitud: 400 }, 'red'],
 ] as [string, Opciones, string][]) {
   test(`PR3. Queda la pintada, completa, si ${caso}`, async ({ page }) => {
     await preparar(page, opciones);
@@ -239,6 +225,35 @@ for (const [caso, opciones, motivo] of [
     expect(await page.locator('.escena').evaluate((e: HTMLElement) => e.offsetHeight / innerHeight)).toBeCloseTo(1.65, 2);
   });
 }
+
+test('PR18. Si lo necesario no llega en 20 segundos, se cancela la descarga', async ({ page }) => {
+  await page.clock.install();
+  await preparar(page);
+  // El archivo empieza y no avanza.
+  let cancelada = false;
+  await page.route('**/*.bin', () => {});
+  page.on('requestfailed', (p) => (cancelada ||= p.url().endsWith('.bin')));
+  const pedido = page.waitForRequest('**/*.bin');
+  await page.goto('/');
+  await page.clock.runFor(3000);
+  await pedido;
+  await estado(page, 'cargando');
+  await page.clock.runFor(21_000);
+  await estado(page, 'pintada');
+  await expect(page.locator('.escena')).toHaveAttribute('data-motivo', 'red');
+  await expect.poll(() => cancelada).toBe(true);
+});
+
+test('PR19. En un celular con 1,75 Mbps entra sola', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'La red se simula con las herramientas de Chromium');
+  await preparar(page, { red: { downlink: 1.75 } });
+  await page.setViewportSize(CELULAR);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 60, downloadThroughput: (1.75e6 / 8), uploadThroughput: 1e5 });
+  await page.goto('/', { waitUntil: 'load' });
+  await estado(page, 'real');
+});
 
 test('PR4. Queda la pintada si el archivo no existe', async ({ page }) => {
   await preparar(page);

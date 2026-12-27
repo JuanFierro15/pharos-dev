@@ -37,6 +37,8 @@ uniform float luz;
 uniform vec2 linterna;
 uniform vec2 rumbo;
 uniform float proporcion;
+uniform float alcance; // de la linterna al borde izquierdo, en altos de la imagen
+uniform float apertura;
 out vec4 color;
 
 const vec3 CALIDO = vec3(1.0, 0.82, 0.55);
@@ -58,8 +60,10 @@ void main() {
   vec2 v = (lugar - linterna) * vec2(proporcion, 1.0);
   float largo = dot(v, rumbo);
   float lado = abs(dot(v, vec2(-rumbo.y, rumbo.x)));
-  float ancho = 0.012 + max(largo, 0.0) * 0.115;
-  float haz = smoothstep(0.0, 0.05, largo) * exp(-2.4 * (lado * lado) / (ancho * ancho)) * exp(-1.7 * max(largo, 0.0));
+  float lejos = max(largo, 0.0) / alcance;
+  float ancho = 0.012 + max(largo, 0.0) * apertura;
+  float haz = smoothstep(-0.01, 0.03, largo) * exp(-2.4 * (lado * lado) / (ancho * ancho))
+    * exp(-2.3 * lejos) * (1.0 - smoothstep(0.55, 1.1, lejos));
   float halo = exp(-length(v) * 17.0) * 0.55;
   // Sobre el mar, la luz se queda en la cresta de las olas.
   float cresta = mix(1.0, clamp((ola.g - 0.72) * 1.9, 0.0, 1.8), marNoche);
@@ -70,6 +74,16 @@ void main() {
   float grano = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   color = vec4(c + grano / 255.0, 1.0);
 }`;
+
+/** El cuadro siguiente; con la pestaña oculta no hay, y sirve un momento. */
+export const unCuadro = () =>
+  new Promise<void>((listo) => {
+    const espera = setTimeout(listo, 100);
+    requestAnimationFrame(() => {
+      clearTimeout(espera);
+      listo();
+    });
+  });
 
 export interface Fotos {
   dia: ImageBitmap;
@@ -97,30 +111,55 @@ export class Pintor {
   private readonly gl: WebGL2RenderingContext;
   private readonly programa: WebGLProgram;
   private readonly lugares = new Map<string, WebGLUniformLocation | null>();
-  private readonly texturas: Record<'fotoDia' | 'fotoNoche' | 'mar' | 'aguaUno' | 'aguaDos', WebGLTexture>;
-  private readonly puntas: number;
+  private puntas = 0;
 
   constructor(
     readonly lienzo: HTMLCanvasElement,
     private readonly indice: Indice,
-    fotos: Fotos,
   ) {
     const gl = lienzo.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false });
     if (!gl) throw new Error('Sin WebGL');
     this.gl = gl;
-    if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < Math.max(fotos.dia.width, fotos.dia.height)) throw new Error('Foto muy grande');
     this.programa = this.compilar();
-    gl.useProgram(this.programa);
-    this.texturas = {
-      fotoDia: this.textura(0, 'fotoDia', fotos.dia),
-      fotoNoche: this.textura(1, 'fotoNoche', fotos.noche),
-      mar: this.textura(2, 'mar', fotos.mascara),
-      aguaUno: this.textura(3, 'aguaUno'),
-      aguaDos: this.textura(4, 'aguaDos'),
-    };
-    this.puntas = this.malla();
-    gl.uniform1f(this.lugar('franja'), indice.franja / indice.alto);
-    gl.uniform1f(this.lugar('proporcion'), indice.ancho / indice.alto);
+  }
+
+  /**
+   * Alista la gráfica. Cada paso va en un cuadro distinto, para que la página no
+   * se trabe si la persona la está moviendo.
+   */
+  async preparar(fotos: Fotos, signal: AbortSignal): Promise<void> {
+    const { gl, programa, indice } = this;
+    if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < Math.max(fotos.dia.width, fotos.dia.height)) throw new Error('Foto muy grande');
+    // Preguntar antes de que termine de compilar detendría la página.
+    const paralelo = gl.getExtension('KHR_parallel_shader_compile');
+    while (paralelo && !signal.aborted && !gl.isContextLost() && !gl.getProgramParameter(programa, paralelo.COMPLETION_STATUS_KHR)) {
+      await unCuadro();
+    }
+    if (signal.aborted) return;
+    if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) throw new Error(`WebGL: ${gl.getProgramInfoLog(programa)}`);
+    gl.useProgram(programa);
+    const pasos = [
+      () => this.textura(0, 'fotoDia', fotos.dia),
+      () => this.textura(1, 'fotoNoche', fotos.noche),
+      () => {
+        this.textura(2, 'mar', fotos.mascara);
+        this.textura(3, 'aguaUno');
+        this.textura(4, 'aguaDos');
+        this.puntas = this.malla();
+        const proporcion = indice.ancho / indice.alto;
+        gl.uniform1f(this.lugar('franja'), indice.franja / indice.alto);
+        gl.uniform1f(this.lugar('proporcion'), proporcion);
+        gl.uniform1f(this.lugar('alcance'), indice.linterna.noche[0] * proporcion);
+        // En vertical el haz tiene menos camino: se abre más pronto.
+        gl.uniform1f(this.lugar('apertura'), proporcion > 1 ? 0.115 : 0.24);
+      },
+    ];
+    for (const paso of pasos) {
+      await unCuadro();
+      if (signal.aborted) return;
+      paso();
+    }
+    await unCuadro();
   }
 
   private lugar(nombre: string): WebGLUniformLocation | null {
@@ -141,11 +180,10 @@ export class Pintor {
     gl.bindAttribLocation(programa, 0, 'dia');
     gl.bindAttribLocation(programa, 1, 'noche');
     gl.linkProgram(programa);
-    if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) throw new Error(`WebGL: ${gl.getProgramInfoLog(programa)}`);
     return programa;
   }
 
-  private textura(unidad: number, nombre: string, imagen?: ImageBitmap): WebGLTexture {
+  private textura(unidad: number, nombre: string, imagen?: ImageBitmap): void {
     const { gl } = this;
     const textura = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + unidad);
@@ -162,7 +200,6 @@ export class Pintor {
       // Mientras no hay agua, "igual que la foto".
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128]));
     }
-    return textura;
   }
 
   private malla(): number {
@@ -236,8 +273,7 @@ export class Pintor {
   }
 
   cerrar(): void {
-    for (const t of Object.values(this.texturas)) this.gl.deleteTexture(t);
-    // Suelta la memoria ya, sin esperar al recolector.
+    // Suelta la memoria ya, con todo lo que tenga la gráfica.
     this.gl.getExtension('WEBGL_lose_context')?.loseContext();
     this.lienzo.width = this.lienzo.height = 0;
   }

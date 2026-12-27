@@ -311,7 +311,8 @@ reposo solo se mueve el agua. Al bajar se va el texto, la cámara se acerca al
 faro, cae la noche y el haz cruza el mar hasta el azul de Planes. Es el único
 lugar del sitio con fotografía de paisaje: las secciones de abajo siguen con los
 planos pintados. "Pausar el agua" va abajo a la izquierda, en todo el recorrido, sobre Azul noche con
-transparencia; no usa Oro luz, que es de la linterna y de WhatsApp.
+transparencia; en vertical es solo el icono, con área táctil de 44 px. No usa Oro
+luz, que es de la linterna y de WhatsApp.
 
 ### Plano suelto
 Un plano de la escena recortado a su franja útil, para una sección de abajo.

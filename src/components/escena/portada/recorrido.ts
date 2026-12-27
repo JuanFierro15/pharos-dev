@@ -70,7 +70,9 @@ export class Recorrido {
   private antes = 0;
   private dibujado = 0;
   private posicion = -1;
-  private reloj = 0;
+  /** En qué cuadro del agua va, y si va o viene. */
+  private fase = 0;
+  private sentido = 1;
   private pausado = false;
   private aLaVista = true;
   private sucio = true;
@@ -134,7 +136,7 @@ export class Recorrido {
     const quieto = Math.abs(meta - this.posicion) < 0.0004;
     if (quieto) this.posicion = meta;
 
-    if (!this.pausado) this.reloj += lapso;
+    if (!this.pausado) this.correrAgua(lapso);
     if (!quieto || this.sucio || (!this.pausado && ahora - this.dibujado >= SOLO_AGUA)) {
       if (this.sucio) this.caja = encajar(this.p, this.anchoFoto, this.nitidez);
       this.sucio = false;
@@ -147,13 +149,28 @@ export class Recorrido {
     }
   }
 
+  /** Avanza el agua. Mientras faltan cuadros va y viene entre los que ya están. */
+  private correrAgua(lapso: number): void {
+    const { agua, porSegundo } = this.paquete.indice;
+    const total = this.agua.llegaron;
+    this.fase += (this.sentido * lapso * porSegundo) / 1000;
+    if (this.fase < 0) {
+      this.fase = 0;
+      this.sentido = 1;
+    } else if (total === agua.length) {
+      this.sentido = 1;
+      this.fase %= total;
+    } else if (this.fase > total - 1.001) {
+      this.fase = Math.max(0, total - 1.001);
+      this.sentido = -1;
+    }
+  }
+
   /** Pone los dos cuadros del agua que tocan y dice cuánto va del segundo. */
   private moverAgua(): number {
-    const { agua, porSegundo } = this.paquete.indice;
-    // Mientras baja el resto, la vuelta se hace con los que ya están.
     const total = this.agua.llegaron;
     if (total < 2) return 0;
-    const t = total === agua.length ? ((this.reloj / 1000) * porSegundo) % total : idaYVuelta((this.reloj / 1000) * porSegundo, total - 1);
+    const t = this.fase;
     const i = Math.floor(t);
     const j = (i + 1) % total;
     this.agua.pedir([i, j, (i + 2) % total, (i + 3) % total, (i + 4) % total, Math.max(0, i - 1)]);
@@ -198,10 +215,4 @@ export class Recorrido {
       parte?.style.removeProperty('visibility');
     }
   }
-}
-
-/** De 0 a `fin` y de vuelta, sin saltos. */
-function idaYVuelta(t: number, fin: number): number {
-  const v = t % (fin * 2);
-  return Math.min(v < fin ? v : fin * 2 - v, fin - 0.001);
 }
