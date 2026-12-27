@@ -9,54 +9,54 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
   <div class="planes">
     {
       gruposPlanes.map((grupo) => (
-        <section class="grupo" aria-labelledby={`grupo-${grupo.id}`}>
-          <h2 id={`grupo-${grupo.id}`} class="grupo__titulo">
-            {grupo.titulo}
-          </h2>
-          <div class="grupo__planes">
-            {grupo.planes.map((plan) => (
-              <article class="plan" data-plan={plan.id}>
-                <h3 class="plan__nombre">{plan.nombre}</h3>
-                {plan.descripcion && <p class="plan__descripcion">{plan.descripcion}</p>}
-                <ul class="plan__precios">
-                  {plan.precios.map((precio) => (
-                    <li class="plan__precio">
-                      {precio.concepto && (
-                        <span class="plan__concepto">{precio.concepto}</span>
-                      )}
-                      <span class="plan__valor">{formatearPrecio({ ...precio, concepto: precio.concepto ?? plan.nombre })}</span>
+        <>
+          <section class="grupo" aria-labelledby={`grupo-${grupo.id}`}>
+            <h2 id={`grupo-${grupo.id}`} class="grupo__titulo">
+              {grupo.titulo}
+            </h2>
+            <div class="grupo__planes">
+              {grupo.planes.map((plan) => (
+                <article class="plan" data-plan={plan.id}>
+                  <h3 class="plan__nombre">{plan.nombre}</h3>
+                  {plan.descripcion && <p class="plan__descripcion">{plan.descripcion}</p>}
+                  <ul class="plan__precios">
+                    {plan.precios.map((precio) => (
+                      <li class="plan__precio">
+                        {precio.concepto && (
+                          <span class="plan__concepto">{precio.concepto}</span>
+                        )}
+                        <span class="plan__valor">{formatearPrecio({ ...precio, concepto: precio.concepto ?? plan.nombre })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {plan.nota && <p class="plan__nota">{plan.nota}</p>}
+                  <ElegirWhatsApp
+                    id={`whatsapp-${plan.id}`}
+                    plan={plan.nombre}
+                    variante="filete"
+                    texto={`Pedir el plan ${plan.nombre}`}
+                  />
+                </article>
+              ))}
+            </div>
+            {grupo.id === 'mantenimiento' && (
+              <div id="extras" class="extras" data-seccion="extras">
+                <h3 class="extras__titulo">Extras</h3>
+                <ul class="extras__lista">
+                  {extras.map((extra) => (
+                    <li class="extras__item">
+                      <span class="extras__nombre">{extra.nombre}</span>
+                      <span class="extras__precio">{formatearPrecio({ desde: false, unico: extra.unico, concepto: extra.nombre })}</span>
                     </li>
                   ))}
                 </ul>
-                {plan.nota && <p class="plan__nota">{plan.nota}</p>}
-                <ElegirWhatsApp
-                  id={`whatsapp-${plan.id}`}
-                  plan={plan.nombre}
-                  variante="filete"
-                  texto={`Pedir el plan ${plan.nombre}`}
-                />
-              </article>
-            ))}
-          </div>
-          {grupo.id === 'clientes' && (
-            <div class="grupo__ideas">
-              <IdeasDiseno />
-            </div>
-          )}
-          {grupo.id === 'mantenimiento' && (
-            <div id="extras" class="extras" data-seccion="extras">
-              <h3 class="extras__titulo">Extras</h3>
-              <ul class="extras__lista">
-                {extras.map((extra) => (
-                  <li class="extras__item">
-                    <span class="extras__nombre">{extra.nombre}</span>
-                    <span class="extras__precio">{formatearPrecio({ desde: false, unico: extra.unico, concepto: extra.nombre })}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
+              </div>
+            )}
+          </section>
+          {/* Fuera del grupo: el título del grupo queda fijo mientras se recorre
+              su bloque, y se montaría sobre las ideas. */}
+          {grupo.id === 'clientes' && <IdeasDiseno />}
+        </>
       ))
     }
   </div>
@@ -86,6 +86,7 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
 
   .plan {
     display: grid;
+    align-content: start;
     gap: var(--espacio-3);
     padding-block: var(--espacio-6);
     border-top: var(--filete) solid var(--azul-trazo);
@@ -210,12 +211,6 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
     .plan {
       padding-block: 0 var(--espacio-6);
       border-top: 0;
-    }
-
-    /* Las ideas van a todo el ancho: son lo que se quiere ver grande. */
-    .grupo__ideas {
-      grid-column: 1 / -1;
-      grid-row: 3;
     }
 
     .extras {

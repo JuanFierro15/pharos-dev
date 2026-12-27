@@ -338,25 +338,23 @@ test('S8. Trabajos muestra las dos demos y los dos proyectos universitarios con 
     'Dos sitios de muestra para negocios ficticios y dos proyectos universitarios, todos publicados: ábrelos y pruébalos. Los de clientes irán apareciendo aquí.',
   );
 
-  // Cada demo dice, a la vista y en su propio texto, que el negocio no existe.
-  for (const indice of [0, 1]) {
-    const demo = proyectos.nth(indice);
-    await expect(demo.getByText('Negocio ficticio.', { exact: true })).toBeVisible();
-    await expect(demo).toContainText('Sitio de muestra');
-    await expect(demo).not.toContainText('cliente');
+  // Cada uno dice, a la vista y en el mismo lugar, qué es: ninguno es un cliente.
+  await expect(proyectos.locator('.trabajo__tipo')).toHaveText([
+    'Sitio de muestra, negocio ficticio',
+    'Sitio de muestra, negocio ficticio',
+    'Proyecto de la Universidad Surcolombiana',
+    'Proyecto de la Universidad Surcolombiana',
+  ]);
+  await expect(proyectos.locator('.trabajo__texto')).toHaveText([
+    'Precios, horario y turnos de una barbería en Neiva: eliges el servicio, el día y la jornada, y el mensaje de WhatsApp queda escrito.',
+    'Carta, horario y reservas para grupos de un asadero en Neiva. La página empieza de noche y amanece mientras bajas.',
+    'Sitio para reservar canchas de vóley playa, pádel y fútbol. Lo hicimos con React y Foundation en la materia Lenguajes para la Web.',
+    'App Android y vista web para eventos familiares: invitaciones con QR, confirmaciones y regalos, con Ionic, Angular y Supabase.',
+  ]);
+  for (const proyecto of await proyectos.all()) {
+    await expect(proyecto.locator('.trabajo__tipo')).toBeVisible();
+    await expect(proyecto).not.toContainText('cliente');
   }
-
-  const sportify = proyectos.nth(2);
-  await expect(sportify.locator('p')).toHaveText([
-    'Reservas de canchas de vóley playa, pádel y fútbol. Proyecto universitario de la Universidad Surcolombiana, hecho con React y Foundation.',
-  ]);
-  await expect(sportify).not.toContainText('cliente');
-
-  const convite = proyectos.nth(3);
-  await expect(convite.locator('p')).toHaveText([
-    'App Android y vista web para organizar eventos familiares: invitaciones por WhatsApp con QR, confirmaciones y lista de regalos en tiempo real. Proyecto universitario de la Universidad Surcolombiana, hecho con Ionic, Angular y Supabase.',
-  ]);
-  await expect(convite).not.toContainText('cliente');
 
   const enlacesEsperados = [
     { texto: 'Ver la barbería', href: 'https://barberia-bahareque.pages.dev' },
@@ -437,10 +435,25 @@ for (const ancho of [360, 768, 1024, 1440]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
 
       if (ancho >= 1024) {
-        const bajos = await proyectos.evaluateAll((nodos) =>
-          nodos.map((nodo) => nodo.querySelector('.boton')!.getBoundingClientRect().bottom),
+        // Dos filas de dos: en cada una, todo a la misma altura y del mismo tamaño.
+        const cajas = await proyectos.evaluateAll((nodos) =>
+          nodos.map((nodo) =>
+            ['img', 'h3', '.trabajo__tipo', '.trabajo__texto', '.boton'].map((parte) => {
+              const { x, y, width } = nodo.querySelector(parte)!.getBoundingClientRect();
+              return { parte, x, y, width };
+            }),
+          ),
         );
-        expect(Math.abs(bajos[2] - bajos[3]), 'botones alineados abajo').toBeLessThan(1);
+        for (const [izquierda, derecha] of [[0, 1], [2, 3]]) {
+          for (const [i, a] of cajas[izquierda].entries()) {
+            const b = cajas[derecha][i];
+            expect(Math.abs(a.y - b.y), `${a.parte} a la misma altura`).toBeLessThan(1);
+            expect(b.x, `${a.parte} al lado`).toBeGreaterThan(a.x);
+          }
+          expect(Math.abs(cajas[izquierda][0].width - cajas[derecha][0].width)).toBeLessThan(1);
+        }
+        expect(Math.abs(cajas[0][0].x - cajas[2][0].x), 'mismas columnas').toBeLessThan(1);
+        expect(Math.abs(cajas[0][0].width - cajas[2][0].width), 'mismo tamaño').toBeLessThan(1);
       }
     } finally {
       await contexto.close();

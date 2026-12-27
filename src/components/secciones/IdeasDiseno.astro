@@ -34,7 +34,6 @@ interface Boceto {
   texto: string;
   /** Describe la página completa a quien no ve la imagen. */
   alt: string;
-  grande: boolean;
   pc: ImageMetadata;
   cel: ImageMetadata;
   pcTodo: ImageMetadata;
@@ -44,7 +43,7 @@ interface Boceto {
 async function preparar(idea: Boceto) {
   return {
     ...idea,
-    pc: await fuente(idea.pc, [640, 960, 1440], 80),
+    pc: await fuente(idea.pc, [480, 640, 960, 1200], 80),
     cel: await fuente(idea.cel, [320, 480, 780], 80),
     pcTodo: await fuente(idea.pcTodo, [960, 1440], 78),
     celTodo: await fuente(idea.celTodo, [480, 780], 78),
@@ -58,7 +57,6 @@ const barberia = await Promise.all(
       nombre: 'La portada',
       texto: 'Como la tapa de una revista: el nombre gigante pasa por detrás del peinado.',
       alt: 'Página de una barbería sobre gris claro: el nombre Bahareque en letras enormes color ladrillo detrás de un hombre de perfil con barba, la lista de cinco servicios con precio, cuatro retratos de cortes y el horario en letra gigante sobre fondo ladrillo.',
-      grande: true,
       pc: portadaPc,
       cel: portadaCel,
       pcTodo: portadaPcTodo,
@@ -69,7 +67,6 @@ const barberia = await Promise.all(
       nombre: 'Penumbra',
       texto: 'Oscura y muy de cerca, como un anuncio de relojes: vende precisión.',
       alt: 'Página de una barbería sobre negro: una máquina de corte color cobre junto a una oreja, cinco servicios con precio en franjas de fotos oscuras y el horario junto a unas tijeras y una navaja.',
-      grande: false,
       pc: penumbraPc,
       cel: penumbraCel,
       pcTodo: penumbraPcTodo,
@@ -85,7 +82,6 @@ const restaurante = await Promise.all(
       nombre: 'El palo de totumo',
       texto: 'Clara y tranquila: las fotos cuelgan redondas, como totumos.',
       alt: 'Página de un restaurante sobre verde muy claro: un árbol con totumos en un círculo grande, la carta con ocho fotos redondas que cuelgan de una línea, el horno de leña, el horario y un formulario de reservas.',
-      grande: false,
       pc: totumoPc,
       cel: totumoCel,
       pcTodo: totumoPcTodo,
@@ -96,7 +92,6 @@ const restaurante = await Promise.all(
       nombre: 'Kilómetro 0',
       texto: 'Un aviso de carretera: el plato, el precio y por dónde es.',
       alt: 'Página de un restaurante en bloques de color teja, amarillo y verde: el asado huilense a $34.000 junto a su foto, tres platos más con su precio en letra enorme, el horario y un formulario de reservas.',
-      grande: true,
       pc: kilometroPc,
       cel: kilometroCel,
       pcTodo: kilometroPcTodo,
@@ -118,18 +113,18 @@ const nombreVentana = (id: string) => `idea-${id}`;
     <h3 class="ideas__titulo">Un mismo negocio, dos páginas distintas</h3>
     <p class="ideas__texto">
       En el plan Faro te mostramos dos direcciones de diseño y tú escoges una. Estas las dibujamos
-      para dos negocios ficticios, con fotos de banco: son imágenes, no páginas en línea.
+      para dos negocios ficticios, con fotos de referencia: son imágenes, no páginas en línea.
     </p>
   </div>
 
   {
     negocios.map((negocio) => (
-      <div class={`par par--${negocio.id}`} role="group" aria-labelledby={`par-${negocio.id}`}>
+      <div class="par" role="group" aria-labelledby={`par-${negocio.id}`}>
         <p id={`par-${negocio.id}`} class="par__titulo">
           {negocio.titulo}
         </p>
         {negocio.ideas.map((idea) => (
-          <figure class:list={['idea', idea.grande ? 'idea--grande' : 'idea--chica']}>
+          <figure class="idea">
             <button
               type="button"
               class="idea__abrir"
@@ -150,11 +145,7 @@ const nombreVentana = (id: string) => `idea-${id}`;
                   <img
                     src={idea.pc.src}
                     srcset={idea.pc.srcset}
-                    sizes={
-                      idea.grande
-                        ? '(min-width: 82.6rem) 44rem, 55vw'
-                        : '(min-width: 82.6rem) 29rem, 36vw'
-                    }
+                    sizes="(min-width: 82.6rem) 36.5rem, 46vw"
                     width={idea.pc.width}
                     height={idea.pc.height}
                     alt=""
@@ -238,7 +229,7 @@ const nombreVentana = (id: string) => `idea-${id}`;
   .ideas {
     display: grid;
     gap: var(--espacio-7);
-    padding-block: var(--espacio-6);
+    padding-block-start: var(--espacio-6);
     border-top: var(--filete) solid var(--azul-trazo);
   }
 
@@ -258,29 +249,26 @@ const nombreVentana = (id: string) => `idea-${id}`;
     color: var(--tinta-suave-sobre-oscuro);
   }
 
-  /* Celular: las dos ideas del mismo negocio, una al lado de la otra. La
-     segunda baja un poco para que se lean como dos caminos, no como una lista. */
+  /* Título del negocio arriba y sus dos ideas debajo, del mismo tamaño, en
+     todas las pantallas. La misma retícula de los trabajos. */
   .par {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--espacio-4);
-    align-items: start;
   }
 
   .par__titulo {
     grid-column: 1 / -1;
     font-size: var(--texto-lg);
     font-weight: 600;
+    line-height: 1.3;
     color: var(--marmol);
   }
 
   .idea {
     display: grid;
-    gap: var(--espacio-3);
-  }
-
-  .idea:last-child {
-    margin-block-start: var(--espacio-6);
+    align-content: start;
+    gap: var(--espacio-4);
   }
 
   .idea__abrir {
@@ -349,77 +337,20 @@ const nombreVentana = (id: string) => `idea-${id}`;
   }
 
   .idea__texto {
-    max-width: 46ch;
+    max-width: var(--medida-texto);
     font-size: var(--texto-sm);
     line-height: 1.5;
     color: var(--tinta-suave-sobre-oscuro);
   }
 
-  /* Desde 48rem, las capturas de computador: una grande y una chica por
-     negocio, apoyadas en la misma base y cambiadas de lado en cada par. */
+  /* Desde 48rem, las capturas de computador. */
   @media (min-width: 48rem) {
-    .ideas {
-      gap: var(--espacio-8);
-    }
-
     .par {
-      grid-template-rows: auto 1fr;
-      column-gap: var(--espacio-6);
-    }
-
-    .par--barberia {
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    }
-
-    .par--restaurante {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    }
-
-    .par__titulo {
-      grid-row: 1;
-      font-size: var(--texto-xl);
-      line-height: 1.25;
-    }
-
-    .par--barberia .par__titulo {
-      grid-column: 2;
-    }
-
-    .par--restaurante .par__titulo {
-      grid-column: 1;
-    }
-
-    .idea:last-child {
-      margin-block-start: 0;
-    }
-
-    .idea--grande {
-      grid-row: 1 / span 2;
-    }
-
-    .idea--chica {
-      grid-row: 2;
-      align-self: end;
-    }
-
-    .par--barberia .idea--grande,
-    .par--restaurante .idea--chica {
-      grid-column: 1;
-    }
-
-    .par--barberia .idea--chica,
-    .par--restaurante .idea--grande {
-      grid-column: 2;
+      gap: var(--espacio-5) var(--espacio-7);
     }
 
     .idea__lienzo {
       aspect-ratio: 16 / 10;
-    }
-
-    /* Un renglón de alto fijo para que las dos bases queden a la par aunque
-       una descripción ocupe más líneas que la otra. */
-    .idea__texto {
-      min-height: 3em;
     }
   }
 

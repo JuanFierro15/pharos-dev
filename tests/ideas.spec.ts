@@ -38,7 +38,7 @@ test('I1. Las cuatro ideas dicen que son imágenes de negocios ficticios y no ll
   await page.goto('/');
   const ideas = page.locator('.ideas');
   await expect(ideas.locator('.ideas__texto')).toHaveText(
-    'En el plan Faro te mostramos dos direcciones de diseño y tú escoges una. Estas las dibujamos para dos negocios ficticios, con fotos de banco: son imágenes, no páginas en línea.',
+    'En el plan Faro te mostramos dos direcciones de diseño y tú escoges una. Estas las dibujamos para dos negocios ficticios, con fotos de referencia: son imágenes, no páginas en línea.',
   );
   await expect(ideas.locator('figure')).toHaveCount(IDEAS.length);
   await expect(ideas.locator('.idea__nombre')).toHaveText(IDEAS.map(({ nombre }) => nombre));
@@ -103,6 +103,57 @@ for (const [ancho, alto] of [
         /la-portada|penumbra|totumo|kilometro|bahareque|sportify|convite/.test(url),
       ),
     ).toEqual([]);
+  });
+}
+
+test('I7. Al bajar por las ideas, ningún título fijo de los planes queda encima ni detrás', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const cruces = await page.evaluate(async () => {
+    const ideas = document.querySelector('.ideas')!;
+    const titulos = [...document.querySelectorAll('.grupo__titulo')];
+    const inicio = ideas.getBoundingClientRect().top + scrollY - innerHeight;
+    const fin = ideas.getBoundingClientRect().bottom + scrollY;
+    const encontrados: string[] = [];
+    for (let y = inicio; y <= fin; y += 60) {
+      scrollTo({ top: y, behavior: 'instant' });
+      await new Promise((listo) => requestAnimationFrame(listo));
+      const caja = ideas.getBoundingClientRect();
+      for (const titulo of titulos) {
+        const t = titulo.getBoundingClientRect();
+        if (t.bottom > caja.top && t.top < caja.bottom) {
+          encontrados.push(`${titulo.textContent?.trim()} a ${Math.round(y)}px`);
+        }
+      }
+    }
+    return encontrados;
+  });
+  expect(cruces).toEqual([]);
+});
+
+for (const ancho of [360, 768, 1440]) {
+  test(`I8. A ${ancho} px las cuatro ideas miden lo mismo y van alineadas de a dos`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.goto('/');
+    const cajas = await page.locator('.idea__abrir').evaluateAll((nodos) =>
+      nodos.map((nodo) => {
+        const { x, y, width, height } = nodo.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    );
+    expect(cajas).toHaveLength(4);
+    for (const caja of cajas) {
+      expect(Math.abs(caja.width - cajas[0].width)).toBeLessThan(1);
+      expect(Math.abs(caja.height - cajas[0].height)).toBeLessThan(1);
+    }
+    expect(Math.abs(cajas[0].y - cajas[1].y)).toBeLessThan(1);
+    expect(Math.abs(cajas[2].y - cajas[3].y)).toBeLessThan(1);
+    expect(Math.abs(cajas[0].x - cajas[2].x)).toBeLessThan(1);
+    expect(Math.abs(cajas[1].x - cajas[3].x)).toBeLessThan(1);
   });
 }
 
