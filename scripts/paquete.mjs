@@ -29,6 +29,7 @@ const IMAGEN = 'pharos-empaquetar';
 // nada nuevo quede publicado (ni falte) sin que alguien lo decida.
 const EXTENSIONES_PUBLICAS = new Set([
   '.avif',
+  '.bin',
   '.css',
   '.html',
   '.ico',
