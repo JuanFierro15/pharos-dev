@@ -230,6 +230,14 @@ for (const ancho of [1024, 1440]) {
       const b = await caja(`[data-plan="${segundo}"]`);
       expect(Math.abs(a.y - b.y), `${primero} y ${segundo} en la misma fila`).toBeLessThanOrEqual(2);
       expect(b.x, `${segundo} a la derecha de ${primero}`).toBeGreaterThanOrEqual(a.x + a.width);
+      for (const parte of ['.plan__precios', '.boton']) {
+        const izquierda = await caja(`[data-plan="${primero}"] ${parte}`);
+        const derecha = await caja(`[data-plan="${segundo}"] ${parte}`);
+        expect(
+          Math.abs(izquierda.y - derecha.y),
+          `${parte} de ${primero} y ${segundo} a la misma altura`,
+        ).toBeLessThan(1);
+      }
     }
     const titulo = await caja('#grupo-clientes');
     const faro = await caja('[data-plan="faro"]');
