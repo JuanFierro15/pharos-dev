@@ -87,7 +87,7 @@ final class HtaccessTest extends TestCase
 
             $this->assertSame(200, $respuesta['status'], $archivo);
             $this->assertSame('public, max-age=31536000, immutable', $respuesta['cabeceras']['cache-control'] ?? null, $archivo);
-            $this->assertSame($tipo, $respuesta['cabeceras']['content-type'] ?? $tipo, $archivo);
+            $this->assertSame($tipo, $respuesta['cabeceras']['content-type'] ?? null, $archivo);
             $this->assertEncabezados($respuesta['cabeceras'], $archivo);
         }
         // Lo demás se vuelve a pedir, y un 404 no queda guardado.

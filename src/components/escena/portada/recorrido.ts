@@ -95,9 +95,10 @@ export class Recorrido {
     p.pausa.addEventListener('click', () => this.alternarPausa(), { signal });
     const tamano = new ResizeObserver(() => this.despertar(true));
     tamano.observe(p.marco);
-    const vista = new IntersectionObserver(([e]) => {
-      this.aLaVista = e!.isIntersecting;
-      this.despertar();
+    const vista = new IntersectionObserver((cambios) => {
+      this.aLaVista = cambios.at(-1)!.isIntersecting;
+      if (this.aLaVista) this.despertar();
+      else this.salir();
     });
     vista.observe(p.escena);
     this.observadores.push(tamano, vista);
@@ -111,6 +112,20 @@ export class Recorrido {
     if (this.turno || this.corte.signal.aborted || !this.aLaVista || document.hidden) return;
     this.antes = 0;
     this.turno = requestAnimationFrame((t) => this.paso(t));
+  }
+
+  /**
+   * La escena salió de la vista, quizá de una vez y con el dibujo a medio
+   * camino. Se termina aquí: el encabezado, que va pegado arriba, quedaría
+   * encima del resto de la página.
+   */
+  private salir(): void {
+    cancelAnimationFrame(this.turno);
+    this.turno = 0;
+    this.posicion = this.avance();
+    this.acompanar();
+    // El lienzo quedó con el dibujo de antes: al volver se dibuja de nuevo.
+    this.sucio = true;
   }
 
   private alternarPausa(): void {

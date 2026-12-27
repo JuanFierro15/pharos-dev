@@ -16,6 +16,8 @@ interface Opciones {
   /** No termina de llegar hasta que la prueba llame a window.soltar(). */
   retener?: boolean;
   danar?: 'indice' | 'imagenes';
+  /** Como en una pantalla de 240 Hz: 4 ms entre un dibujo y otro (`window.lapso`). */
+  rapida?: boolean;
 }
 
 /** Fija el equipo y la red, para que la decisión no dependa de dónde corre. */
@@ -28,8 +30,14 @@ async function preparar(page: Page, opciones: Opciones = {}) {
     if (o.agente) fijar('userAgent', o.agente);
 
     // Sin tarjeta gráfica, dibujar a todo ritmo satura el equipo: 15 por segundo.
-    window.requestAnimationFrame = (paso) => window.setTimeout(() => paso(performance.now()), 66);
-    window.cancelAnimationFrame = (turno) => window.clearTimeout(turno);
+    if (o.rapida) {
+      const turno = window.requestAnimationFrame.bind(window);
+      let reloj = 0;
+      window.requestAnimationFrame = (paso) => turno(() => paso((reloj = (reloj || performance.now()) + ((window as { lapso?: number }).lapso ?? 4))));
+    } else {
+      window.requestAnimationFrame = (paso) => window.setTimeout(() => paso(performance.now()), 66);
+      window.cancelAnimationFrame = (turno) => window.clearTimeout(turno);
+    }
 
     // La gráfica de quien corre las pruebas no decide: el tiempo lo pone cada una.
     WebGL2RenderingContext.prototype.readPixels = () => {
@@ -467,6 +475,68 @@ test('PR13. El menú abierto sigue a la vista al bajar por la realista', async (
   await expect(page.locator('.encabezado')).toHaveCSS('visibility', 'hidden');
   await expect(page.locator('#menu-principal')).toHaveCSS('visibility', 'visible');
   await expect(page.locator('#menu-principal')).toHaveCSS('opacity', '1');
+});
+
+// Con position: sticky, un encabezado que no alcanzó a ocultarse se queda encima
+// de toda la página.
+for (const [salto, enlace] of [
+  ['«Ver planes»', '.portada__planes'],
+  ['el enlace a Contacto', '.navegacion a[href$="#contacto"]'],
+  ['un salto de scroll', null],
+] as const) {
+  for (const [caso, tamano, pausar] of [
+    ['con el agua andando', COMPUTADOR, false],
+    ['en pausa', COMPUTADOR, true],
+    ['en celular', CELULAR, false],
+  ] as const) {
+    test(`PR20. Al bajar de una vez con ${salto}, ${caso}, el encabezado no queda encima`, async ({ page }) => {
+      await preparar(page, { rapida: true });
+      await page.setViewportSize(tamano);
+      await page.goto('/');
+      await estado(page, 'real');
+      // Sin desplazamiento suave: la escena sale de la vista en un solo paso.
+      await page.evaluate(() => (document.documentElement.style.scrollBehavior = 'auto'));
+      if (pausar) {
+        await page.locator('.escena__pausa').click();
+        await expect(page.locator('.escena__pausa')).toHaveText(/Mover el agua/);
+      }
+      const partes = [page.locator('.encabezado'), page.locator('.escena__cel--texto')];
+      for (const vuelta of [1, 2]) {
+        await page.evaluate((selector) => {
+          (window as { lapso?: number }).lapso = 4;
+          if (selector) document.querySelector<HTMLAnchorElement>(selector)!.click();
+          else document.querySelector('#contacto')!.scrollIntoView({ behavior: 'instant' });
+        }, enlace);
+        for (const parte of partes) {
+          await expect(parte, `vuelta ${vuelta}`).toHaveCSS('visibility', 'hidden');
+          await expect(parte, `vuelta ${vuelta}`).toHaveCSS('opacity', '0');
+        }
+        // La subida no es lo que se prueba: sin esto, aquí tarda 80 dibujos.
+        await page.evaluate(() => {
+          (window as { lapso?: number }).lapso = 60;
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        });
+        for (const parte of partes) {
+          await expect(parte, `de vuelta ${vuelta}`).toHaveCSS('visibility', 'visible');
+          await expect(parte, `de vuelta ${vuelta}`).toHaveCSS('opacity', '1');
+        }
+      }
+    });
+  }
+}
+
+test('PR21. En pausa, al volver a la escena desde abajo ya es de noche', async ({ page }) => {
+  await preparar(page);
+  await page.setViewportSize(COMPUTADOR);
+  await page.goto('/');
+  await estado(page, 'real');
+  await page.locator('.escena__pausa').click();
+  await expect(page.locator('.escena__pausa')).toHaveText(/Mover el agua/);
+  const dia = await brillo(page, 0, 0.3);
+  await page.evaluate(() => document.querySelector('#contacto')!.scrollIntoView({ behavior: 'instant' }));
+  await expect(page.locator('.encabezado')).toHaveCSS('visibility', 'hidden');
+  await irA(page, 1);
+  expect(await brillo(page, 0, 0.3)).toBeLessThan(dia * 0.5);
 });
 
 test('PR14. Sin JavaScript, la portada pintada queda completa', async ({ browser }) => {

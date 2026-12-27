@@ -112,13 +112,15 @@ async function mostrar(partes: Partes, obligada: boolean): Promise<void> {
       [indice.dia, indice.noche, indice.mascara].map((lugar) => createImageBitmap(paquete.imagen(lugar)!)),
     )) as [ImageBitmap, ImageBitmap, ImageBitmap];
     const anchoFoto = dia.width;
-    if (!signal.aborted) {
+    try {
+      if (signal.aborted) return;
       lienzo.addEventListener('webglcontextlost', () => pintada('falla'), { signal });
       pintor = new Pintor(lienzo, indice);
       await pintor.preparar({ dia, noche, mascara }, signal);
+    } finally {
+      for (const foto of [dia, noche, mascara]) foto.close();
     }
-    for (const foto of [dia, noche, mascara]) foto.close();
-    if (signal.aborted || !pintor) return;
+    if (signal.aborted) return;
     const nitidez = (await nitidezPosible(partes, pintor, anchoFoto, signal)) ?? (obligada ? NITIDECES.at(-1)! : null);
     if (signal.aborted) return;
     if (nitidez === null) return pintada('equipo');
