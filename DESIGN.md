@@ -189,8 +189,8 @@ corrido. Las dos se sirven desde el propio sitio.
   linterna quede libre debajo de los botones.
 - **Headline** (600, `texto-3xl`, 1.08): el título de cada sección, máximo
   22 caracteres de ancho.
-- **Title** (600, `texto-xl`, 1.08): títulos dentro de una sección (un plan,
-  un paso).
+- **Title** (600, `texto-xl`, 1.08): títulos dentro de una sección (un paso, un
+  trabajo). El nombre de un plan va en `texto-2xl`.
 - **Lead** (500, `texto-lg`, 1.55): la propuesta del primer viewport y el
   párrafo bajo cada título de sección, máximo 52 caracteres.
 - **Body** (400, `texto-base`, 1.6): todo el texto corrido, máximo 62
@@ -316,9 +316,8 @@ cuando ya cargó la página, y nunca la reemplaza: con ahorro de datos, conexió
 lenta, un equipo que no puede o menos movimiento, la pintada es la portada. Son
 dos fotos, una de día y otra de noche, y la cámara va de una a la otra. En
 reposo solo se mueve el agua. Al bajar se va el texto, la cámara se acerca al
-faro, cae la noche y el haz cruza el mar hasta el azul de Planes. Es el único
-lugar del sitio con fotografía de paisaje: las secciones de abajo siguen con los
-planos pintados. "Pausar el agua" va abajo a la izquierda, en todo el recorrido, sobre Azul noche con
+faro, cae la noche y el haz cruza el mar hasta el azul de Planes. Planes
+sigue con recortes de las mismas fotos. "Pausar el agua" va abajo a la izquierda, en todo el recorrido, sobre Azul noche con
 transparencia; en vertical es solo el icono, con área táctil de 44 px. No usa Oro
 luz, que es de la linterna y de WhatsApp.
 

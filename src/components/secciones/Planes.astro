@@ -106,7 +106,9 @@ const textoBoton = (plan: Plan) =>
 </div>
 
 <script>
-  // Marca lo que está a menos de media pantalla de verse, una sola vez.
+  // Marca lo que está a menos de media pantalla de verse, una sola vez. Empieza
+  // con el primer scroll: si la portada mide una pantalla, el mar de Planes ya
+  // queda a esa distancia al entrar.
   const pendientes = document.querySelectorAll('[data-al-acercarse]');
   const vigia = new IntersectionObserver(
     (entradas) => {
@@ -118,7 +120,13 @@ const textoBoton = (plan: Plan) =>
     },
     { rootMargin: '50% 0px' },
   );
-  pendientes.forEach((nodo) => vigia.observe(nodo));
+  const vigilar = () => pendientes.forEach((nodo) => vigia.observe(nodo));
+  if (scrollY > 0) vigilar();
+  else addEventListener('scroll', vigilar, { once: true, passive: true });
+
+  addEventListener('beforeprint', () => {
+    pendientes.forEach((nodo) => nodo.classList.add('cerca'));
+  });
 </script>
 
 <style>
@@ -157,8 +165,8 @@ const textoBoton = (plan: Plan) =>
 
   /* El mar y las muestras quedan justo debajo de la portada: loading="lazy" los
      pediría en la primera carga. Con scripts esperan a que se acerquen; sin
-     scripts se ven desde el principio. */
-  @media (scripting: enabled) {
+     scripts o al imprimir se ven desde el principio. */
+  @media screen and (scripting: enabled) {
     .tramo--noche:not(.cerca) {
       background-image: none;
     }
@@ -185,7 +193,8 @@ const textoBoton = (plan: Plan) =>
     );
   }
 
-  .tramo--dia :global(:focus-visible) {
+  /* El visor de las ideas es oscuro y conserva el foco en oro. */
+  .tramo--dia :global(.ideas :focus-visible) {
     outline-color: var(--bronce);
   }
 
