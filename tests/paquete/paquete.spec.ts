@@ -342,7 +342,7 @@ test('PQ6. En dist/ solo van las extensiones de la lista y las versiones de los 
   symlinkSync(path.join(CASO, 'servidor'), enlace, 'junction');
   esperarRechazoDelCaso(`${enlace} no es un archivo normal.`);
   rmSync(enlace, { recursive: true });
-  for (const extension of 'avif css html ico jpg js png svg txt webp woff2 xml'.split(' ')) {
+  for (const extension of 'avif bin css html ico jpg js png svg txt webp woff2 xml'.split(' ')) {
     escribir(`dist/extras/archivo.${extension}`);
   }
   escribir('dist/extras/FOTO.JPG');

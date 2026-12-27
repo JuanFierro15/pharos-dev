@@ -348,7 +348,9 @@ test('11. _headers y .htaccess declaran los mismos seis encabezados de seguridad
 
   const textoCloudflare = readFileSync(path.join(DIST, '_headers'), 'utf8');
   const textoHtaccess = readFileSync(path.join(DIST, '.htaccess'), 'utf8');
-  const headersCloudflare = parsearHeadersCloudflare(textoCloudflare);
+  // El primer bloque es el de todas las rutas; el de /_astro/ va después.
+  const [todas, conHuella] = textoCloudflare.split('/_astro/*\n');
+  const headersCloudflare = parsearHeadersCloudflare(todas!);
   const headersHtaccess = parsearHeadersHtaccess(textoHtaccess);
 
   expect(headersCloudflare.size).toBe(6);
@@ -358,6 +360,12 @@ test('11. _headers y .htaccess declaran los mismos seis encabezados de seguridad
     expect(headersCloudflare.get(nombre), `_headers: ${nombre}`).toBe(valor);
     expect(headersHtaccess.get(nombre), `.htaccess: ${nombre}`).toBe(valor);
   }
+
+  // Lo que lleva huella en el nombre se guarda un año en los dos hostings.
+  const unAnio = 'public, max-age=31536000, immutable';
+  expect(conHuella!.trim()).toBe(`Cache-Control: ${unAnio}`);
+  expect(textoHtaccess).toContain('SetEnvIf Request_URI "/_astro/" CON_HUELLA');
+  expect(textoHtaccess).toContain(`Header set Cache-Control "${unAnio}" env=CON_HUELLA`);
 
   const condHttps = textoHtaccess.indexOf('RewriteCond %{HTTPS} off');
   const condProxy = textoHtaccess.indexOf('RewriteCond %{HTTP:X-Forwarded-Proto} !https');

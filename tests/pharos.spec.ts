@@ -1,6 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Pruebas del primer viewport y los componentes propios de Pharos Dev.
+// Pruebas del primer viewport y los componentes propios de Pharos Dev, con la
+// portada pintada. La realista, que se le pone encima, va en portada.spec.ts:
+// con ahorro de datos no se intenta.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { get: () => ({ saveData: true }) });
+  });
+});
 
 async function bajarAlFinalDeLaEscena(page: Page) {
   await page.evaluate(() => {
