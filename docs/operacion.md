@@ -403,12 +403,16 @@ plazo.
 solo queda el radicado, y con él deciden.
 
 - Mira sus eventos con la primera consulta de
-  [Ver todo lo que se ha hecho](#4-ver-todo-lo-que-se-ha-hecho).
-- Confirmen entre las dos si hay un proceso, o un reclamo ante la Superintendencia de
-  Industria y Comercio (SIC), en el que haga falta.
+  [Ver todo lo que se ha hecho](#4-ver-todo-lo-que-se-ha-hecho). **Si hay alguno de hace menos de
+  un año que no sea `conservacion` ni `vencimiento`, la prueba hace falta,** aunque el caso ya esté
+  cerrado: alguien volvió a escribir por esa solicitud después de borrados sus datos, y todavía
+  puede quejarse ante la Superintendencia de Industria y Comercio (SIC). Ese año es por
+  prudencia: no es un plazo de la ley ni de la política.
+- Confirmen entre las dos si hay un proceso, o un reclamo ante la SIC, en el que haga falta.
 
-Si hace falta, o una de las dos no está segura, consérvala un año con el comando del paso 3 y
-vuelve a mirar entonces. El motivo va igual, sin datos personales: `Hay un reclamo ante la SIC`.
+Si hace falta, o una de las dos no está segura, consérvala un año desde hoy con el comando del
+paso 3 y vuelve a mirar entonces. El motivo va igual, sin datos personales:
+`Hay un reclamo ante la SIC` o `Volvió a escribir hace menos de un año`.
 
 Si no hace falta, corre primero el comando así, que solo muestra las fechas y el plazo:
 
@@ -432,7 +436,7 @@ que exige la base; cuántos pone este sitio lo dice su política.
 | Respuesta del comando | Qué hacer |
 | --- | --- |
 | `No se borró nada: …` | dice el motivo; si es la fecha, todavía no le toca |
-| `No se cambió nada: …` | la fecha ya pasó o es hoy (mira debajo de la tabla del paso 2), pasa de 20 años (usa la fecha máxima que muestra), o ya se conserva por más tiempo |
+| `No se cambió nada: …` | la fecha ya pasó o es hoy (mira debajo de la tabla del paso 2), pasa de 20 años (usa la fecha máxima que muestra), o ya se conserva hasta esa fecha o por más tiempo |
 | `titular: configuracion invalida: plazos_anios.solicitudes.` | falta en `config.php`: copia los años de la sección 8, sin comillas, y comprueba con `php -l pharos-servidor/config.php` |
 | `titular: configuracion invalida: plazos_anios.reclamos.` | si la política no dice cuántos años, va `null`; compruébalo igual |
 | `titular: configuracion invalida: plazos_anios.prueba.` | copia los años que da la sección 8 para la prueba: un entero de 3 a 20, sin comillas; compruébalo igual |
@@ -505,9 +509,12 @@ sus eventos: una autorización revocada después sigue probando que existió, pe
 permite usar los datos.
 
 La tabla `consentimientos` no se edita nunca, y una prueba solo se borra cuando pasaron 3 años o
-más desde que se borraron los datos de esa solicitud. Cualquier otro intento lo rechaza la base
-con `consentimientos es solo de insercion`. No quites esos disparadores, y borra siempre con
-`borrar-prueba`: además respeta el plazo de la política y deja la constancia.
+más desde que se borraron los datos de esa solicitud. La base rechaza lo demás: al editar responde
+`consentimientos es solo de insercion` y, al borrar antes de tiempo, `consentimientos es solo de
+insercion hasta que venza el plazo tras suprimir la solicitud`. Si al borrar también sale el mensaje
+corto, falta una migración: corre `php pharos-servidor/migrar.php`. No quites esos
+disparadores, y borra siempre con `borrar-prueba`: además respeta el plazo de la política y deja
+la constancia.
 
 ## Publicar una versión nueva de un documento legal
 
