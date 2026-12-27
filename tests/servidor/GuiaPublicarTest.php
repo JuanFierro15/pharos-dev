@@ -550,7 +550,7 @@ final class GuiaPublicarTest extends TestCase
 
         unlink($this->cuenta . '/public_html/index.html');
         $this->assertSame(['.user.ini', 'index.html'], $this->correr(self::ACTUALIZAR, 'nuevo.tar.gz'));
-        $this->assertSame(['public_html/.user.ini' => 'ajuste', 'public_html/index.html' => $nueva, $config => self::CONFIG], $this->publicados());
+        $this->assertSame([$config => self::CONFIG, 'public_html/.user.ini' => 'ajuste', 'public_html/index.html' => $nueva], $this->publicados());
     }
 
     /** Un cambio de dominio a propósito: para, y sigue con lo que dice la guía. */
@@ -570,7 +570,7 @@ final class GuiaPublicarTest extends TestCase
         $otro = str_replace('cliente.com', 'nuevo.com', self::CONFIG);
         $this->escribir([$config => $otro]);
         $this->assertSame(['.user.ini', 'index.html'], $this->correr(self::ACTUALIZAR, 'nuevo.tar.gz', 'nuevo.com'));
-        $this->assertSame(['public_html/.user.ini' => 'ajuste', 'public_html/index.html' => $nueva, $config => $otro], $this->publicados());
+        $this->assertSame([$config => $otro, 'public_html/.user.ini' => 'ajuste', 'public_html/index.html' => $nueva], $this->publicados());
     }
 
     /**
