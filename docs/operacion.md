@@ -236,6 +236,9 @@ Al suprimir:
 - Va solicitud por solicitud: si tiene varias, repítelo con cada radicado.
 - Registra antes las otras constancias (revocación, reclamo): después de
   suprimir ya no se aceptan para ese radicado.
+- Si le quedan otras solicitudes, comprueba que el caso también las nombra y, si falta alguna,
+  anótala con el número del caso (paso 2). Así su plazo cuenta desde este contacto; si no,
+  contaría desde uno más viejo y se podrían borrar antes de tiempo.
 - La prueba de la autorización se conserva unos años más, sin nombre ni teléfono.
   Díselo en la respuesta, con el motivo y los años que dice la sección 8 de la política.
 - Después de responderle, borra también su conversación y su contacto en los dos
@@ -313,6 +316,11 @@ php pharos-servidor/titular.php vencidas
 La primera línea muestra los plazos de `config.php`. Si dice `prueba sin definir` o `prueba no
 válida`, las pruebas no salen: escribe en `plazos_anios` los años de la sección 8.
 
+Mira también los casos sin cerrar, con la consulta de cada día de
+[Ver todo lo que se ha hecho](#4-ver-todo-lo-que-se-ha-hecho). Un caso que solo nombra
+solicitudes suprimidas no frena las otras de esa persona: si hay uno así, no borres nada hasta
+que se cierre. Antes de cerrarlo, si a esa persona le quedan otras, nómbralas en el caso.
+
 **2. Mira cada una.** El sitio solo sabe de los formularios y de lo que anotaste: no ve
 WhatsApp, el correo ni quién es cliente. Saca el nombre y el teléfono en phpMyAdmin; no los
 copies a un archivo ni a una nota:
@@ -326,9 +334,26 @@ la otra, y los datos no van por chat. Si la otra no está, la solicitud la esper
 el teléfono con `buscar` (paso 1 de la sección anterior, con `set +o history` antes): así ves
 si tiene otras solicitudes.
 
+**Si tiene otras, decide por todas antes de borrar la primera,** también por las que no están en
+la lista. Al borrar una se pierde su teléfono, y si las demás lo tienen escrito de otra forma, ya
+nada dice que eran de la misma persona.
+
+1. Mira que sean suyas, con la consulta de arriba. Si el nombre es otro y no está claro,
+   pregúntenle al abogado.
+2. Si alguna tiene un caso abierto, no borres ninguna hasta cerrarlo. Tampoco si alguna es un
+   reclamo (tipo `pqr` o `datos-personales`) y la lista dice que los reclamos no tienen plazo:
+   coméntalo con la otra persona y con el abogado, y se quedan todas hasta que el plazo esté en
+   la política y en `config.php`.
+3. Busca la última vez que se supo de esa persona: la más reciente entre las fechas en que
+   llegaron todas, el `último contacto` de las que están en la lista,
+   [los eventos](#4-ver-todo-lo-que-se-ha-hecho) de cada una, que `buscar` no muestra, y el
+   WhatsApp, el correo y las llamadas de las dos. Los eventos `conservacion` y `vencimiento` no
+   cuentan: no son un contacto suyo.
+4. Con esa fecha, pasa cada una por la tabla, y conserva primero las que haya que conservar.
+
 | Qué encuentras | Qué haces |
 | --- | --- |
-| Escribió o llamó después de `último contacto`, o `buscar` muestra una solicitud suya más reciente | consérvala hasta el día siguiente a esa última vez más los años de su tipo de solicitud |
+| Escribió o llamó después de `último contacto`, o tiene otras solicitudes | consérvala hasta el día siguiente a la última vez que se supo de ella más los años de su tipo de solicitud |
 | Es cliente | consérvala un año, y vuelve a mirar entonces |
 | Fue cliente | consérvala hasta el día siguiente al fin de la relación más los años de un cliente |
 | Nada de eso | bórrala |
@@ -336,7 +361,7 @@ si tiene otras solicitudes.
 
 Los años están en la sección 8; si los reclamos tienen un plazo propio, usa ese para ellos. Si
 se cumplen varias filas, vale la fecha más lejana. Si la fecha que sale es hoy o ya pasó, esa
-fila no cuenta: si no queda ninguna otra, bórrala.
+fila no cuenta: si no queda ninguna otra, bórrala, o déjala como está si no salió en la lista.
 
 **3. Para conservarla,** con la fecha que salió de la tabla. El motivo va sin datos
 personales, como `Es cliente` o `Escribió por WhatsApp`. La fecha solo se puede alargar, así
@@ -362,8 +387,9 @@ php pharos-servidor/titular.php borrar-vencida <radicado> --atendio "Nombre y no
 Si no es el mismo, no borres nada y corrige `plazos_anios` en `config.php`.
 
 **5. Borra lo que el comando no toca:** el correo de aviso de esa solicitud, en todos los
-buzones que lo reciben, y, si con ese teléfono no queda ninguna otra solicitud ni es de un
-cliente, el chat y el contacto en los dos WhatsApp, también en las dos listas de difusión.
+buzones que lo reciben, y, si con ese teléfono no queda ninguna otra solicitud, el chat y el
+contacto en los dos WhatsApp, también en las dos listas de difusión. No los borres si son de un
+cliente, o de alguien que lo fue y todavía está en el plazo de un cliente de la sección 8.
 
 La prueba de la autorización sigue guardada, sin nombre ni teléfono, hasta que venza su propio
 plazo.
@@ -401,7 +427,7 @@ que exige la base; cuántos pone este sitio lo dice su política.
 | Respuesta del comando | Qué hacer |
 | --- | --- |
 | `No se borró nada: …` | dice el motivo; si es la fecha, todavía no le toca |
-| `No se cambió nada: …` | la fecha ya pasó o es hoy (mira debajo de la tabla del paso 2), pasa de 20 años, o ya se conserva por más tiempo |
+| `No se cambió nada: …` | la fecha ya pasó o es hoy (mira debajo de la tabla del paso 2), pasa de 20 años (usa la fecha máxima que muestra), o ya se conserva por más tiempo |
 | `titular: configuracion invalida: plazos_anios.solicitudes.` | falta en `config.php`: copia los años de la sección 8, sin comillas, y comprueba con `php -l pharos-servidor/config.php` |
 | `titular: configuracion invalida: plazos_anios.reclamos.` | si la política no dice cuántos años, va `null`; compruébalo igual |
 | `titular: configuracion invalida: plazos_anios.prueba.` | copia los años que da la sección 8 para la prueba: un entero de 3 a 20, sin comillas; compruébalo igual |

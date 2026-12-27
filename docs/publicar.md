@@ -455,5 +455,6 @@ siguen como estaban. **Para ponerlo de nuevo:**
 3. Aplica otra vez la versión de PHP (paso 5.5). Si lo retiraste antes de
    terminar el paso 6, hazlo ahora. Después corre
    `php pharos-servidor/migrar.php` (paso 7): si no falta nada, dice
-   `Sin migraciones pendientes.`
+   `Sin migraciones pendientes.` Con un paquete nuevo, revisa también las claves de
+   `config.php`, como en el paso 4 de «Subir una versión nueva».
 4. Termina con el paso 5 de «Subir una versión nueva».
