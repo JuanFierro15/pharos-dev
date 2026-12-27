@@ -101,8 +101,19 @@ Marca incompleta que se conserva y se amplía:
 
 ## Evidence on Hand
 
-Trabajos previos, todos **proyectos universitarios** (Universidad
-Surcolombiana), nunca presentados como clientes:
+Sitios de muestra publicados, de **negocios ficticios** (la página lo dice en
+cada uno):
+
+- **Barbería Bahareque:** <https://barberia-bahareque.pages.dev>.
+- **Leña y Totumo** (asadero): <https://lena-y-totumo.pages.dev>.
+
+Ideas de diseño de esos dos negocios que no se construyeron, y que el plan
+Faro muestra solo como imagen: La portada y Penumbra (barbería), El palo de
+totumo y Kilómetro 0 (restaurante). Sus fotos son de Burst y Unsplash, con
+licencia de uso comercial; ninguna persona de las fotos avala el servicio.
+
+Proyectos **universitarios** (Universidad Surcolombiana), nunca presentados
+como clientes:
 
 - **Sportify:** reservas de canchas de vóley playa, pádel y fútbol (React y
   Foundation, materia Lenguajes para la Web). Publicado en
@@ -118,8 +129,8 @@ Surcolombiana), nunca presentados como clientes:
 Se irán agregando más trabajos a medida que salgan.
 
 No hay todavía clientes, testimonios, reseñas, cifras de resultados ni fotos
-del equipo: la página no los inventa. Los sitios de muestra con brief
-ficticio (barbería, restaurante) no se presentan como clientes reales.
+del equipo: la página no los inventa. Los sitios de muestra y las ideas no se
+presentan como clientes reales.
 
 ## Product Principles
 

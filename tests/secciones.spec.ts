@@ -7,6 +7,8 @@ const EXTERNOS = [
   /^https:\/\/wa\.me\//,
   /^https:\/\/proyecto-sportify\.vercel\.app(\/|$)/,
   /^https:\/\/convite-demo\.pages\.dev(\/|$)/,
+  /^https:\/\/barberia-bahareque\.pages\.dev(\/|$)/,
+  /^https:\/\/lena-y-totumo\.pages\.dev(\/|$)/,
   /^https:\/\/github\.com\//,
   /^https:\/\/www\.sic\.gov\.co(\/|$)/,
 ];
@@ -93,6 +95,7 @@ test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exact
     'Atrae más clientes con tu página web y Google Maps',
     'Faro',
     'Ágora',
+    'Un mismo negocio, dos páginas distintas',
     'Ahorra tiempo con respuestas automáticas por WhatsApp',
     'Hermes',
     'Optimiza tu negocio con sistemas a tu medida',
@@ -317,35 +320,51 @@ test('S7. Cómo trabajamos tiene cuatro pasos ordenados con su columna, título 
   await expect(page.locator('#como-trabajamos .boton--oro')).toHaveCount(0);
 });
 
-test('S8. Trabajos muestra los dos proyectos universitarios con sus enlaces externos', async ({
+test('S8. Trabajos muestra las dos demos y los dos proyectos universitarios con sus enlaces', async ({
   page,
 }) => {
   await page.goto('/');
 
   const trabajos = page.locator('#trabajos');
   const proyectos = trabajos.locator('article');
-  await expect(proyectos).toHaveCount(2);
-  await expect(trabajos.locator('h3')).toHaveText(['Sportify', 'Convite']);
-
-  const sportify = proyectos.nth(0);
-  await expect(sportify.locator('p')).toHaveText([
-    'Reservas de canchas de vóley playa, pádel y fútbol. Proyecto universitario de la Universidad Surcolombiana, hecho con React y Foundation.',
+  await expect(proyectos).toHaveCount(4);
+  await expect(trabajos.locator('h3')).toHaveText([
+    'Barbería Bahareque',
+    'Leña y Totumo',
+    'Sportify',
+    'Convite',
   ]);
-  await expect(sportify).not.toContainText('cliente');
+  await expect(trabajos.locator('.seccion__cabeza > p')).toHaveText(
+    'Dos sitios de muestra para negocios ficticios y dos proyectos universitarios, todos publicados: ábrelos y pruébalos. Los de clientes irán apareciendo aquí.',
+  );
 
-  const convite = proyectos.nth(1);
-  await expect(convite.locator('p')).toHaveText([
-    'App Android y vista web para organizar eventos familiares: invitaciones por WhatsApp con QR, confirmaciones y lista de regalos en tiempo real. Proyecto universitario de la Universidad Surcolombiana, hecho con Ionic, Angular y Supabase.',
+  // Cada uno dice, a la vista y en el mismo lugar, qué es: ninguno es un cliente.
+  await expect(proyectos.locator('.trabajo__tipo')).toHaveText([
+    'Sitio de muestra, negocio ficticio',
+    'Sitio de muestra, negocio ficticio',
+    'Proyecto de la Universidad Surcolombiana',
+    'Proyecto de la Universidad Surcolombiana',
   ]);
-  await expect(convite).not.toContainText('cliente');
+  await expect(proyectos.locator('.trabajo__texto')).toHaveText([
+    'Precios, horario y turnos de una barbería en Neiva: eliges el servicio, el día y la jornada, y el mensaje de WhatsApp queda escrito.',
+    'Carta, horario y reservas para grupos de un asadero en Neiva. La página empieza de noche y amanece mientras bajas.',
+    'Sitio para reservar canchas de vóley playa, pádel y fútbol. Lo hicimos con React y Foundation en la materia Lenguajes para la Web.',
+    'App Android y vista web para eventos familiares: invitaciones con QR, confirmaciones y regalos, con Ionic, Angular y Supabase.',
+  ]);
+  for (const proyecto of await proyectos.all()) {
+    await expect(proyecto.locator('.trabajo__tipo')).toBeVisible();
+    await expect(proyecto).not.toContainText('cliente');
+  }
 
   const enlacesEsperados = [
+    { texto: 'Ver la barbería', href: 'https://barberia-bahareque.pages.dev' },
+    { texto: 'Ver el restaurante', href: 'https://lena-y-totumo.pages.dev' },
     { texto: 'Ver el sitio', href: 'https://proyecto-sportify.vercel.app/' },
     { texto: 'Probar la demo', href: 'https://convite-demo.pages.dev/' },
     { texto: 'Ver el código', href: 'https://github.com/JuanFierro15/convite-app' },
   ];
   const enlaces = trabajos.getByRole('link');
-  await expect(enlaces).toHaveCount(3);
+  await expect(enlaces).toHaveCount(5);
   for (const esperado of enlacesEsperados) {
     const enlace = trabajos.getByRole('link', { name: esperado.texto, exact: true });
     await expect(enlace, esperado.texto).toHaveCount(1);
@@ -357,7 +376,31 @@ test('S8. Trabajos muestra los dos proyectos universitarios con sus enlaces exte
   await expect(trabajos.locator('.boton--oro')).toHaveCount(0);
 });
 
-for (const ancho of [360, 768, 1024, 1440]) {
+test('S8c. A 832 px, si un nombre ocupa dos renglones, los dos trabajos de la fila siguen alineados', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 832, height: 900 });
+  await page.goto('/');
+  const alturas = (indice: number) =>
+    page
+      .locator('#trabajos article')
+      .nth(indice)
+      .evaluate((nodo) =>
+        ['h3', '.trabajo__texto', '.boton'].map((parte) =>
+          Math.round(nodo.querySelector(parte)!.getBoundingClientRect().y + scrollY),
+        ),
+      );
+  const antes = await alturas(1);
+  await page
+    .locator('#trabajos h3')
+    .first()
+    .evaluate((titulo) => (titulo.textContent = 'Barbería Bahareque de los Andaquíes'));
+  const [izquierda, derecha] = [await alturas(0), await alturas(1)];
+  expect(derecha[1], 'el nombre largo sí ocupa dos renglones').toBeGreaterThan(antes[1] + 10);
+  expect(izquierda).toEqual(derecha);
+});
+
+for (const ancho of [360, 768, 832, 1024, 1440]) {
   test(`S8b. Cada trabajo lleva su captura 16:10, nítida y sin saltos, a ${ancho}px`, async ({
     browser,
   }) => {
@@ -371,10 +414,15 @@ for (const ancho of [360, 768, 1024, 1440]) {
       await page.goto('/');
 
       const proyectos = page.locator('#trabajos article');
-      await expect(proyectos).toHaveCount(2);
+      await expect(proyectos).toHaveCount(4);
       const alturaAntes = await page.locator('#trabajos').evaluate((nodo: HTMLElement) => nodo.offsetHeight);
 
-      for (const [i, alt] of [/^Portada del sitio de Sportify: /, /^Dos pantallas de Convite /].entries()) {
+      for (const [i, alt] of [
+        /^Portada del sitio de Barbería Bahareque: /,
+        /^Portada del sitio de Leña y Totumo: /,
+        /^Portada del sitio de Sportify: /,
+        /^Dos pantallas de Convite /,
+      ].entries()) {
         const imagen = proyectos.nth(i).locator('img');
         await expect(imagen).toHaveCount(1);
         await expect(imagen).toHaveAttribute('alt', alt);
@@ -410,11 +458,26 @@ for (const ancho of [360, 768, 1024, 1440]) {
       ).toBe(alturaAntes);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
 
-      if (ancho >= 1024) {
-        const bajos = await proyectos.evaluateAll((nodos) =>
-          nodos.map((nodo) => nodo.querySelector('.boton')!.getBoundingClientRect().bottom),
+      if (ancho >= 832) {
+        // Dos filas de dos: en cada una, todo a la misma altura y del mismo tamaño.
+        const cajas = await proyectos.evaluateAll((nodos) =>
+          nodos.map((nodo) =>
+            ['img', 'h3', '.trabajo__tipo', '.trabajo__texto', '.boton'].map((parte) => {
+              const { x, y, width } = nodo.querySelector(parte)!.getBoundingClientRect();
+              return { parte, x, y, width };
+            }),
+          ),
         );
-        expect(Math.abs(bajos[0] - bajos[1]), 'botones alineados abajo').toBeLessThan(1);
+        for (const [izquierda, derecha] of [[0, 1], [2, 3]]) {
+          for (const [i, a] of cajas[izquierda].entries()) {
+            const b = cajas[derecha][i];
+            expect(Math.abs(a.y - b.y), `${a.parte} a la misma altura`).toBeLessThan(1);
+            expect(b.x, `${a.parte} al lado`).toBeGreaterThan(a.x);
+          }
+          expect(Math.abs(cajas[izquierda][0].width - cajas[derecha][0].width)).toBeLessThan(1);
+        }
+        expect(Math.abs(cajas[0][0].x - cajas[2][0].x), 'mismas columnas').toBeLessThan(1);
+        expect(Math.abs(cajas[0][0].width - cajas[2][0].width), 'mismo tamaño').toBeLessThan(1);
       }
     } finally {
       await contexto.close();
@@ -616,6 +679,13 @@ test('S14. Con Tab se llega a los seis botones de plan en orden y Enter abre su 
     await expect(panel, `panel de ${id} cerrado`).toBeHidden();
     if (indice < ids.length - 1) {
       await page.keyboard.press('Tab');
+      // Entre Ágora y Hermes están los botones de las cuatro ideas de diseño.
+      if (id === 'agora') {
+        for (const idea of ['la-portada', 'penumbra', 'palo-de-totumo', 'kilometro-0']) {
+          await expect(page.locator(`[data-abre-idea="idea-${idea}"]`)).toBeFocused();
+          await page.keyboard.press('Tab');
+        }
+      }
     }
   }
 });
