@@ -1,0 +1,603 @@
+---
+// Lo que se recibe en cada plan: nuestra página de muestra en Faro y, en los
+// demás, un dibujo en HTML con datos inventados que se rotula como ejemplo. Es
+// una ilustración: nada recibe el foco y quien no la ve oye la descripción.
+import { Picture } from 'astro:assets';
+import { formatearPrecio, type Plan } from '../../lib/planes';
+import computador from '../../assets/trabajos/bahareque.webp';
+import celular from '../../assets/planes/bahareque-celular.webp';
+import asado from '../../assets/planes/tienda-asado.webp';
+import envueltos from '../../assets/planes/tienda-envueltos.webp';
+import sancocho from '../../assets/planes/tienda-sancocho.webp';
+import noche from '../../assets/planes/fondo-noche.webp';
+import roca from '../../assets/planes/fondo-roca.webp';
+import alba from '../../assets/planes/fondo-alba.webp';
+
+interface Props {
+  id: Plan['id'];
+}
+const { id } = Astro.props;
+
+interface Muestra {
+  fondo: ImageMetadata;
+  /** Parte de la foto que queda a la vista. */
+  encuadre: string;
+  pie: string;
+  descripcion: string;
+}
+const muestras: Partial<Record<Plan['id'], Muestra>> = {
+  faro: {
+    fondo: noche,
+    encuadre: '0% 50%',
+    pie: 'Barbería Bahareque, nuestro sitio de muestra',
+    descripcion:
+      'La página de la barbería Bahareque en un computador y en un celular: una silla de barbero verde, el título y el botón para pedir turno por WhatsApp.',
+  },
+  agora: {
+    fondo: roca,
+    encuadre: '100% 50%',
+    pie: 'Ejemplo de una tienda, con productos inventados',
+    descripcion:
+      'Una tienda en línea con tres platos y su precio, un botón para agregar cada uno y un carrito con dos productos listo para pagar.',
+  },
+  kairos: {
+    fondo: roca,
+    encuadre: '20% 50%',
+    pie: 'Ejemplo de cómo se pedirá una cita',
+    descripcion:
+      'Una conversación de WhatsApp: un cliente pregunta por turno para el sábado, recibe tres horas, escoge una y la cita queda anotada.',
+  },
+  hermes: {
+    fondo: noche,
+    encuadre: '100% 50%',
+    pie: 'Ejemplo de una conversación con el chatbot',
+    descripcion:
+      'Una conversación de WhatsApp casi a la medianoche: un cliente pregunta si abren el domingo y el chatbot responde el horario y le reserva una mesa.',
+  },
+  dedalo: {
+    fondo: alba,
+    encuadre: '0% 50%',
+    pie: 'Ejemplo de un sistema de pedidos',
+    descripcion:
+      'Una lista de los pedidos del día con su mesa, su total y su estado, y un aviso de lo que se está acabando.',
+  },
+  atenea: {
+    fondo: alba,
+    encuadre: '100% 50%',
+    pie: 'Ejemplo de un tablero, con datos inventados',
+    descripcion:
+      'Las ventas de una semana en barras, con el sábado como el mejor día, el total y el plato más vendido.',
+  },
+};
+const muestra = muestras[id];
+if (!muestra) {
+  throw new Error(`El plan "${id}" no tiene muestra.`);
+}
+
+const productos = [
+  { foto: asado, nombre: 'Asado huilense', precio: '$34.000' },
+  { foto: envueltos, nombre: 'Envueltos de maíz', precio: '$12.000' },
+  { foto: sancocho, nombre: 'Sancocho', precio: '$26.000' },
+];
+const charlas = {
+  kairos: {
+    negocio: 'Barbería Bahareque',
+    sub: 'Citas por WhatsApp',
+    mensajes: [
+      ['c', 'Hola, ¿tienen turno el sábado?', '8:14 p. m.'],
+      ['n', 'Hola. El sábado hay a las 10:00, 11:30 y 3:00. ¿Cuál te sirve?', '8:14 p. m.'],
+      ['c', '11:30, corte y barba', '8:15 p. m.'],
+      ['n', 'Listo, quedó tu cita: sábado, 11:30 a. m., corte y barba.', '8:15 p. m.'],
+    ],
+  },
+  hermes: {
+    negocio: 'Leña y Totumo',
+    sub: 'Responde a cualquier hora',
+    mensajes: [
+      ['c', '¿Abren el domingo?', '11:48 p. m.'],
+      ['n', 'Sí, de 11:00 a. m. a 5:00 p. m. ¿Quieres reservar mesa?', '11:48 p. m.'],
+      ['c', 'Sí, para 8 a la 1', '11:49 p. m.'],
+      ['n', 'Reservado: domingo, 1:00 p. m., 8 personas. Te lo recuerdo el sábado.', '11:49 p. m.'],
+    ],
+  },
+};
+const charla = id === 'kairos' || id === 'hermes' ? charlas[id] : null;
+const pedidos = [
+  ['104', 'Mesa 4', '$76.000', 'Listo', 'listo'],
+  ['105', 'Domicilio', '$34.000', 'En cocina', 'curso'],
+  ['106', 'Mesa 2', '$58.000', 'En cocina', 'curso'],
+  ['107', 'Para llevar', '$26.000', 'Nuevo', 'nuevo'],
+];
+// Ventas de cada día, en miles de pesos.
+const ventas = [
+  ['L', 310],
+  ['M', 280],
+  ['X', 350],
+  ['J', 420],
+  ['V', 690],
+  ['S', 980],
+  ['D', 870],
+] as const;
+const mejorDia = Math.max(...ventas.map(([, valor]) => valor));
+const totalVentas = ventas.reduce((suma, [, valor]) => suma + valor, 0) * 1000;
+---
+
+<figure class="muestra">
+  <div
+    class="escenario"
+    role="img"
+    aria-label={muestra.descripcion}
+    data-al-acercarse
+    data-nosnippet
+  >
+    <Picture
+      src={muestra.fondo}
+      alt=""
+      formats={['avif', 'webp']}
+      widths={[480, 800, 1200]}
+      sizes="(min-width: 48rem) 26rem, 60vw"
+      quality={55}
+      class="fondo"
+      style={`object-position: ${muestra.encuadre}`}
+    />
+    {id === 'faro' && (
+      <>
+        <div class="ventana ventana--sitio">
+          <div class="barra">
+            <i></i>
+            <i></i>
+            <i></i>
+          </div>
+          <Picture
+            src={computador}
+            alt=""
+            formats={['avif', 'webp']}
+            quality={60}
+            widths={[480, 700, 1100]}
+            sizes="(min-width: 48rem) 27rem, 68vw"
+          />
+        </div>
+        <div class="telefono">
+          <Picture
+            src={celular}
+            alt=""
+            formats={['avif', 'webp']}
+            quality={60}
+            widths={[240, 360]}
+            sizes="(min-width: 48rem) 9rem, 23vw"
+          />
+        </div>
+      </>
+    )}
+    {id === 'agora' && (
+      <div class="ventana ventana--tienda">
+        <div class="barra">
+          <i></i>
+          <i></i>
+          <i></i>
+        </div>
+        <div class="tienda">
+          <div class="tienda__cabeza">
+            <b>Leña y Totumo</b>
+            <span>Carrito (2)</span>
+          </div>
+          <div class="tienda__productos">
+            {productos.map((p) => (
+              <div class="producto">
+                <Picture
+                  src={p.foto}
+                  alt=""
+                  formats={['avif', 'webp']}
+                  quality={60}
+                  widths={[200, 280, 420]}
+                  sizes="(min-width: 48rem) 9rem, 25vw"
+                />
+                <b>{p.nombre}</b>
+                <span>{p.precio}</span>
+                <em>Agregar</em>
+              </div>
+            ))}
+          </div>
+          <div class="tienda__pie">
+            <span>2 productos</span>
+            <b>$46.000</b>
+            <em>Pagar</em>
+          </div>
+        </div>
+      </div>
+    )}
+    {charla && (
+      <div class="charla">
+        <div class="charla__cabeza">
+          <i>{charla.negocio.slice(0, 1)}</i>
+          <div>
+            <b>{charla.negocio}</b>
+            <span>{charla.sub}</span>
+          </div>
+        </div>
+        <div class="charla__mensajes">
+          {charla.mensajes.map(([de, texto, hora]) => (
+            <p class={`globo globo--${de}`}>
+              {texto} <small>{hora}</small>
+            </p>
+          ))}
+        </div>
+      </div>
+    )}
+    {id === 'dedalo' && (
+      <div class="ventana ventana--app">
+        <div class="app">
+          <div class="app__cabeza">
+            <b>Pedidos de hoy</b>
+            <em>Nuevo pedido</em>
+          </div>
+          <table>
+            <tbody>
+              {pedidos.map(([n, de, total, estado, clase]) => (
+                <tr>
+                  <td>{n}</td>
+                  <td>
+                    <b>{de}</b>
+                  </td>
+                  <td class="num">{total}</td>
+                  <td>
+                    <span class={`estado estado--${clase}`}>{estado}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div class="app__pie">
+            <span>Se está acabando:</span> <b>yuca, 4 kg</b> <b>carbón, 1 bulto</b>
+          </div>
+        </div>
+      </div>
+    )}
+    {id === 'atenea' && (
+      <div class="ventana ventana--app">
+        <div class="app">
+          <div class="app__cabeza">
+            <b>Ventas de la semana</b>
+            <span>En miles de pesos</span>
+          </div>
+          <p class="total">{formatearPrecio({ desde: false, unico: totalVentas })}</p>
+          <div class="barras">
+            {ventas.map(([dia, valor]) => (
+              <div class="dia">
+                <small>{valor === mejorDia && valor}</small>
+                <i
+                  class:list={{ mayor: valor === mejorDia }}
+                  style={`height:${(valor / mejorDia) * 8.6}em`}
+                ></i>
+                <span>{dia}</span>
+              </div>
+            ))}
+          </div>
+          <div class="app__pie">
+            <span>Lo más vendido:</span> <b>asado huilense, 38 platos</b>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+  <figcaption class="muestra__pie">{muestra.pie}</figcaption>
+</figure>
+<style>
+  .muestra {
+    display: grid;
+    gap: var(--espacio-2);
+    margin: 0;
+  }
+  .muestra__pie {
+    font-size: var(--texto-xs);
+    color: var(--marmol-tenue);
+  }
+  .escenario {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    aspect-ratio: 584 / 400;
+    overflow: hidden;
+    border-radius: var(--radio-md);
+    background: var(--azul-noche);
+    box-shadow: 0 30px 50px -30px rgb(3 12 21 / 0.9);
+  }
+  .fondo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ventana,
+  .charla,
+  .telefono {
+    position: absolute;
+    font-size: clamp(8.5px, 2.4cqw, 14px);
+    line-height: 1.35;
+    color: var(--azul-egeo);
+    background: var(--marmol);
+    border-radius: 0.45em;
+    overflow: hidden;
+    box-shadow:
+      0 2em 3.4em -1em rgb(3 12 21 / 0.75),
+      0 0 0 1px rgb(11 34 54 / 0.18);
+  }
+  .escenario :global(img) {
+    display: block;
+  }
+  .barra {
+    display: flex;
+    gap: 0.4em;
+    padding: 0.55em 0.7em;
+    background: var(--marmol-linea);
+  }
+  .barra i {
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    background: #b9ad93;
+  }
+  .ventana--sitio {
+    left: 6%;
+    top: 10%;
+    width: 74%;
+  }
+  .ventana--sitio :global(img) {
+    width: 100%;
+    height: auto;
+  }
+  .telefono {
+    right: 6%;
+    bottom: -9%;
+    width: 25%;
+    padding: 0.4em;
+    border-radius: 1.3em;
+    background: #0a1c2c;
+  }
+  .telefono :global(img) {
+    width: 100%;
+    height: auto;
+    border-radius: 1em;
+  }
+  .ventana--tienda {
+    inset: 9% 8% auto;
+  }
+  .tienda {
+    padding: 1em 1.3em 1.1em;
+  }
+  .tienda em,
+  .app em {
+    font-style: normal;
+    font-weight: 600;
+    font-size: 0.9em;
+    padding: 0.4em 0.8em;
+    border-radius: 0.2em;
+    background: var(--azul-egeo);
+    color: var(--marmol);
+  }
+  .tienda__cabeza,
+  .tienda__pie,
+  .app__cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+  }
+  .tienda__cabeza b {
+    font-family: var(--fuente-titulos);
+    font-size: 1.3em;
+  }
+  .tienda__productos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1em;
+    margin: 0.9em 0;
+  }
+  .producto {
+    display: grid;
+    gap: 0.25em;
+    justify-items: start;
+  }
+  .producto :global(img) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 5 / 4;
+    object-fit: cover;
+    border-radius: 0.25em;
+  }
+  .producto b {
+    font-size: 0.9em;
+    white-space: nowrap;
+  }
+  .producto em {
+    background: none;
+    color: var(--azul-egeo);
+    box-shadow: inset 0 0 0 1px var(--azul-egeo);
+  }
+  .tienda__pie {
+    padding-top: 0.8em;
+    border-top: 1px solid var(--marmol-linea);
+  }
+  .tienda__pie span {
+    margin-inline-end: auto;
+  }
+  .charla {
+    inset: 8% 12% auto;
+    background: #ece5d6;
+    min-height: 100%;
+  }
+  .charla__cabeza {
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    padding: 0.8em 1em;
+    background: var(--azul-egeo);
+    color: var(--marmol);
+  }
+  .charla__cabeza i {
+    display: grid;
+    place-items: center;
+    width: 2.4em;
+    height: 2.4em;
+    border-radius: 50%;
+    background: var(--marmol);
+    color: var(--azul-egeo);
+    font: 600 1em var(--fuente-titulos);
+  }
+  .charla__cabeza div {
+    display: grid;
+  }
+  .charla__cabeza span {
+    font-size: 0.86em;
+    color: var(--marmol-tenue);
+  }
+  .charla__mensajes {
+    display: grid;
+    gap: 0.7em;
+    padding: 1em 1.1em;
+    font-size: 1.1em;
+  }
+  .globo {
+    max-width: 78%;
+    padding: 0.55em 0.8em;
+    border-radius: 0.6em;
+    background: #fff;
+    box-shadow: 0 1px 1px rgb(11 34 54 / 0.14);
+  }
+  .globo--c {
+    justify-self: start;
+  }
+  .globo--n {
+    justify-self: end;
+    background: #d9f0cf;
+  }
+  .globo small {
+    font-size: 0.74em;
+    color: var(--pizarra);
+    white-space: nowrap;
+  }
+  .ventana--app {
+    inset: 12% 10% auto;
+  }
+  .app {
+    padding: 1.2em 1.4em;
+  }
+  .app__cabeza b {
+    font-size: 1.2em;
+  }
+  .app__cabeza span {
+    font-size: 0.86em;
+    color: var(--pizarra);
+  }
+  table {
+    width: 100%;
+    margin-block: 0.8em;
+    border-collapse: collapse;
+  }
+  td {
+    padding: 0.72em 0.4em;
+    border-top: 1px solid var(--marmol-linea);
+  }
+  td:first-child {
+    color: var(--pizarra);
+  }
+  td:last-child {
+    text-align: right;
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .estado {
+    display: inline-block;
+    min-width: 7em;
+    text-align: center;
+    padding: 0.2em 0.6em;
+    border-radius: 0.2em;
+    font-weight: 600;
+    font-size: 0.88em;
+  }
+  .estado--listo {
+    background: #dcebdc;
+    color: #24512f;
+  }
+  .estado--curso {
+    background: var(--oro-cielo);
+    color: #60480f;
+  }
+  .estado--nuevo {
+    background: #dbe5ee;
+    color: var(--azul-egeo);
+  }
+  .app__pie {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em 1em;
+    padding-top: 0.9em;
+    border-top: 1px solid var(--marmol-linea);
+    font-size: 0.93em;
+  }
+  .app__pie span {
+    color: var(--pizarra);
+  }
+  .total {
+    font-size: 2em;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-block: 0.15em 0;
+  }
+  .barras {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    align-items: end;
+    gap: 0.5em;
+    margin-block: 0.2em 0.9em;
+  }
+  .dia {
+    display: grid;
+    justify-items: center;
+    gap: 0.3em;
+  }
+  .dia i {
+    width: 1.7em;
+    border-radius: 0.28em 0.28em 0 0;
+    background: #8fa5b7;
+  }
+  .dia i.mayor {
+    background: var(--azul-egeo);
+  }
+  .dia span {
+    width: 100%;
+    text-align: center;
+    padding-top: 0.3em;
+    border-top: 1px solid var(--marmol-linea);
+    color: var(--pizarra);
+    font-size: 0.9em;
+  }
+  .dia small {
+    font-weight: 600;
+  }
+  @container (max-width: 30rem) {
+    .charla {
+      inset-inline: 9%;
+    }
+    .ventana--app {
+      inset: 9% 6% auto;
+    }
+    .ventana--tienda {
+      inset: 8% 5% auto;
+    }
+  }
+  @media (max-width: 47.99rem) {
+    .escenario {
+      aspect-ratio: 350 / 262;
+    }
+    .ventana,
+    .charla,
+    .telefono {
+      font-size: 2.75cqw;
+    }
+  }
+</style>

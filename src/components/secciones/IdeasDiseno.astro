@@ -108,9 +108,9 @@ const todas = negocios.flatMap(({ ideas }) => ideas);
 const nombreVentana = (id: string) => `idea-${id}`;
 ---
 
-<div class="ideas" data-seccion="ideas">
+<section class="ideas" data-seccion="ideas" aria-labelledby="titulo-ideas">
   <div class="ideas__cabeza">
-    <h3 class="ideas__titulo">Un mismo negocio, dos páginas distintas</h3>
+    <h2 id="titulo-ideas" class="ideas__titulo">Un mismo negocio, dos páginas distintas</h2>
     <p class="ideas__texto">
       En el plan Faro te mostramos dos direcciones de diseño y tú escoges una. Estas las dibujamos
       para dos negocios ficticios, con fotos de referencia: son imágenes, no páginas en línea.
@@ -176,7 +176,7 @@ const nombreVentana = (id: string) => `idea-${id}`;
       </div>
     ))
   }
-</div>
+</section>
 
 {
   todas.map((idea) => (
@@ -229,8 +229,8 @@ const nombreVentana = (id: string) => `idea-${id}`;
   .ideas {
     display: grid;
     gap: var(--espacio-7);
-    padding-block-start: var(--espacio-6);
-    border-top: var(--filete) solid var(--azul-trazo);
+    max-width: var(--ancho-max);
+    margin-inline: auto;
   }
 
   .ideas__cabeza {
@@ -240,13 +240,14 @@ const nombreVentana = (id: string) => `idea-${id}`;
 
   .ideas__titulo {
     max-width: 24ch;
-    font-size: var(--texto-2xl);
-    color: var(--marmol);
+    font-size: var(--texto-3xl);
+    color: var(--tinta);
+    text-wrap: balance;
   }
 
   .ideas__texto {
     max-width: var(--medida-texto);
-    color: var(--tinta-suave-sobre-oscuro);
+    color: var(--tinta-suave);
   }
 
   /* Título del negocio arriba y sus dos ideas debajo, del mismo tamaño, en
@@ -262,7 +263,7 @@ const nombreVentana = (id: string) => `idea-${id}`;
     font-size: var(--texto-lg);
     font-weight: 600;
     line-height: 1.3;
-    color: var(--marmol);
+    color: var(--tinta);
   }
 
   .idea {
@@ -333,14 +334,14 @@ const nombreVentana = (id: string) => `idea-${id}`;
 
   .idea__nombre {
     font-weight: 600;
-    color: var(--marmol);
+    color: var(--tinta);
   }
 
   .idea__texto {
     max-width: var(--medida-texto);
     font-size: var(--texto-sm);
     line-height: 1.5;
-    color: var(--tinta-suave-sobre-oscuro);
+    color: var(--tinta-suave);
   }
 
   /* Desde 48rem, las capturas de computador. */

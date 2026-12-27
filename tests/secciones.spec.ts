@@ -89,13 +89,13 @@ test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exact
     'Ahorra tiempo con respuestas automáticas por WhatsApp',
     'Optimiza tu negocio con sistemas a tu medida',
     'Mantén tu página al día y suma extras',
+    'Un mismo negocio, dos páginas distintas',
   ]);
 
   await expect(page.locator('#planes h2, #planes h3')).toHaveText([
     'Atrae más clientes con tu página web y Google Maps',
     'Faro',
     'Ágora',
-    'Un mismo negocio, dos páginas distintas',
     'Ahorra tiempo con respuestas automáticas por WhatsApp',
     'Kairós',
     'Hermes',
@@ -105,6 +105,7 @@ test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exact
     'Mantén tu página al día y suma extras',
     'Argos',
     'Extras',
+    'Un mismo negocio, dos páginas distintas',
   ]);
 
   await expect(page.locator('#planes article')).toHaveCount(7);
@@ -146,8 +147,8 @@ test('S3. Los siete planes y los extras muestran sus textos y precios exactos', 
     }),
   ).toBeVisible();
   await expect(kairos.locator('.plan__precio')).toHaveText([
-    /^\s*Con hasta 2 barberos o estilistas\s*\$50\.000\/mes\s*$/,
-    /^\s*Por cada barbero o estilista adicional\s*\$20\.000\/mes\s*$/,
+    /^\s*\$50\.000\/mes\s*Con hasta 2 barberos o estilistas\s*$/,
+    /^\s*\$20\.000\/mes\s*Por cada barbero o estilista adicional\s*$/,
   ]);
   await expect(kairos.locator('.plan__nota')).toHaveText(
     'Todavía no está disponible. Pide tu cupo: no pagas nada hasta que lo esté.',
@@ -716,14 +717,13 @@ test('S14. Con Tab se llega a los siete botones de plan en orden y Enter abre su
     await expect(panel, `panel de ${id} cerrado`).toBeHidden();
     if (indice < ids.length - 1) {
       await page.keyboard.press('Tab');
-      // Entre Ágora y Kairós están los botones de las cuatro ideas de diseño.
-      if (id === 'agora') {
-        for (const idea of ['la-portada', 'penumbra', 'palo-de-totumo', 'kilometro-0']) {
-          await expect(page.locator(`[data-abre-idea="idea-${idea}"]`)).toBeFocused();
-          await page.keyboard.press('Tab');
-        }
-      }
     }
+  }
+
+  // Las cuatro ideas de diseño van después de todos los planes.
+  for (const idea of ['la-portada', 'penumbra', 'palo-de-totumo', 'kilometro-0']) {
+    await page.keyboard.press('Tab');
+    await expect(page.locator(`[data-abre-idea="idea-${idea}"]`)).toBeFocused();
   }
 });
 

@@ -204,8 +204,9 @@ Cinzel se vuelve ilegible.
 
 **The Sin Rótulo Rule.** Nada de rótulos pequeños en mayúsculas encima de un
 título: el título en Cinzel ya es la capital. La excepción es Planes: sus
-`h2` son los de cada grupo (por SEO), y "Planes con el precio a la vista" es
-un rótulo dentro del párrafo, en Cinzel al tamaño `texto-2xl`, no pequeño.
+`h2` son los de cada grupo (por SEO) y el de las ideas, y "Planes con el
+precio a la vista" es un rótulo dentro del párrafo, en Cinzel al tamaño
+`texto-2xl`, no pequeño.
 
 ## Layout
 
@@ -240,8 +241,15 @@ haz del faro barre hacia los planes. Con movimiento reducido o sin
 animaciones por scroll, la escena queda fija. La interfaz es plana y usa
 sombras solo para despegar lo que se toca.
 
+Planes es una sola noche que amanece, con recortes de las fotos del faro y sin
+movimiento: arriba el agua oscura con los planes principales, luego el cielo
+que aclara con Argos y los extras, y al final el día con las ideas de diseño y
+el horizonte. La luz solo sube: después de amanecer no se vuelve al azul plano.
+Cada tramo trae su propio fondo, así el contraste no depende del alto de la
+página.
+
 El mundo pintado sigue debajo de la portada en dos lugares, con los mismos
-planos y sin movimiento: la bruma deshace el azul de Planes en el mármol de
+planos y sin movimiento: la bruma deshace el mar del amanecer en el mármol de
 "Cómo trabajamos", y Contacto empieza en el horizonte del mar y se oscurece
 hasta Azul noche, el fondo del pie. Todo texto sobre el mar lleva encima la
 capa azul que le asegura 4.5:1, también sobre la cresta de una ola.
@@ -311,13 +319,28 @@ de abajo, sin dibujar el teléfono. Siempre con datos de prueba. Los
 trabajos van en dos columnas iguales, todos con el mismo orden (imagen, nombre,
 qué es, texto y botones) y cada parte a la misma altura que la de al lado.
 
+### Muestra del plan
+Lo que se recibe, encima del nombre de cada plan principal: un escenario de
+584:400 (350:262 en el celular) con una foto del faro de fondo y, encima, la
+página de muestra o un dibujo en HTML de la tienda, el chat, los pedidos o el
+tablero. Todas miden lo mismo. Lo inventado se rotula debajo con "Ejemplo
+de…" y sus cuentas cuadran; la de un plan sin construir habla en futuro. Es una
+ilustración: se describe en texto, nada recibe el foco y sus precios no van a
+los buscadores. Carga cuando está a media pantalla de verse. Argos y los extras
+van sin muestra, porque pesan menos que los planes principales.
+
+### Precio
+Montserrat 600, entre 2.125 y 2.5rem, con "desde" y "/mes" a 1.0625rem. El
+concepto va debajo.
+
 ### Ideas de diseño
-Páginas dibujadas que no se construyeron, a todo el ancho bajo Faro y Ágora: el
-título del negocio arriba y sus dos ideas debajo, del mismo tamaño y alineadas,
-con la retícula de los trabajos. En el celular va la captura de celular. Se
-distinguen de los trabajos porque no llevan enlace: llevan debajo la barra
-"Ampliar" (nunca encima, para no tapar el diseño), que abre la página completa
-en una ventana Azul noche. La imagen completa solo se descarga al abrirla.
+Páginas dibujadas que no se construyeron, después de todos los planes y sobre
+el cielo del amanecer, con texto Azul Egeo y Pizarra: el título del negocio
+arriba y sus dos ideas debajo, del mismo tamaño y alineadas, con la retícula de
+los trabajos. En el celular va la captura de celular. Se distinguen de los
+trabajos porque no llevan enlace: llevan debajo la barra "Ampliar" (nunca
+encima, para no tapar el diseño), que abre la página completa en una ventana
+Azul noche. La imagen completa solo se descarga al abrirla.
 
 ### Pie
 Olas de filete sobre Azul noche, logo en una tinta, los dos WhatsApp, Neiva, los enlaces
