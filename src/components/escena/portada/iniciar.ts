@@ -89,7 +89,7 @@ async function mostrar(partes: Partes, obligada: boolean): Promise<void> {
     medida.addEventListener('change', () => pintada('pantalla'), { signal });
   }
 
-  const plazo = setTimeout(() => pintada('red'), PLAZO);
+  const plazo = setTimeout(() => pintada('demora'), PLAZO);
   try {
     const respuesta = await fetch(enVertical.matches ? vertical : horizontal, { signal, priority: 'low' });
     let avisar!: (p: Paquete) => void;

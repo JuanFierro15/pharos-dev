@@ -139,7 +139,7 @@ for (const [caso, tamano, archivo] of [
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 for (const [caso, opciones, motivo, tamano, movimiento, ruta] of [
-  ['con ahorro de datos', { red: { saveData: true } }, 'red'],
+  ['con ahorro de datos', { red: { saveData: true } }, 'ahorro'],
   ['con conexión 3g', { red: { effectiveType: '3g' } }, 'red'],
   ['con 1 GB de memoria', { memoria: 1 }, 'equipo'],
   ['en un iPhone', { agente: IPHONE }, 'iphone'],
@@ -240,7 +240,7 @@ test('PR18. Si lo necesario no llega en 20 segundos, se cancela la descarga', as
   await estado(page, 'cargando');
   await page.clock.runFor(21_000);
   await estado(page, 'pintada');
-  await expect(page.locator('.escena')).toHaveAttribute('data-motivo', 'red');
+  await expect(page.locator('.escena')).toHaveAttribute('data-motivo', 'demora');
   await expect.poll(() => cancelada).toBe(true);
 });
 

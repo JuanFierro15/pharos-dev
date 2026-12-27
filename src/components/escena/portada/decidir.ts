@@ -27,7 +27,7 @@ export function esIphone(equipo: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>
 }
 
 /** Por qué se queda la pintada; se anota en la escena (data-motivo). */
-export type Motivo = 'pantalla' | 'iphone' | 'posicion' | 'equipo' | 'red' | 'falla';
+export type Motivo = 'pantalla' | 'iphone' | 'posicion' | 'equipo' | 'ahorro' | 'red' | 'demora' | 'falla';
 
 /** El motivo para no bajar la realista, o null si conviene mostrarla. */
 export function motivoParaLaPintada(): Motivo | null {
@@ -43,6 +43,6 @@ export function motivoParaLaPintada(): Motivo | null {
   // La velocidad que calcula el navegador no cuenta: se queda corta en un wifi
   // normal, y esperar no cuesta nada con la pintada ya a la vista.
   const red = equipo.connection;
-  if (red?.saveData || matchMedia(POCOS_DATOS).matches) return 'red';
+  if (red?.saveData || matchMedia(POCOS_DATOS).matches) return 'ahorro';
   return red?.effectiveType && red.effectiveType !== '4g' ? 'red' : null;
 }
