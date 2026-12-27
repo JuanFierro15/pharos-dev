@@ -1,45 +1,44 @@
 // Arma la portada realista: npm run portada -- <carpeta> [horizontal|vertical]
 //
-// Por formato usa tres archivos: <material>-dia y <material>-noche (las fotos) y
-// <material>-video. Las fotos dan la primera y la última vista, en alta; el
-// video da el recorrido y el agua en reposo. Todo queda en un solo archivo en
-// src/assets/portada/. Los tiempos de corte, el ajuste fino del encuadre y el
-// peso máximo están en portada.config.json. Con "final": "video", la última
-// vista sale del video, por si no terminó igual que la foto de noche.
-// Necesita ffmpeg; solo se corre al cambiar los videos, no al compilar.
+// Por formato usa <material>-dia, <material>-noche (las fotos) y
+// <material>-video. Las fotos son lo que se ve; del video sale el movimiento del
+// agua, guardado como cuánto se aclara o se oscurece cada punto del mar. Sirve
+// igual de día y de noche. Del video sale también la noche sin el haz, que lo
+// dibuja el código para poder moverlo.
 //
-// El archivo: 4 bytes con el largo del índice, el índice en JSON y los cuadros
-// WebP seguidos. Primero van los que hacen falta para mostrar la escena.
+// La cámara va de una foto a la otra por una malla: "puntos", en
+// portada.config.json, dice dónde está cada cosa en la foto de día y dónde en la
+// de noche, en fracciones de la imagen. Todo queda en un solo archivo por
+// formato en src/assets/portada/: 4 bytes con el largo del índice, el índice en
+// JSON y las imágenes WebP seguidas.
+// Necesita ffmpeg; solo se corre al cambiar el material, no al compilar.
 import { spawn } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { availableParallelism, tmpdir } from 'node:os';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const destino = path.join(raiz, 'src', 'assets', 'portada');
-const CALIDADES = [74, 66, 58, 50, 42, 36];
 const CUADROS_POR_SEGUNDO = 12;
 const COSTURA = 0.5; // segundos en que el final del agua se funde con su inicio
-const CADA = 8; // uno de cada ocho cuadros del recorrido va primero
+const MALLA = { columnas: 32, filas: 18 };
+
+const entre = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 function correr(programa, argumentos) {
   return new Promise((bien, mal) => {
     const proceso = spawn(programa, argumentos, { stdio: ['ignore', 'pipe', 'pipe'] });
-    let salida = '';
+    const salida = [];
     let error = '';
-    proceso.stdout.on('data', (d) => (salida += d));
+    proceso.stdout.on('data', (d) => salida.push(d));
     proceso.stderr.on('data', (d) => (error += d));
-    proceso.on('error', (e) =>
-      mal(e.code === 'ENOENT' ? new Error(`No encuentro ${programa}: instala ffmpeg.`) : e),
-    );
+    proceso.on('error', (e) => mal(e.code === 'ENOENT' ? new Error(`No encuentro ${programa}: instala ffmpeg.`) : e));
     proceso.on('close', (codigo) =>
-      codigo === 0 ? bien(salida) : mal(new Error(`${programa} falló:\n${error.trim()}`)),
+      codigo === 0 ? bien(Buffer.concat(salida)) : mal(new Error(`${programa} falló:\n${error.trim()}`)),
     );
   });
 }
-
-const ffmpeg = (...argumentos) => correr('ffmpeg', ['-y', '-v', 'error', ...argumentos]);
 
 function buscar(carpeta, nombre, tipos) {
   const hallados = readdirSync(carpeta).filter(
@@ -51,216 +50,285 @@ function buscar(carpeta, nombre, tipos) {
   return path.join(carpeta, hallados[0]);
 }
 
-// Codifica los cuadros por tandas: cada ffmpeg usa un solo núcleo.
-async function aWebp(origen, salida, calidad, tandas) {
-  mkdirSync(salida, { recursive: true });
-  const total = readdirSync(origen).length;
-  const porTanda = Math.ceil(total / tandas);
-  await Promise.all(
-    Array.from({ length: Math.ceil(total / porTanda) }, (_, i) => {
-      const primero = String(i * porTanda + 1);
-      return ffmpeg('-start_number', primero, '-i', path.join(origen, '%03d.png'), '-frames:v', String(Math.min(porTanda, total - i * porTanda)),
-        '-c:v', 'libwebp', '-quality', String(calidad), '-compression_level', '4', '-start_number', primero, path.join(salida, '%03d.webp'));
-    }),
-  );
-  return leerCuadros(salida);
+/** Un tramo del video como cuadros RGB, sin el ruido de la compresión. */
+async function tramo(video, c, desde, hasta) {
+  const crudo = await correr('ffmpeg', ['-v', 'error', '-ss', String(desde), '-t', String(hasta - desde), '-i', video, '-an',
+    '-vf', `scale=${c.ancho}:${c.alto}:flags=lanczos,hqdn3d=2:2:4:4,fps=${CUADROS_POR_SEGUNDO}`, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-']);
+  const largo = c.ancho * c.alto * 3;
+  const cuadros = [];
+  for (let i = 0; i + largo <= crudo.length; i += largo) cuadros.push(crudo.subarray(i, i + largo));
+  if (cuadros.length < 6) throw new Error(`El video no tiene el tramo de ${desde} a ${hasta} s: ajusta portada.config.json.`);
+  return cuadros;
 }
 
-const pesar = (cuadros) => cuadros.reduce((suma, c) => suma + c.length, 0);
-
-function leerCuadros(carpeta) {
-  return readdirSync(carpeta).sort().map((a) => readFileSync(path.join(carpeta, a)));
-}
-
-// Lo que se mueve en el agua en reposo, como transparencia: el agua del video
-// se pone encima de la foto solo ahí, y las rocas y el faro quedan nítidos.
-async function mascaraDelAgua(origen, salida, ancho, alto) {
-  const w = Math.round(ancho / 4);
-  const h = Math.round(alto / 4);
-  const crudo = path.join(origen, '..', 'agua.gris');
-  await ffmpeg('-i', path.join(origen, '%03d.png'), '-vf', `scale=${w}:${h}:flags=area`, '-pix_fmt', 'gray', '-f', 'rawvideo', crudo);
-  const datos = readFileSync(crudo);
-  const n = datos.length / (w * h);
-  const mascara = Buffer.alloc(w * h);
-  for (let p = 0; p < w * h; p++) {
-    let suma = 0;
-    let cuadrados = 0;
-    for (let i = 0; i < n; i++) {
-      const v = datos[i * w * h + p];
-      suma += v;
-      cuadrados += v * v;
-    }
-    const desvio = Math.sqrt(Math.max(0, cuadrados / n - (suma / n) ** 2));
-    // Por debajo de 1 es ruido del video; desde 3, agua que se mueve.
-    // Arriba se desvanece para que el corte de la franja no se note.
-    const borde = Math.min(1, Math.floor(p / w) / (h * 0.06));
-    mascara[p] = Math.round(255 * borde * Math.min(1, Math.max(0, (desvio - 1) / 2)));
+/** El valor de cada punto que deja por debajo esa parte de los cuadros. */
+function percentil(cuadros, parte) {
+  const salida = Buffer.alloc(cuadros[0].length);
+  const fila = new Uint8Array(cuadros.length);
+  const cual = Math.floor((cuadros.length - 1) * parte);
+  for (let i = 0; i < salida.length; i++) {
+    for (let k = 0; k < cuadros.length; k++) fila[k] = cuadros[k][i];
+    salida[i] = fila.sort()[cual];
   }
-  const gris = path.join(origen, '..', 'mascara.gris');
-  writeFileSync(gris, mascara);
-  await ffmpeg('-f', 'rawvideo', '-pix_fmt', 'gray', '-s', `${w}x${h}`, '-i', gris,
-    '-filter_complex', '[0]dilation,dilation,gblur=sigma=2.5,split[a][b];[a][b]alphamerge,format=yuva420p',
-    '-frames:v', '1', '-c:v', 'libwebp', '-quality', '70', salida);
+  return salida;
+}
+
+function promedio(cuadros) {
+  const salida = new Float32Array(cuadros[0].length);
+  for (const cuadro of cuadros) for (let i = 0; i < salida.length; i++) salida[i] += cuadro[i];
+  return salida.map((v) => v / cuadros.length);
+}
+
+const gris = (datos, w, h) => sharp(datos, { raw: { width: w, height: h, channels: 1 } });
+const color = (datos, w, h) => sharp(datos, { raw: { width: w, height: h, channels: 3 } });
+const crudoGris = (imagen) => imagen.extractChannel(0).raw().toBuffer();
+
+function dentroDe(poligono, x, y) {
+  let si = false;
+  for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i++) {
+    const [a, b] = poligono[i];
+    const [d, e] = poligono[j];
+    if (b > y !== e > y && x < ((d - a) * (y - b)) / (e - b) + a) si = !si;
+  }
+  return si;
+}
+
+/** El mar abierto, de 0 a 255: lo demás se queda como en la foto. */
+async function mascaraDelMar({ orilla, rocas }, { ancho, alto }) {
+  const mascara = Buffer.alloc(ancho * alto);
+  for (let p = 0; p < mascara.length; p++) {
+    const x = (p % ancho) / ancho;
+    const y = Math.floor(p / ancho) / alto;
+    if (dentroDe(orilla, x, y) && !rocas.some((r) => dentroDe(r, x, y))) mascara[p] = 255;
+  }
+  return crudoGris(gris(mascara, ancho, alto).blur(2.5));
+}
+
+/** Rellena un polígono con lo que hay en su borde, como una lona tensa. */
+function rellenar(imagen, c, poligono) {
+  const { ancho, alto } = c;
+  const dentro = [];
+  for (let y = 1; y < alto - 1; y++) {
+    for (let x = 1; x < ancho - 1; x++) if (dentroDe(poligono, x / ancho, y / alto)) dentro.push(y * ancho + x);
+  }
+  const datos = Float32Array.from(imagen);
+  // Se arranca con el promedio de arriba y abajo, y se tensa por pasadas.
+  const adentro = new Uint8Array(ancho * alto);
+  for (const q of dentro) adentro[q] = 1;
+  for (let x = 0; x < ancho; x++) {
+    for (let y = 1; y < alto; y++) {
+      if (!adentro[y * ancho + x]) continue;
+      let fin = y;
+      while (adentro[fin * ancho + x]) fin++;
+      for (let canal = 0; canal < 3; canal++) {
+        const a = datos[((y - 1) * ancho + x) * 3 + canal];
+        const b = datos[(fin * ancho + x) * 3 + canal];
+        for (let k = y; k < fin; k++) datos[(k * ancho + x) * 3 + canal] = a + ((b - a) * (k - y + 1)) / (fin - y + 1);
+      }
+      y = fin;
+    }
+  }
+  for (let vuelta = 0; vuelta < 300; vuelta++) {
+    for (const q of dentro) {
+      for (let canal = 0; canal < 3; canal++) {
+        const i = q * 3 + canal;
+        const media = (datos[i - 3] + datos[i + 3] + datos[i - ancho * 3] + datos[i + ancho * 3]) / 4;
+        datos[i] += (media - datos[i]) * 1.8;
+      }
+    }
+  }
+  return Buffer.from(datos.map((v) => entre(Math.round(v), 0, 255)));
+}
+
+/** Pone la imagen del video encima de la foto en alta, solo donde diga la máscara. */
+async function combinar(foto, baja, mascara, c) {
+  const w = c.foto.ancho;
+  const h = Math.round((w * c.alto) / c.ancho);
+  const [alta, encima, parte] = await Promise.all([
+    sharp(foto).resize(w, h, { fit: 'cover' }).removeAlpha().raw().toBuffer(),
+    color(baja, c.ancho, c.alto).resize(w, h).raw().toBuffer(),
+    crudoGris(gris(mascara, c.ancho, c.alto).resize(w, h)),
+  ]);
+  for (let p = 0; p < parte.length; p++) {
+    const m = parte[p] / 255;
+    if (!m) continue;
+    // Un grano mínimo, para que el cielo liso no quede en franjas.
+    const grano = (Math.random() - 0.5) * 2 * m;
+    for (let i = p * 3; i < p * 3 + 3; i++) alta[i] = entre(Math.round(alta[i] * (1 - m) + encima[i] * m + grano), 0, 255);
+  }
+  return color(alta, w, h).webp({ quality: c.foto.calidad, effort: 6, smartSubsample: true }).toBuffer();
+}
+
+/** De la foto de día a la de noche: una lámina flexible que pasa por los puntos. */
+function deformacion(puntos, proporcion) {
+  if (!puntos.length) return (x, y) => [x, y];
+  const n = puntos.length;
+  const nucleo = (dx, dy) => {
+    const r2 = (dx * proporcion) ** 2 + dy ** 2;
+    return r2 ? r2 * Math.log(r2) : 0;
+  };
+  const m = Array.from({ length: n + 3 }, () => new Float64Array(n + 5));
+  puntos.forEach(([[x, y], [u, v]], i) => {
+    puntos.forEach(([[a, b]], j) => (m[i][j] = nucleo(x - a, y - b)));
+    // Un poco de holgura: la lámina no se retuerce por un punto mal medido.
+    m[i][i] += 0.0005;
+    [1, x, y].forEach((valor, k) => (m[i][n + k] = m[n + k][i] = valor));
+    m[i][n + 3] = u - x;
+    m[i][n + 4] = v - y;
+  });
+  for (let i = 0; i < n + 3; i++) {
+    let mayor = i;
+    for (let j = i + 1; j < n + 3; j++) if (Math.abs(m[j][i]) > Math.abs(m[mayor][i])) mayor = j;
+    [m[i], m[mayor]] = [m[mayor], m[i]];
+    for (let j = 0; j < n + 3; j++) {
+      if (j === i) continue;
+      const f = m[j][i] / m[i][i];
+      if (f) for (let k = i; k < n + 5; k++) m[j][k] -= f * m[i][k];
+    }
+  }
+  const peso = m.map((fila, i) => [fila[n + 3] / fila[i], fila[n + 4] / fila[i]]);
+  return (x, y) =>
+    [0, 1].map((eje) => {
+      let v = [x, y][eje] + peso[n][eje] + peso[n + 1][eje] * x + peso[n + 2][eje] * y;
+      puntos.forEach(([[a, b]], i) => (v += peso[i][eje] * nucleo(x - a, y - b)));
+      return v;
+    });
+}
+
+function hacerMalla(c, formato) {
+  const { columnas, filas } = MALLA;
+  const mover = deformacion(c.puntos, c.ancho / c.alto);
+  const puntos = [];
+  for (let j = 0; j <= filas; j++) for (let i = 0; i <= columnas; i++) puntos.push(mover(i / columnas, j / filas));
+  const en = (i, j) => puntos[j * (columnas + 1) + i];
+  const margen = 1e-6;
+  for (let j = 0; j <= filas; j++) {
+    if (en(0, j)[0] > margen || en(columnas, j)[0] < 1 - margen) throw new Error(`La malla de "${formato}" deja un borde vacío a un lado, en la fila ${j}.`);
+    for (let i = 0; i <= columnas; i++) {
+      if (en(i, 0)[1] > margen || en(i, filas)[1] < 1 - margen) throw new Error(`La malla de "${formato}" deja un borde vacío arriba o abajo, en la columna ${i}.`);
+      if (i && j && ((en(i, j)[0] <= en(i - 1, j)[0]) || (en(i, j)[1] <= en(i, j - 1)[1]))) {
+        throw new Error(`La malla de "${formato}" se dobla cerca de (${(i / columnas).toFixed(2)}, ${(j / filas).toFixed(2)}): revisa los puntos.`);
+      }
+    }
+  }
+  return { columnas, filas, puntos: puntos.flat().map((v) => Math.round(v * 1e4) / 1e4) };
 }
 
 const VIDEOS = ['mp4', 'mov', 'webm'];
 const FOTOS = ['png', 'jpg', 'jpeg', 'webp'];
 
-async function armar(formato, c, carpeta, trabajo) {
+async function armar(formato, c, carpeta) {
+  const malla = hacerMalla(c, formato);
   const video = buscar(carpeta, `${c.material}-video`, VIDEOS);
-  const dia = buscar(carpeta, `${c.material}-dia`, FOTOS);
-  const noche = c.foto.final === 'foto' ? buscar(carpeta, `${c.material}-noche`, FOTOS) : null;
-  const datos = JSON.parse(
-    await correr('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', video]),
-  );
-  const { width, height } = datos.streams[0];
-  const duracion = Number(datos.format.duration);
-  if (Math.abs(width / height - c.ancho / c.alto) > 0.02) {
-    throw new Error(`${path.basename(video)} mide ${width}x${height}: no tiene la proporción ${c.ancho}:${c.alto}.`);
+  const fotos = { dia: buscar(carpeta, `${c.material}-dia`, FOTOS), noche: buscar(carpeta, `${c.material}-noche`, FOTOS) };
+  for (const foto of Object.values(fotos)) {
+    const { width, height } = await sharp(foto).metadata();
+    if (Math.abs(width / height / (c.ancho / c.alto) - 1) > 0.03) {
+      throw new Error(`${path.basename(foto)} mide ${width}x${height}: no tiene la proporción ${c.ancho}:${c.alto}.`);
+    }
   }
-  if (c.recorrido.hasta > duracion + 0.1 || c.agua.desde + c.agua.dura + COSTURA > c.recorrido.desde + 0.01) {
-    throw new Error(`Los cortes de "${formato}" no caben en el video, que dura ${duracion} s: ajusta portada.config.json.`);
+  const { ancho, alto } = c;
+  const { desde, dura, franja, calidad } = c.agua;
+  const deDia = await tramo(video, c, desde, desde + dura + COSTURA);
+  const largo = dura * CUADROS_POR_SEGUNDO;
+  const costura = COSTURA * CUADROS_POR_SEGUNDO;
+  if (deDia.length < largo + costura) throw new Error(`Faltan cuadros del agua en "${formato}".`);
+  const deNoche = await tramo(video, c, c.noche.desde, c.noche.hasta);
+
+  // Las dos fotos sin olas propias donde el agua se mueve, y la noche sin haz.
+  const media = promedio(deDia);
+  const [mascaraDia, mascaraNoche] = await Promise.all([mascaraDelMar(c.mar.dia, c), mascaraDelMar(c.mar.noche, c)]);
+  let sinHaz = percentil(deNoche, 0.03);
+  const { haz } = c.noche;
+  if (haz) sinHaz = rellenar(sinHaz, c, haz.zona);
+  const fotoNoche = await sharp(fotos.noche).resize(ancho, alto, { fit: 'cover' }).removeAlpha().raw().toBuffer();
+  const cambia = Buffer.alloc(ancho * alto);
+  if (haz) {
+    // El haz va a la izquierda de la torre: ni ella ni su balcón se tocan.
+    const linterna = Math.max(...haz.zona.map(([x]) => x));
+    for (let p = 0; p < cambia.length; p++) {
+      const y = Math.floor(p / ancho) / alto;
+      const falta = (y < haz.balcon ? linterna : haz.torre) - (p % ancho) / ancho;
+      if (falta <= 0 || y > franja) continue;
+      const sobra = Math.max(...[0, 1, 2].map((i) => fotoNoche[p * 3 + i] - sinHaz[p * 3 + i]));
+      cambia[p] = Math.round(255 * entre((sobra - 1) / 3) * entre(falta / 0.012));
+    }
+  }
+  const sinHazDonde = await crudoGris(gris(cambia, ancho, alto).median(7).blur(2));
+  for (let p = 0; p < sinHazDonde.length; p++) sinHazDonde[p] = Math.max(sinHazDonde[p], mascaraNoche[p]);
+
+  // Un canal por foto, en un cuarto de tamaño y sin pérdida.
+  const dosMascaras = Buffer.alloc(ancho * alto * 3);
+  for (let p = 0; p < ancho * alto; p++) {
+    dosMascaras[p * 3] = mascaraDia[p];
+    dosMascaras[p * 3 + 1] = mascaraNoche[p];
   }
 
-  // El ajuste agranda la imagen y la corre, en fracciones del cuadro.
-  const { escala, x, y } = c.ajuste;
-  if (escala < 1 || Math.abs(x) > (escala - 1) / 2 || Math.abs(y) > (escala - 1) / 2) {
-    throw new Error(`El ajuste de "${formato}" dejaría un borde vacío: sube la escala o corre menos.`);
-  }
-  const encuadre = [
-    `scale=${Math.round(c.ancho * escala)}:${Math.round(c.alto * escala)}:flags=lanczos`,
-    `crop=${c.ancho}:${c.alto}:(iw-ow)/2-${x}*ow:(ih-oh)/2-${y}*oh`,
-    'hqdn3d=2:2:4:4',
-  ].join(',');
-
-  const crudos = { recorrido: path.join(trabajo, formato, 'recorrido'), agua: path.join(trabajo, formato, 'agua') };
-  for (const d of Object.values(crudos)) mkdirSync(d, { recursive: true });
-  const { desde, hasta, cuadros } = c.recorrido;
-  const franjaY = Math.round((c.alto * c.agua.franja) / 2) * 2;
-  const finAgua = c.agua.desde + c.agua.dura + COSTURA;
-  await Promise.all([
-    ffmpeg('-ss', String(desde), '-t', String(hasta - desde), '-i', video, '-an',
-      '-vf', `${encuadre},fps=${cuadros / (hasta - desde)}`, '-frames:v', String(cuadros), path.join(crudos.recorrido, '%03d.png')),
-    ffmpeg('-i', video, '-an', '-filter_complex',
-      `[0]${encuadre},crop=iw:ih-${franjaY}:0:${franjaY},fps=${CUADROS_POR_SEGUNDO},split[a][b];` +
-      `[a]trim=${c.agua.desde + COSTURA}:${finAgua},setpts=PTS-STARTPTS[a1];` +
-      `[b]trim=${c.agua.desde}:${c.agua.desde + COSTURA},setpts=PTS-STARTPTS[b1];` +
-      `[a1][b1]xfade=transition=fade:duration=${COSTURA}:offset=${c.agua.dura - COSTURA}`,
-      '-frames:v', String(c.agua.dura * CUADROS_POR_SEGUNDO), path.join(crudos.agua, '%03d.png')),
-  ]);
-
-  const fotos = { dia: path.join(trabajo, formato, 'dia.webp'), noche: path.join(trabajo, formato, 'noche.webp'), mascara: path.join(trabajo, formato, 'mascara.webp') };
-  const altoFoto = Math.round((c.foto.ancho * c.alto) / c.ancho);
-  const enAlta = (origen, salida) =>
-    ffmpeg('-i', origen, '-vf', `scale=${c.foto.ancho}:${altoFoto}:force_original_aspect_ratio=increase:flags=lanczos,crop=${c.foto.ancho}:${altoFoto}`,
-      '-frames:v', '1', '-c:v', 'libwebp', '-quality', String(c.foto.calidad), '-compression_level', '6', salida);
-  await Promise.all([
-    enAlta(dia, fotos.dia),
-    enAlta(noche ?? path.join(crudos.recorrido, `${String(cuadros).padStart(3, '0')}.png`), fotos.noche),
-    mascaraDelAgua(crudos.agua, fotos.mascara, c.ancho, c.alto - franjaY),
-  ]);
-  const sueltas = Object.fromEntries(Object.entries(fotos).map(([k, ruta]) => [k, readFileSync(ruta)]));
-
-  // La calidad se elige con una muestra, uno de cada diez cuadros, para no
-  // codificarlos todos en cada intento.
-  const muestra = path.join(trabajo, formato, 'muestra');
-  mkdirSync(muestra);
-  const muestras = {};
-  for (const [nombre, origen] of Object.entries(crudos)) {
-    const archivos = readdirSync(origen).sort();
-    const elegidos = archivos.filter((_, i) => i % 10 === 5);
-    muestras[nombre] = { carpeta: path.join(muestra, nombre), veces: archivos.length / elegidos.length };
-    mkdirSync(muestras[nombre].carpeta);
-    elegidos.forEach((a, i) => copyFileSync(path.join(origen, a), path.join(muestras[nombre].carpeta, `${String(i + 1).padStart(3, '0')}.png`)));
-  }
-  const pesoFotos = pesar(Object.values(sueltas));
-  const pesos = await Promise.all(
-    CALIDADES.map(async (calidad) => {
-      const partes = await Promise.all(
-        Object.entries(muestras).map(async ([nombre, m]) => pesar(await aWebp(m.carpeta, path.join(muestra, `${nombre}-${calidad}`), calidad, 1)) * m.veces),
-      );
-      return pesoFotos + partes[0] + partes[1];
+  // El agua: 128 es "igual que la foto"; más, más claro; menos, más oscuro.
+  const arriba = Math.round(alto * franja);
+  const variacion = (cuadro) => {
+    const salida = Buffer.alloc(ancho * (alto - arriba) * 3);
+    for (let i = 0, j = arriba * ancho * 3; i < salida.length; i++, j++) salida[i] = entre(Math.round((128 * (cuadro[j] + 4)) / (media[j] + 4)), 0, 255);
+    return salida;
+  };
+  const agua = await Promise.all(
+    Array.from({ length: largo }, (_, i) => {
+      const cuadro = Buffer.from(deDia[i + costura]);
+      // Los últimos se funden con lo que había antes del primero: así da la vuelta.
+      const parte = (i - (largo - costura) + 1) / (costura + 1);
+      if (parte > 0) {
+        const inicio = deDia[i - (largo - costura)];
+        for (let k = 0; k < cuadro.length; k++) cuadro[k] = Math.round(cuadro[k] * (1 - parte) + inicio[k] * parte);
+      }
+      return color(variacion(cuadro), ancho, alto - arriba).webp({ quality: calidad, effort: 5 }).toBuffer();
     }),
   );
-  const desdeCalidad = pesos.findIndex((peso) => peso <= c.presupuesto);
-  if (desdeCalidad < 0) {
-    throw new Error(`"${formato}" pasa de ${c.presupuesto} bytes incluso con la calidad más baja: pide menos cuadros o una foto más pequeña.`);
+  const [dia, noche, mascara] = await Promise.all([
+    combinar(fotos.dia, Buffer.from(media.map(Math.round)), mascaraDia, c),
+    combinar(fotos.noche, sinHaz, sinHazDonde, c),
+    color(dosMascaras, ancho, alto).resize(ancho / 4, alto / 4).webp({ lossless: true }).toBuffer(),
+  ]);
+  const archivo = empacar({ ancho, alto, franja: arriba, porSegundo: CUADROS_POR_SEGUNDO, linterna: c.linterna, malla }, { dia, mascara, noche }, agua);
+  if (archivo.length > c.presupuesto) {
+    throw new Error(`"${formato}" pesa ${archivo.length} bytes y el máximo es ${c.presupuesto}: baja la calidad en portada.config.json.`);
   }
-
-  const tandas = Math.max(1, Math.min(6, availableParallelism() - 2));
-  for (const calidad of CALIDADES.slice(desdeCalidad)) {
-    const recorrido = await aWebp(crudos.recorrido, path.join(trabajo, formato, `recorrido-${calidad}`), calidad, tandas);
-    const agua = await aWebp(crudos.agua, path.join(trabajo, formato, `agua-${calidad}`), calidad, tandas);
-    if (recorrido.length !== cuadros || agua.length !== c.agua.dura * CUADROS_POR_SEGUNDO) {
-      throw new Error(`Faltan cuadros en "${formato}": ${recorrido.length} del recorrido y ${agua.length} del agua.`);
-    }
-    const archivo = empacar(c, sueltas, recorrido, agua, franjaY);
-    if (archivo.length <= c.presupuesto) {
-      return { archivo, calidad };
-    }
-  }
-  throw new Error(`"${formato}" pasa de ${c.presupuesto} bytes incluso con la calidad más baja.`);
+  return { archivo, pesos: { dia: dia.length, noche: noche.length, agua: agua.reduce((s, a) => s + a.length, 0) } };
 }
 
-function empacar(c, fotos, recorrido, agua, franjaY) {
-  const base = recorrido.map((_, i) => i).filter((i) => i % CADA === 0 || i === recorrido.length - 1);
+function empacar(datos, { dia, mascara, noche }, agua) {
   const partes = [];
   let posicion = 0;
-  const poner = (cuadro) => {
-    partes.push(cuadro);
-    posicion += cuadro.length;
-    return [posicion - cuadro.length, cuadro.length];
+  const poner = (imagen) => {
+    partes.push(imagen);
+    posicion += imagen.length;
+    return [posicion - imagen.length, imagen.length];
   };
-  const lugares = new Array(recorrido.length);
-  // Los cuadros de base van de primeros: con ellos se mide el equipo antes de
-  // seguir bajando.
-  for (const i of base) lugares[i] = poner(recorrido[i]);
-  const dia = poner(fotos.dia);
-  const mascara = poner(fotos.mascara);
+  const lugares = { dia: poner(dia), mascara: poner(mascara), noche: poner(noche) };
+  // Con las fotos y los primeros cuadros del agua ya se puede mostrar.
   const lugaresAgua = agua.map(poner);
-  const noche = poner(fotos.noche);
-  const primeros = posicion;
-  recorrido.forEach((cuadro, i) => (lugares[i] ??= poner(cuadro)));
-  const indice = Buffer.from(
-    JSON.stringify({
-      ancho: c.ancho,
-      alto: c.alto,
-      franja: franjaY,
-      porSegundo: CUADROS_POR_SEGUNDO,
-      dia,
-      noche,
-      mascara,
-      base,
-      primeros,
-      total: posicion,
-      recorrido: lugares,
-      agua: lugaresAgua,
-    }),
-  );
-  const largo = Buffer.alloc(4);
-  largo.writeUInt32LE(indice.length);
-  return Buffer.concat([largo, indice, ...partes]);
+  const [inicio, largo] = lugaresAgua[Math.min(7, agua.length - 1)];
+  const indice = Buffer.from(JSON.stringify({ ...datos, ...lugares, agua: lugaresAgua, primeros: inicio + largo, total: posicion }));
+  const cabeza = Buffer.alloc(4);
+  cabeza.writeUInt32LE(indice.length);
+  return Buffer.concat([cabeza, indice, ...partes]);
 }
 
 const [carpeta, soloUno] = process.argv.slice(2);
-const trabajo = mkdtempSync(path.join(tmpdir(), 'portada-'));
 try {
   if (!carpeta) throw new Error('Falta la carpeta: npm run portada -- <carpeta> [horizontal|vertical]');
   const todos = JSON.parse(readFileSync(path.join(raiz, 'scripts', 'portada.config.json'), 'utf8'));
   if (soloUno && !Object.hasOwn(todos, soloUno)) throw new Error(`"${soloUno}" no es horizontal ni vertical.`);
-  const config = soloUno ? { [soloUno]: todos[soloUno] } : todos;
-  const listos = await Promise.all(
-    Object.entries(config).map(async ([formato, c]) => [formato, await armar(formato, c, path.resolve(carpeta), trabajo)]),
-  );
+  const listos = [];
+  // De a uno: cada formato ocupa cerca de 1 GB de memoria mientras se arma.
+  for (const formato of soloUno ? [soloUno] : Object.keys(todos)) listos.push([formato, await armar(formato, todos[formato], path.resolve(carpeta))]);
   // Se escribe al final: si uno falla, quedan los de antes.
   mkdirSync(destino, { recursive: true });
-  for (const [formato, { archivo, calidad }] of listos) {
+  for (const [formato, { archivo, pesos }] of listos) {
     writeFileSync(path.join(destino, `${formato}.bin`), archivo);
-    console.log(`${formato}.bin: ${(archivo.length / 1e6).toFixed(2)} MB, calidad ${calidad}`);
+    const kb = (n) => `${Math.round(n / 1000)} KB`;
+    console.log(`${formato}.bin: ${(archivo.length / 1e6).toFixed(2)} MB (día ${kb(pesos.dia)}, noche ${kb(pesos.noche)}, agua ${kb(pesos.agua)})`);
   }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
-} finally {
-  rmSync(trabajo, { recursive: true, force: true });
 }

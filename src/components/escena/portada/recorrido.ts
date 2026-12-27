@@ -1,15 +1,18 @@
-// Dibuja la portada realista en el canvas: en reposo, la foto en alta con el
-// agua en movimiento; al bajar, los cuadros del video; al final, la foto de
-// noche. El recorrido va del 0 al 1 de lo que se baja por la escena.
+// Lleva la portada realista: qué se ve según cuánto se ha bajado por la escena,
+// del 0 al 1. Arriba, la costa de día con el agua en movimiento; al bajar, la
+// cámara se acerca al faro, cae la noche y el haz barre el mar.
 import { Cuadros } from './cuadros';
 import type { Paquete } from './paquete';
+import type { Pintor, Toma } from './pintor';
 
 /** Hasta aquí la cámara está quieta: mientras tanto se va el texto. */
-const SALE = 0.14;
-/** Aquí la cámara ya llegó, y entra la foto de noche. */
-const LLEGA = 0.93;
+const SALE = 0.12;
+/** Aquí la cámara ya llegó. */
+const LLEGA = 0.82;
 /** Milisegundos en que el dibujo alcanza al scroll: alisa la rueda del ratón. */
 const SUAVIDAD = 90;
+/** Si solo se mueve el agua, basta con 30 dibujos por segundo. */
+const SOLO_AGUA = 30;
 
 const entre = (v: number, desde: number, hasta: number) => Math.min(1, Math.max(0, (v - desde) / (hasta - desde)));
 const suave = (v: number, desde: number, hasta: number) => {
@@ -28,42 +31,59 @@ export interface Partes {
   velo: HTMLElement;
 }
 
-export interface Fotos {
-  dia: ImageBitmap;
-  noche: ImageBitmap;
-  mascara: ImageBitmap;
+/** Ajusta el canvas al marco y dice dónde cae la imagen, en fracciones de él. */
+export function encajar({ marco, escenario, lienzo }: Partes, anchoFoto: number, nitidez: number): Toma['caja'] {
+  const m = marco.getBoundingClientRect();
+  const e = escenario.getBoundingClientRect();
+  // Más píxeles que la foto no se ven mejor, solo cuestan más.
+  const escala = Math.min(window.devicePixelRatio || 1, 2, anchoFoto / e.width) * nitidez;
+  const [ancho, alto] = [Math.round(m.width * escala), Math.round(m.height * escala)];
+  // Cambiar el tamaño borra el canvas: solo si hace falta.
+  if (lienzo.width !== ancho) lienzo.width = ancho;
+  if (lienzo.height !== alto) lienzo.height = alto;
+  return { x: (e.left - m.left) / m.width, y: (e.top - m.top) / m.height, ancho: e.width / m.width, alto: e.height / m.height };
+}
+
+/** Lo que se ve en ese punto del recorrido. */
+export function toma(p: number, caja: Toma['caja'], mezcla = 0): Toma {
+  const camara = suave(p, SALE, LLEGA);
+  return {
+    // La escena empieza un poco más abajo que el marco, para dejarle el cielo al
+    // texto. Al avanzar, la cámara sube hasta llenar el marco.
+    caja: { ...caja, y: caja.y > 0 ? caja.y * (1 - suave(p, SALE, 0.5)) : caja.y },
+    camara,
+    oscuridad: entre(p, 0.2, 0.7),
+    luz: suave(p, 0.38, 0.68),
+    rumbo: 190 - 34 * suave(p, 0.42, 1),
+    mezcla,
+  };
 }
 
 export class Recorrido {
-  private readonly c: CanvasRenderingContext2D;
-  private readonly franja: CanvasRenderingContext2D;
   private readonly agua: Cuadros;
   private readonly corte = new AbortController();
   private readonly observadores: { disconnect(): void }[] = [];
+  /** Qué cuadro del agua tiene puesto cada textura. */
+  private readonly puestos = [-1, -1];
+  private caja: Toma['caja'];
   private turno = 0;
   private antes = 0;
+  private dibujado = 0;
   private posicion = -1;
   private reloj = 0;
   private pausado = false;
   private aLaVista = true;
   private sucio = true;
-  // Dónde cae la imagen dentro del canvas, en sus píxeles.
-  private caja = { x: 0, y: 0, ancho: 0, alto: 0 };
 
   constructor(
     private readonly p: Partes,
     private readonly paquete: Paquete,
-    private readonly camino: Cuadros,
-    private readonly fotos: Fotos,
+    private readonly pintor: Pintor,
+    private readonly anchoFoto: number,
+    private readonly nitidez: number,
   ) {
-    const { ancho, alto, franja, agua } = paquete.indice;
-    this.c = p.lienzo.getContext('2d', { alpha: false })!;
-    const suelto = document.createElement('canvas');
-    suelto.width = ancho;
-    suelto.height = alto - franja;
-    this.franja = suelto.getContext('2d')!;
-    this.agua = new Cuadros(paquete, agua, new Set(), () => this.despertar(true));
-    this.medir();
+    this.agua = new Cuadros(paquete, paquete.indice.agua);
+    this.caja = encajar(p, anchoFoto, nitidez);
 
     const { signal } = this.corte;
     const despertar = () => this.despertar();
@@ -71,10 +91,7 @@ export class Recorrido {
     window.addEventListener('pageshow', () => this.despertar(true), { signal });
     document.addEventListener('visibilitychange', despertar, { signal });
     p.pausa.addEventListener('click', () => this.alternarPausa(), { signal });
-    const tamano = new ResizeObserver(() => {
-      this.medir();
-      this.despertar(true);
-    });
+    const tamano = new ResizeObserver(() => this.despertar(true));
     tamano.observe(p.marco);
     const vista = new IntersectionObserver(([e]) => {
       this.aLaVista = e!.isIntersecting;
@@ -101,22 +118,6 @@ export class Recorrido {
     this.despertar();
   }
 
-  private medir(): void {
-    const { marco, escenario, lienzo } = this.p;
-    const m = marco.getBoundingClientRect();
-    const e = escenario.getBoundingClientRect();
-    // Más píxeles que la foto no se ven mejor, solo cuestan más.
-    const escala = Math.min(window.devicePixelRatio || 1, this.fotos.dia.width / e.width);
-    lienzo.width = Math.round(m.width * escala);
-    lienzo.height = Math.round(m.height * escala);
-    this.caja = {
-      x: (e.left - m.left) * escala,
-      y: (e.top - m.top) * escala,
-      ancho: e.width * escala,
-      alto: e.height * escala,
-    };
-  }
-
   private avance(): number {
     const e = this.p.escena.getBoundingClientRect();
     return entre(-e.top, 0, e.height - this.p.marco.offsetHeight);
@@ -133,107 +134,57 @@ export class Recorrido {
     const quieto = Math.abs(meta - this.posicion) < 0.0004;
     if (quieto) this.posicion = meta;
 
-    const aguaViva = this.posicion < SALE && !this.pausado;
-    if (aguaViva) this.reloj += lapso;
-    if (!quieto || aguaViva || this.sucio) {
+    if (!this.pausado) this.reloj += lapso;
+    if (!quieto || this.sucio || (!this.pausado && ahora - this.dibujado >= SOLO_AGUA)) {
+      if (this.sucio) this.caja = encajar(this.p, this.anchoFoto, this.nitidez);
       this.sucio = false;
-      this.dibujar();
+      this.dibujado = ahora;
+      this.pintor.dibujar(toma(this.posicion, this.caja, this.moverAgua()));
       this.acompanar();
     }
-    if ((!quieto || aguaViva) && this.aLaVista && !document.hidden) {
+    if ((!quieto || !this.pausado) && this.aLaVista && !document.hidden) {
       this.turno = requestAnimationFrame((t) => this.paso(t));
     }
   }
 
-  private dibujar(): void {
-    const { c } = this;
-    const p = this.posicion;
-    const { recorrido } = this.paquete.indice;
-    const cuadro = entre(p, SALE, LLEGA) * (recorrido.length - 1);
-    const i = Math.floor(cuadro);
-    this.camino.pedir([i, i + 1, i + 2, i - 1, i + 3, i + 4, i - 2, i + 5, i + 6, i - 3, i + 7, i - 4].filter((n) => n >= 0 && n < recorrido.length));
-
-    // En vertical la escena empieza más abajo que el marco, para dejarle el
-    // cielo al texto. Al avanzar, la cámara sube hasta llenar el marco.
-    const y = this.caja.y > 0 ? this.caja.y * (1 - suave(p, SALE, 0.5)) : this.caja.y;
-
-    const nitida = 1 - suave(p, 0.05, SALE);
-    if (nitida < 1) {
-      const uno = this.camino.tener(i);
-      const dos = this.camino.tener(i + 1);
-      if (uno && dos) {
-        this.poner(uno, y, 1);
-        this.poner(dos, y, cuadro - i);
-      } else {
-        const cercano = uno ?? this.camino.cercano(cuadro);
-        if (cercano) this.poner(cercano, y, 1);
-      }
-    }
-    if (nitida > 0) {
-      this.poner(this.fotos.dia, y, nitida);
-      this.ponerAgua(y, nitida);
-    } else {
-      this.agua.pedir([]);
-    }
-    const noche = suave(p, LLEGA, 1);
-    if (noche > 0) this.poner(this.fotos.noche, y, noche);
-    c.globalAlpha = 1;
-  }
-
-  private poner(imagen: ImageBitmap, y: number, opacidad: number): void {
-    const { c, caja } = this;
-    c.globalAlpha = opacidad;
-    // Lo que queda libre arriba se llena con el reflejo de ese mismo cielo, que
-    // es liso: así no hay corte ni rayas.
-    if (y > 0) {
-      c.save();
-      c.scale(1, -1);
-      c.drawImage(imagen, 0, 0, imagen.width, (imagen.height * y) / caja.alto, caja.x, -y - 0.5, caja.ancho, y + 0.5);
-      c.restore();
-    }
-    c.drawImage(imagen, caja.x, y, caja.ancho, caja.alto);
-  }
-
-  private ponerAgua(y: number, opacidad: number): void {
-    const { alto, franja, agua, porSegundo } = this.paquete.indice;
-    const t = ((this.reloj / 1000) * porSegundo) % agua.length;
+  /** Pone los dos cuadros del agua que tocan y dice cuánto va del segundo. */
+  private moverAgua(): number {
+    const { agua, porSegundo } = this.paquete.indice;
+    // Mientras baja el resto, la vuelta se hace con los que ya están.
+    const total = this.agua.llegaron;
+    if (total < 2) return 0;
+    const t = total === agua.length ? ((this.reloj / 1000) * porSegundo) % total : idaYVuelta((this.reloj / 1000) * porSegundo, total - 1);
     const i = Math.floor(t);
-    this.agua.pedir([0, 1, 2, 3, 4, 5].map((n) => (i + n) % agua.length));
+    const j = (i + 1) % total;
+    this.agua.pedir([i, j, (i + 2) % total, (i + 3) % total, (i + 4) % total, Math.max(0, i - 1)]);
     const uno = this.agua.tener(i);
-    const dos = this.agua.tener((i + 1) % agua.length);
+    const dos = this.agua.tener(j);
     // Si un cuadro no alcanzó a abrirse, queda el agua que ya estaba.
-    if (uno) {
-      const f = this.franja;
-      const { width, height } = f.canvas;
-      f.globalCompositeOperation = 'source-over';
-      f.globalAlpha = 1;
-      f.clearRect(0, 0, width, height);
-      f.drawImage(uno, 0, 0);
-      if (dos) {
-        f.globalAlpha = t - i;
-        f.drawImage(dos, 0, 0);
-        f.globalAlpha = 1;
-      }
-      f.globalCompositeOperation = 'destination-in';
-      f.drawImage(this.fotos.mascara, 0, 0, width, height);
-    }
-    const { caja } = this;
-    this.c.globalAlpha = opacidad;
-    this.c.drawImage(this.franja.canvas, caja.x, y + (caja.alto * franja) / alto, caja.ancho, (caja.alto * (alto - franja)) / alto);
+    if (!uno || !dos) return this.ultimaMezcla;
+    // Los pares van en una textura y los impares en la otra: así cada cuadro se
+    // sube una sola vez.
+    const primera = (i % 2) as 0 | 1;
+    const otra = (1 - primera) as 0 | 1;
+    if (this.puestos[primera] !== i) this.pintor.agua(primera, uno);
+    if (this.puestos[otra] !== j) this.pintor.agua(otra, dos);
+    this.puestos[primera] = i;
+    this.puestos[otra] = j;
+    return (this.ultimaMezcla = primera === 0 ? t - i : 1 - (t - i));
   }
+  private ultimaMezcla = 0;
 
   /** El texto y el encabezado se van antes de que caiga la noche. */
   private acompanar(): void {
-    const { texto, encabezado, pausa, velo } = this.p;
-    const irse = suave(this.posicion, 0.04, SALE);
-    for (const [parte, corrida] of [[texto, -40], [encabezado, -100], [pausa, 0]] as const) {
+    const { texto, encabezado, velo } = this.p;
+    const irse = suave(this.posicion, 0.03, SALE);
+    for (const [parte, corrida] of [[texto, -40], [encabezado, -100]] as const) {
       if (!parte) continue;
       parte.style.opacity = String(1 - irse);
-      parte.style.transform = irse > 0 && corrida ? `translateY(${irse * corrida}%)` : 'none';
+      parte.style.transform = irse > 0 ? `translateY(${irse * corrida}%)` : 'none';
       // Un botón que no se ve no recibe foco ni clics.
       parte.style.visibility = irse >= 1 ? 'hidden' : 'visible';
     }
-    velo.style.opacity = String(suave(this.posicion, 0.82, 1));
+    velo.style.opacity = String(suave(this.posicion, 0.85, 1));
   }
 
   cerrar(): void {
@@ -241,15 +192,16 @@ export class Recorrido {
     cancelAnimationFrame(this.turno);
     for (const o of this.observadores) o.disconnect();
     this.agua.cerrar();
-    this.camino.cerrar();
-    for (const f of Object.values(this.fotos) as ImageBitmap[]) f.close();
-    // Safari no suelta la memoria del canvas hasta dejarlo sin tamaño.
-    this.p.lienzo.width = this.p.lienzo.height = 0;
-    this.franja.canvas.width = this.franja.canvas.height = 0;
-    for (const parte of [this.p.texto, this.p.encabezado, this.p.pausa, this.p.velo]) {
+    for (const parte of [this.p.texto, this.p.encabezado, this.p.velo]) {
       parte?.style.removeProperty('opacity');
       parte?.style.removeProperty('transform');
       parte?.style.removeProperty('visibility');
     }
   }
+}
+
+/** De 0 a `fin` y de vuelta, sin saltos. */
+function idaYVuelta(t: number, fin: number): number {
+  const v = t % (fin * 2);
+  return Math.min(v < fin ? v : fin * 2 - v, fin - 0.001);
 }

@@ -1,8 +1,8 @@
-// El archivo de la portada realista: un índice y los cuadros WebP seguidos. Se
+// El archivo de la portada realista: un índice y las imágenes WebP seguidas. Se
 // lee a medida que llega, para mostrar la escena sin esperar el archivo entero.
 // Lo arma scripts/portada.mjs.
 
-/** Dónde empieza y cuánto mide un cuadro. */
+/** Dónde empieza y cuánto mide una imagen. */
 export type Lugar = [inicio: number, largo: number];
 
 export interface Indice {
@@ -11,15 +11,17 @@ export interface Indice {
   /** Fila donde empieza la franja del agua. */
   franja: number;
   porSegundo: number;
+  /** Dónde está la luz en cada foto, en fracciones de la imagen. */
+  linterna: { dia: [number, number]; noche: [number, number] };
+  /** Dónde queda en la foto de noche cada punto de la de día, fila por fila. */
+  malla: { columnas: number; filas: number; puntos: number[] };
   dia: Lugar;
   noche: Lugar;
+  /** El mar abierto: en rojo el de la foto de día y en verde el de la de noche. */
   mascara: Lugar;
-  /** Cuadros del recorrido que van primero, repartidos de principio a fin. */
-  base: number[];
   /** Bytes que hacen falta para mostrar la escena. */
   primeros: number;
   total: number;
-  recorrido: Lugar[];
   agua: Lugar[];
 }
 
@@ -39,7 +41,7 @@ export class Paquete {
     this.recibidos += cabe.length;
   }
 
-  /** El cuadro como imagen, o null si todavía no ha llegado. */
+  /** La imagen, o null si todavía no ha llegado. */
   imagen([inicio, largo]: Lugar): Blob | null {
     if (inicio + largo > this.recibidos) return null;
     return new Blob([this.datos.subarray(inicio, inicio + largo)], { type: 'image/webp' });

@@ -2,17 +2,18 @@
 // pintada queda como estaba: aquí no hay nada que la persona necesite.
 import horizontal from '../../../assets/portada/horizontal.bin?url';
 import vertical from '../../../assets/portada/vertical.bin?url';
-import { Cuadros } from './cuadros';
-import { MBPS_MINIMO, motivoParaLaPintada, PANTALLA, VERTICAL, type Motivo } from './decidir';
-import { leerPaquete, type Lugar, type Paquete } from './paquete';
-import { Recorrido, type Partes } from './recorrido';
+import { MBPS_MINIMO, motivoParaLaPintada, OBLIGADA, PANTALLA, VERTICAL, type Motivo } from './decidir';
+import { leerPaquete, type Paquete } from './paquete';
+import { Pintor } from './pintor';
+import { encajar, Recorrido, toma, type Partes } from './recorrido';
 
 /** Si en este tiempo no llegó lo necesario, se deja de intentar. */
 const PLAZO = 20_000;
 /** Con estos bytes ya se puede medir la descarga. */
 const MUESTRA = 256_000;
-/** Lo que puede tardar en abrirse un cuadro, uno por uno. */
-const MS_POR_CUADRO = 35;
+/** Lo que puede tardar un dibujo. Si se pasa, se prueba con menos píxeles. */
+const MS_POR_DIBUJO = 14;
+const NITIDECES = [1, 0.7, 0.5];
 
 function buscarPartes(): Partes | null {
   const escena = document.querySelector<HTMLElement>('.escena');
@@ -27,22 +28,17 @@ function buscarPartes(): Partes | null {
   return { escena, marco, escenario, lienzo, texto, pausa, velo, encabezado: document.querySelector('.encabezado') };
 }
 
-const abrir = (paquete: Paquete, lugar: Lugar) => createImageBitmap(paquete.imagen(lugar)!);
-
 /**
- * Abre cuatro cuadros, uno por uno: es la prueba de si el equipo puede. El
- * primero no cuenta, porque también paga el arranque; de los otros tres se mira
- * el del medio, para que un tropiezo suelto no decida.
+ * La mayor nitidez con que este equipo dibuja sin trabarse, o null si con
+ * ninguna. Se mide en la mitad del recorrido, donde hay más por dibujar.
  */
-async function elEquipoPuede(paquete: Paquete): Promise<boolean> {
-  const tiempos: number[] = [];
-  for (const i of paquete.indice.base.slice(0, 4)) {
-    const inicio = performance.now();
-    (await abrir(paquete, paquete.indice.recorrido[i]!)).close();
-    tiempos.push(performance.now() - inicio);
+function nitidezPosible(partes: Partes, pintor: Pintor, anchoFoto: number): number | null {
+  for (const nitidez of NITIDECES) {
+    const ms = pintor.medir(toma(0.6, encajar(partes, anchoFoto, nitidez)));
+    partes.escena.dataset.ms = ms.toFixed(1);
+    if (ms <= MS_POR_DIBUJO) return nitidez;
   }
-  const [, ...resto] = tiempos;
-  return resto.sort((a, b) => a - b)[1]! <= MS_POR_CUADRO;
+  return null;
 }
 
 /** Espera a que la persona esté arriba: la escena nunca cambia a la mitad. */
@@ -61,12 +57,12 @@ function estarArriba(signal: AbortSignal): Promise<void> {
   });
 }
 
-async function mostrar(partes: Partes): Promise<void> {
-  const { escena, encabezado } = partes;
+async function mostrar(partes: Partes, obligada: boolean): Promise<void> {
+  const { escena, encabezado, lienzo } = partes;
   const corte = new AbortController();
   const { signal } = corte;
   let recorrido: Recorrido | null = null;
-  let camino: Cuadros | null = null;
+  let pintor: Pintor | null = null;
 
   const pintada = (motivo: Motivo) => {
     if (signal.aborted) return;
@@ -74,7 +70,7 @@ async function mostrar(partes: Partes): Promise<void> {
     const pasada = escena.getBoundingClientRect().bottom <= 0;
     corte.abort();
     recorrido?.cerrar();
-    camino?.cerrar();
+    pintor?.cerrar();
     escena.dataset.portada = 'pintada';
     escena.dataset.motivo = motivo;
     if (encabezado) delete encabezado.dataset.portada;
@@ -97,53 +93,43 @@ async function mostrar(partes: Partes): Promise<void> {
   try {
     const respuesta = await fetch(enVertical.matches ? vertical : horizontal, { signal, priority: 'low' });
     const inicio = performance.now();
-    let medida = false;
-    const equipo = { prueba: null as Promise<void> | null };
+    let medida = obligada;
     let avisar!: (p: Paquete) => void;
     const primeros = new Promise<Paquete>((r) => (avisar = r));
     const lectura = leerPaquete(respuesta, (p) => {
-      const { base, recorrido: lugares, primeros: necesarios } = p.indice;
       if (!medida && p.recibidos >= MUESTRA) {
         medida = true;
         const mbps = (p.recibidos * 8) / (performance.now() - inicio) / 1000;
         if (mbps < MBPS_MINIMO) return pintada('red');
       }
-      const cuarto = lugares[base[3]!]!;
-      if (!equipo.prueba && p.recibidos >= cuarto[0] + cuarto[1]) {
-        equipo.prueba = elEquipoPuede(p).then((puede) => {
-          if (!puede) pintada('equipo');
-        });
-      }
-      if (p.recibidos >= necesarios) avisar(p);
-      // Con la escena a la vista, lo que va llegando mejora el recorrido.
-      recorrido?.despertar(true);
+      if (p.recibidos >= p.indice.primeros) avisar(p);
     });
-    // Después de los primeros cuadros, un corte no daña nada: se sigue con los
-    // que alcanzaron a llegar.
+    // Con las fotos ya abajo, un corte no daña nada: el agua sigue con los
+    // cuadros que alcanzaron a llegar.
     lectura.catch(() => {});
     const paquete = await Promise.race([primeros, lectura.then(() => yaEsta(primeros))]);
-    await equipo.prueba;
-    if (signal.aborted) return;
 
     const { indice } = paquete;
-    camino = new Cuadros(paquete, indice.recorrido, new Set(indice.base), () => recorrido?.despertar(true));
-    const [dia, noche, mascara] = await Promise.all([
-      abrir(paquete, indice.dia),
-      abrir(paquete, indice.noche),
-      abrir(paquete, indice.mascara),
-      ...indice.base.map((i) => camino!.abrir(i, paquete.imagen(indice.recorrido[i]!)!)),
-    ] as [Promise<ImageBitmap>, Promise<ImageBitmap>, Promise<ImageBitmap>]);
-    clearTimeout(plazo);
-    if (!signal.aborted) await estarArriba(signal);
-    if (signal.aborted) {
-      for (const f of [dia, noche, mascara]) f.close();
-      return;
+    const [dia, noche, mascara] = (await Promise.all(
+      [indice.dia, indice.noche, indice.mascara].map((lugar) => createImageBitmap(paquete.imagen(lugar)!)),
+    )) as [ImageBitmap, ImageBitmap, ImageBitmap];
+    const anchoFoto = dia.width;
+    if (!signal.aborted) {
+      lienzo.addEventListener('webglcontextlost', () => pintada('falla'), { signal });
+      pintor = new Pintor(lienzo, indice, { dia, noche, mascara });
     }
+    for (const foto of [dia, noche, mascara]) foto.close();
+    if (signal.aborted || !pintor) return;
+    const nitidez = nitidezPosible(partes, pintor, anchoFoto) ?? (obligada ? NITIDECES.at(-1)! : null);
+    if (nitidez === null) return pintada('equipo');
+    clearTimeout(plazo);
+    await estarArriba(signal);
+    if (signal.aborted) return;
 
     // El orden importa: primero el alto nuevo, después se mide y se dibuja.
     escena.dataset.portada = 'real';
     if (encabezado) encabezado.dataset.portada = 'real';
-    recorrido = new Recorrido(partes, paquete, camino, { dia, noche, mascara });
+    recorrido = new Recorrido(partes, paquete, pintor, anchoFoto, nitidez);
   } catch {
     pintada('falla');
   } finally {
@@ -166,7 +152,7 @@ function empezar(): void {
     return;
   }
   partes.escena.dataset.portada = 'cargando';
-  void mostrar(partes);
+  void mostrar(partes, OBLIGADA);
 }
 
 function conCalma(): void {

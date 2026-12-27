@@ -1,8 +1,7 @@
-// Decodifica los cuadros que hacen falta y suelta los demás: cada uno ocupa
-// cerca de 4 MB de memoria una vez abierto.
+// Abre los cuadros del agua que hacen falta y suelta los demás.
 import type { Lugar, Paquete } from './paquete';
 
-const A_LA_VEZ = 4;
+const A_LA_VEZ = 2;
 
 export class Cuadros {
   private readonly listos = new Map<number, ImageBitmap>();
@@ -14,20 +13,21 @@ export class Cuadros {
   constructor(
     private readonly paquete: Paquete,
     private readonly lugares: Lugar[],
-    /** Los que nunca se sueltan. */
-    private readonly fijos: ReadonlySet<number>,
-    private readonly alAbrir: () => void,
   ) {}
+
+  /** Cuántos cuadros seguidos, desde el primero, ya llegaron. */
+  get llegaron(): number {
+    const falta = this.lugares.findIndex(([inicio, largo]) => inicio + largo > this.paquete.recibidos);
+    return falta < 0 ? this.lugares.length : falta;
+  }
 
   /** Pide estos cuadros, en orden de prisa, y suelta los que ya no hacen falta. */
   pedir(indices: number[]): void {
     this.querer = indices;
-    const utiles = new Set(indices);
     for (const [i, mapa] of this.listos) {
-      if (!utiles.has(i) && !this.fijos.has(i)) {
-        mapa.close();
-        this.listos.delete(i);
-      }
+      if (indices.includes(i)) continue;
+      mapa.close();
+      this.listos.delete(i);
     }
     this.avanzar();
   }
@@ -42,16 +42,13 @@ export class Cuadros {
     }
   }
 
-  async abrir(i: number, imagen: Blob): Promise<void> {
+  private async abrir(i: number, imagen: Blob): Promise<void> {
     this.pendientes.add(i);
     try {
       const mapa = await createImageBitmap(imagen);
-      // Pudo llegar tarde: ya se desmontó o la posición cambió.
-      if (this.cerrado || !(this.fijos.has(i) || this.querer.includes(i))) mapa.close();
-      else {
-        this.listos.set(i, mapa);
-        this.alAbrir();
-      }
+      // Pudo llegar tarde: ya se cerró o el agua siguió de largo.
+      if (this.cerrado || !this.querer.includes(i)) mapa.close();
+      else this.listos.set(i, mapa);
     } catch {
       this.danados.add(i);
     } finally {
@@ -62,20 +59,6 @@ export class Cuadros {
 
   tener(i: number): ImageBitmap | undefined {
     return this.listos.get(i);
-  }
-
-  /** El cuadro abierto más cercano a esa posición. */
-  cercano(posicion: number): ImageBitmap | undefined {
-    let mejor: ImageBitmap | undefined;
-    let distancia = Infinity;
-    for (const [i, mapa] of this.listos) {
-      const d = Math.abs(i - posicion);
-      if (d < distancia) {
-        distancia = d;
-        mejor = mapa;
-      }
-    }
-    return mejor;
   }
 
   cerrar(): void {

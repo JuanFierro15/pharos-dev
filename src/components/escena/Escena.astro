@@ -1,9 +1,8 @@
 ---
 // Primer viewport: la costa del faro en cinco planos pintados. Al bajar, la
-// cámara se hunde entre los planos a velocidades distintas, el enfoque pasa
-// al frente, la bruma se abre y el haz del faro barre hacia los planes. Con
-// movimiento reducido, o sin animaciones por scroll, la composición queda
-// fija. El encabezado del sitio va aparte, antes de <main>, y se monta sobre
+// cámara se hunde entre los planos a velocidades distintas, la bruma se abre
+// y el haz del faro barre hacia los planes. Con movimiento reducido, o sin
+// animaciones por scroll, la composición queda fija. El encabezado del sitio va aparte, antes de <main>, y se monta sobre
 // el marco.
 //
 // Encima, si la conexión y el equipo dan, se funde la misma costa en versión
@@ -179,7 +178,6 @@ const faro = await plano('faro', hFaro, vFaro);
     translate: -50% -50%;
     border-radius: 50%;
     background: radial-gradient(closest-side, rgb(255 236 186 / 0.85), rgb(242 200 107 / 0.35) 45%, transparent);
-    mix-blend-mode: screen;
     pointer-events: none;
   }
 
@@ -194,21 +192,11 @@ const faro = await plano('faro', hFaro, vFaro);
     height: 22%;
     transform-origin: 0 50%;
     transform: rotate(188deg);
-    /* Luz y no forma: el desenfoque va aquí y el recorte en ::before, porque
-       clip-path recorta después del filtro y dejaría el borde duro. */
-    filter: blur(5px);
-    -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
-    mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
-    mix-blend-mode: screen;
+    /* Una imagen ya suavizada: desenfocar, recortar o mezclar en vivo algo
+       que se mueve con el scroll traba los celulares. */
+    background: url('../../assets/escena/haz.webp') center / 100% 100% no-repeat;
+    will-change: transform;
     pointer-events: none;
-  }
-
-  .haz::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%);
-    background: linear-gradient(90deg, rgb(255 236 186 / 0.7), rgb(242 200 107 / 0.2) 40%, transparent 75%);
   }
 
   .escena__cel--texto {
@@ -240,8 +228,7 @@ const faro = await plano('faro', hFaro, vFaro);
   /* "Ver planes" cae en el horizonte, que cambia con el ancho: un fondo de
      mármol le asegura el contraste sobre el mar y la bruma. */
   .portada__planes {
-    background-color: rgb(253 251 245 / 0.82);
-    backdrop-filter: blur(2px);
+    background-color: rgb(253 251 245 / 0.86);
   }
 
   .portada__planes:hover {
@@ -364,7 +351,6 @@ const faro = await plano('faro', hFaro, vFaro);
       padding: 0;
       border: 0;
       background: none;
-      backdrop-filter: none;
       text-decoration: underline;
       text-decoration-color: var(--bronce);
     }
@@ -521,11 +507,11 @@ const faro = await plano('faro', hFaro, vFaro);
   }
 
   @keyframes hundir-cielo {
-    to { transform: translateY(-3%) scale(1.04); filter: blur(2px); }
+    to { transform: translateY(-3%) scale(1.04); }
   }
 
   @keyframes hundir-islas {
-    to { transform: translateY(-5%) scale(1.1); filter: blur(3px); }
+    to { transform: translateY(-5%) scale(1.1); }
   }
 
   @keyframes abrir-bruma {
