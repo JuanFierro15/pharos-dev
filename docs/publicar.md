@@ -10,7 +10,7 @@ En los comandos, cambia:
 
 | Marca | Por |
 | --- | --- |
-| `<dominio>` | el dominio, sin `https://` |
+| `<dominio>` | el dominio, en minúsculas, sin `https://` ni `www`; si lleva tilde o ñ, como lo escribe el navegador al copiar la dirección, que empieza por `xn--` |
 | `<usuario>` | el usuario de cPanel (es el nombre de la carpeta en `/home`) |
 | `<paquete>` | el nombre del `.tar.gz` |
 
@@ -72,7 +72,7 @@ otro sitio, lo reemplazaría.
    ```bash
    dominio='<dominio>'
    cd ~
-   ajeno=$(ls -A public_html 2>/dev/null | grep -vxE 'cgi-bin|\.well-known|\.htaccess|\.user\.ini|php\.ini|error_log')
+   ajeno=$(ls -A public_html 2>/dev/null | grep -vxE 'cgi-bin|\.well-known|\.ftpquota|\.htaccess|\.user\.ini|php\.ini|error_log')
    if grep -qsF -e "rel=\"canonical\" href=\"https://$dominio/\"" -e "rel=\"canonical\" href=\"https://www.$dominio/\"" public_html/index.html; then
      ajeno=''
    fi
@@ -84,7 +84,7 @@ otro sitio, lo reemplazaría.
      echo 'PARA: servidor-formulario es del sitio de un cliente'
    elif [ ! -e pharos-servidor ]; then
      echo 'SIGUE: no hay servidor del formulario en esta cuenta'
-   elif tr '"' "'" 2>/dev/null < pharos-servidor/config.php | grep -qF -e "://$dominio'" -e "://$dominio/'" -e "://www.$dominio'" -e "://www.$dominio/'"; then
+   elif tr '"' "'" 2>/dev/null < pharos-servidor/config.php | sed -E 's,(^|[^:])(//|/?\*|#).*,\1,' | grep -qF -e "'https://$dominio'" -e "'https://$dominio/'" -e "'https://www.$dominio'" -e "'https://www.$dominio/'"; then
      echo 'SIGUE: pharos-servidor es de este sitio, es una actualización'
    else
      echo 'PARA: pharos-servidor es de otro sitio, o no tiene config.php'
@@ -94,11 +94,11 @@ otro sitio, lo reemplazaría.
 **Si dice PARA, no subas nada.** Solo hay dos casos en que puedes seguir, después
 de comprobarlos con tus ojos:
 
-- lo que hay en `public_html` es la página de ejemplo del hosting, que se borra
+- lo que hay en `public_html` es la página de ejemplo del hosting, que se quita
   en el paso 5.3;
 - `pharos-servidor` la dejó a medias una publicación de este mismo sitio que no
   terminó el paso 6: no tiene `config.php`, o su `origenes` todavía tiene el dominio del
-  ejemplo, `https://pharos.example`.
+  ejemplo, `https://pharos.example`. Si tiene ese, pon `https://<dominio>` antes de seguir.
 
 En cualquier otro caso, el sitio necesita su propia cuenta de cPanel.
 
@@ -168,19 +168,12 @@ los disparadores que protegen el registro de autorizaciones.
 2. En **File Manager**, en la carpeta de inicio (`/home/<usuario>`, **no** en
    `public_html`), crea la carpeta `paquetes` y sube ahí el `.tar.gz`.
 3. Si `public_html` trae una página de ejemplo del hosting (`index.php`,
-   `default.html` o parecida), bórrala: puede salir en vez de la nuestra. Deja
-   `cgi-bin` y `.well-known`.
-4. Haz otra vez la comprobación de la cuenta si no es el mismo día. Por SSH,
-   extráelo desde la carpeta de inicio:
-
-   ```bash
-   cd ~
-   tar -xpzf paquetes/<paquete>
-   ls -A public_html
-   ```
-
-   La `p` deja los permisos que trae el paquete. Con los que pone la cuenta por
-   defecto, algunos hostings responden `403` o `500`.
+   `default.html` o parecida), quítala: puede salir en vez de la nuestra. Antes
+   ábrela en el **File Manager** y mira que sea la del hosting. Si no estás seguro,
+   no la borres y pregúntale al soporte. Deja `cgi-bin` y `.well-known`.
+4. Haz otra vez la comprobación de la cuenta si no es el mismo día. Por SSH, corre
+   el bloque del paso 3 de [Subir una versión nueva](#subir-una-versión-nueva): es
+   el mismo la primera vez. Si dice `PARA`, mira [qué hacer](#si-dice-para).
 
    En la lista deben salir `.htaccess`, `api`, `index.html` y `legal`.
 
@@ -386,7 +379,7 @@ No borres la demo hasta que pasen todas.
   del pie abren los cuatro documentos.
 
 Al terminar: cierra la issue #16 con las dos salidas, y borra el proyecto de la
-demo en Cloudflare Pages.
+demo en Cloudflare Pages y la carpeta `anterior-…` de la carpeta de inicio, que dejó la extracción.
 
 ## Subir una versión nueva
 
@@ -405,22 +398,51 @@ Si el sitio está [retirado](#retirar-el-sitio), empieza por «Para ponerlo de n
    cd ~
    (
      set -e
+     dominio='<dominio>'
      paquete='paquetes/<paquete>'
+     para() { echo "PARA: $1. No se cambió nada."; exit 1; }
+     de_este_sitio() {
+       case "$(grep -o 'rel="canonical" href="[^"]*"' | cut -d '"' -f 4)" in
+         "https://$dominio/" | "https://www.$dominio/") ;;
+         *) return 1 ;;
+       esac
+     }
      tar -tzf "$paquete" > /dev/null
+     tar -xzOf "$paquete" public_html/index.html | de_este_sitio || para "el paquete no es de $dominio"
+     [ -d public_html ] || para 'esta cuenta no tiene public_html'
+     if ! cat public_html/index.html 2>/dev/null | de_este_sitio; then
+       ajeno=$(ls -A public_html | grep -vxE 'cgi-bin|\.well-known|\.ftpquota|\.htaccess|\.user\.ini|php\.ini|error_log') || true
+       [ -z "$ajeno" ] || para "public_html tiene archivos que no son de $dominio"
+     fi
+     [ ! -e servidor-formulario ] || para 'servidor-formulario es del sitio de un cliente'
+     if [ -e pharos-servidor/config.php ]; then
+       # Sin los comentarios: el ejemplo trae un dominio en uno.
+       tr '"' "'" 2>/dev/null < pharos-servidor/config.php | sed -E 's,(^|[^:])(//|/?\*|#).*,\1,' |
+         grep -qF -e "'https://$dominio'" -e "'https://$dominio/'" -e "'https://www.$dominio'" -e "'https://www.$dominio/'" || para "pharos-servidor/config.php no es de $dominio"
+     fi
+     dentro=$(find public_html -mindepth 1 -maxdepth 1 -name '?*.*' ! -type f)
+     [ -z "$dentro" ] || para "$dentro parece la carpeta de otro dominio"
      anterior=$(mktemp -d "anterior-$(date +%Y%m%d)-XXXX")
      mkdir "$anterior/web" "$anterior/privado"
-     find public_html -mindepth 1 -maxdepth 1 ! -name cgi-bin ! -name .well-known ! -name .user.ini ! -name php.ini -exec mv -t "$anterior/web" {} +
+     find public_html -mindepth 1 -maxdepth 1 ! -name cgi-bin ! -name .well-known ! -name .user.ini ! -name php.ini ! -name index.html -exec mv -t "$anterior/web" {} +
+     if [ -e public_html/index.html ]; then cp -p public_html/index.html "$anterior/web"; fi
      if [ -d pharos-servidor ]; then
        find pharos-servidor -mindepth 1 -maxdepth 1 ! -name config.php -exec mv -t "$anterior/privado" {} +
      fi
-     tar -xpzf "$paquete"
+     # Primero la portada: dice de quién es la carpeta si esto se corta.
+     tar -xpzf "$paquete" public_html/index.html
+     tar -xpzf "$paquete" --exclude=public_html/index.html
+     ls -A public_html
    )
-   ls -A public_html
    ```
 
-   `config.php` y la base no se tocan. El sitio deja de responder unos segundos.
-   Si el nombre del paquete está mal, sale un error y no cambia nada. Con
-   cualquier otro error, corre el bloque otra vez con el paquete anterior.
+   `config.php` y la base no se tocan. El sitio falla unos segundos. Si dice `PARA`,
+   mira [qué hacer](#si-dice-para). Si el nombre del paquete está mal, sale un error y
+   no cambia nada. Con cualquier otro error, corre el bloque otra vez con el paquete
+   anterior; en la primera publicación, con el mismo.
+
+   La `p` de `-xpzf` deja los permisos que trae el paquete. Con los que pone la
+   cuenta por defecto, algunos hostings responden `403` o `500`.
 4. Aplica otra vez la versión de PHP (paso 5.5) y corre
    `php pharos-servidor/migrar.php`. Después compara
    `pharos-servidor/config.ejemplo.php` con tu `config.php`: agrega las claves que
@@ -498,3 +520,29 @@ siguen como estaban. **Para ponerlo de nuevo:**
    `Sin migraciones pendientes.` Con un paquete nuevo, revisa también las claves de
    `config.php`, como en el paso 4 de «Subir una versión nueva».
 4. Termina con el paso 5 de «Subir una versión nueva».
+
+## Si dice PARA
+
+El bloque se detuvo antes de cambiar nada, porque pondría un sitio encima de otro.
+**No borres archivos ni cambies el dominio solo para que pase.**
+
+| Dice | Qué hacer |
+| --- | --- |
+| `el paquete no es de …` | mira el dominio que escribiste, como lo pide la tabla del comienzo, y el nombre del paquete. Si los dos están bien, el paquete se armó con otro `SITIO_URL`: ármalo de nuevo (paso 5.1) |
+| `esta cuenta no tiene public_html` | mira en **Domains** qué carpeta abre el dominio. Si es otra, esta guía no sirve ahí: repite la sección «Primero» |
+| `public_html tiene archivos que no son de …` | en la primera publicación puede ser la página de ejemplo del hosting (paso 5.3). Si es un archivo que tú pusiste, como el de verificación de Google, sácalo de `public_html` y cópialo de vuelta al terminar. Si la última extracción se cortó y, fuera de los archivos del hosting, solo quedó `index.html`, está a medias: sácalo de `public_html` y corre el bloque otra vez. Si no, es otro sitio: no subas nada y repite la sección «Primero» |
+| `servidor-formulario es del sitio de un cliente` | esta guía no sirve en esa carpeta: no subas nada y repite la sección «Primero» |
+| `pharos-servidor/config.php no es de …` | mira `origenes` en ese archivo. Si dice `https://pharos.example`, nadie lo ha llenado: pon `https://<dominio>`. Si dice `http://` con el dominio de este sitio, cámbialo por `https://`. Si dice otro dominio, es de otro sitio: no lo cambies y repite la sección «Primero» |
+| `… parece la carpeta de otro dominio` | el bloque se la llevaría. Mira en **Domains** qué dominio la usa y para, como en la sección «Primero». Solo si es una carpeta de este mismo sitio, sácala de `public_html`: el paquete la trae otra vez |
+
+**Si este mismo sitio cambia de dominio,** es normal que pare: la carpeta todavía
+tiene el anterior. Comprueba en **Domains** que el dominio nuevo abre esta carpeta y que
+ningún otro dominio abre una carpeta de adentro. Mira que su `index.html` y su
+`config.php` son del dominio anterior de este sitio. Antes de retirarlo, ten el
+certificado del dominio nuevo (paso 1.2) y el paquete en `paquetes/`. Después:
+
+1. [Retira el sitio](#retirar-el-sitio) y devuelve los ajustes de PHP con el paso 1 de
+   «Para ponerlo de nuevo».
+2. Pon el dominio nuevo en `origenes`.
+3. Corre el bloque con el dominio nuevo y un paquete armado para él.
+4. Termina con los pasos 4 y 5 de «Subir una versión nueva».
