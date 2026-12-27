@@ -1,6 +1,7 @@
 ---
 // Planes agrupados por lo que necesita el negocio, con precios a la vista.
 import ElegirWhatsApp from '../base/ElegirWhatsApp.astro';
+import IdeasDiseno from './IdeasDiseno.astro';
 import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
 ---
 
@@ -37,6 +38,11 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
               </article>
             ))}
           </div>
+          {grupo.id === 'clientes' && (
+            <div class="grupo__ideas">
+              <IdeasDiseno />
+            </div>
+          )}
           {grupo.id === 'mantenimiento' && (
             <div id="extras" class="extras" data-seccion="extras">
               <h3 class="extras__titulo">Extras</h3>
@@ -204,6 +210,12 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
     .plan {
       padding-block: 0 var(--espacio-6);
       border-top: 0;
+    }
+
+    /* Las ideas van a todo el ancho: son lo que se quiere ver grande. */
+    .grupo__ideas {
+      grid-column: 1 / -1;
+      grid-row: 3;
     }
 
     .extras {

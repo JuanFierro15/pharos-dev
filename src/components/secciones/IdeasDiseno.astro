@@ -1,0 +1,531 @@
+---
+// Ideas de diseño que se dibujaron para dos negocios ficticios y no se
+// construyeron. Son imágenes: se amplían en una ventana, no se navegan.
+import { getImage } from 'astro:assets';
+import penumbraPc from '../../assets/ideas/penumbra-computador.webp';
+import penumbraCel from '../../assets/ideas/penumbra-celular.webp';
+import penumbraPcTodo from '../../assets/ideas/penumbra-computador-completa.webp';
+import penumbraCelTodo from '../../assets/ideas/penumbra-celular-completa.webp';
+import portadaPc from '../../assets/ideas/la-portada-computador.webp';
+import portadaCel from '../../assets/ideas/la-portada-celular.webp';
+import portadaPcTodo from '../../assets/ideas/la-portada-computador-completa.webp';
+import portadaCelTodo from '../../assets/ideas/la-portada-celular-completa.webp';
+import kilometroPc from '../../assets/ideas/kilometro-0-computador.webp';
+import kilometroCel from '../../assets/ideas/kilometro-0-celular.webp';
+import kilometroPcTodo from '../../assets/ideas/kilometro-0-computador-completa.webp';
+import kilometroCelTodo from '../../assets/ideas/kilometro-0-celular-completa.webp';
+import totumoPc from '../../assets/ideas/palo-de-totumo-computador.webp';
+import totumoCel from '../../assets/ideas/palo-de-totumo-celular.webp';
+import totumoPcTodo from '../../assets/ideas/palo-de-totumo-computador-completa.webp';
+import totumoCelTodo from '../../assets/ideas/palo-de-totumo-celular-completa.webp';
+
+// Hasta 48rem se muestra la versión de celular de cada idea; desde ahí, la de
+// computador.
+const CELULAR = '(max-width: 47.99rem)';
+
+async function fuente(src: ImageMetadata, widths: number[], quality: number) {
+  const imagen = await getImage({ src, widths, format: 'webp', quality });
+  return { srcset: imagen.srcSet.attribute, src: imagen.src, width: src.width, height: src.height };
+}
+
+interface Boceto {
+  id: string;
+  nombre: string;
+  texto: string;
+  /** Describe la página completa a quien no ve la imagen. */
+  alt: string;
+  grande: boolean;
+  pc: ImageMetadata;
+  cel: ImageMetadata;
+  pcTodo: ImageMetadata;
+  celTodo: ImageMetadata;
+}
+
+async function preparar(idea: Boceto) {
+  return {
+    ...idea,
+    pc: await fuente(idea.pc, [640, 960, 1440], 80),
+    cel: await fuente(idea.cel, [320, 480, 780], 80),
+    pcTodo: await fuente(idea.pcTodo, [960, 1440], 78),
+    celTodo: await fuente(idea.celTodo, [480, 780], 78),
+  };
+}
+
+const barberia = await Promise.all(
+  [
+    {
+      id: 'la-portada',
+      nombre: 'La portada',
+      texto: 'Como la tapa de una revista: el nombre gigante pasa por detrás del peinado.',
+      alt: 'Página de una barbería sobre gris claro: el nombre Bahareque en letras enormes color ladrillo detrás de un hombre de perfil con barba, la lista de cinco servicios con precio, cuatro retratos de cortes y el horario en letra gigante sobre fondo ladrillo.',
+      grande: true,
+      pc: portadaPc,
+      cel: portadaCel,
+      pcTodo: portadaPcTodo,
+      celTodo: portadaCelTodo,
+    },
+    {
+      id: 'penumbra',
+      nombre: 'Penumbra',
+      texto: 'Oscura y muy de cerca, como un anuncio de relojes: vende precisión.',
+      alt: 'Página de una barbería sobre negro: una máquina de corte color cobre junto a una oreja, cinco servicios con precio en franjas de fotos oscuras y el horario junto a unas tijeras y una navaja.',
+      grande: false,
+      pc: penumbraPc,
+      cel: penumbraCel,
+      pcTodo: penumbraPcTodo,
+      celTodo: penumbraCelTodo,
+    },
+  ].map(preparar),
+);
+
+const restaurante = await Promise.all(
+  [
+    {
+      id: 'palo-de-totumo',
+      nombre: 'El palo de totumo',
+      texto: 'Clara y tranquila: las fotos cuelgan redondas, como totumos.',
+      alt: 'Página de un restaurante sobre verde muy claro: un árbol con totumos en un círculo grande, la carta con ocho fotos redondas que cuelgan de una línea, el horno de leña, el horario y un formulario de reservas.',
+      grande: false,
+      pc: totumoPc,
+      cel: totumoCel,
+      pcTodo: totumoPcTodo,
+      celTodo: totumoCelTodo,
+    },
+    {
+      id: 'kilometro-0',
+      nombre: 'Kilómetro 0',
+      texto: 'Un aviso de carretera: el plato, el precio y por dónde es.',
+      alt: 'Página de un restaurante en bloques de color teja, amarillo y verde: el asado huilense a $34.000 junto a su foto, tres platos más con su precio en letra enorme, el horario y un formulario de reservas.',
+      grande: true,
+      pc: kilometroPc,
+      cel: kilometroCel,
+      pcTodo: kilometroPcTodo,
+      celTodo: kilometroCelTodo,
+    },
+  ].map(preparar),
+);
+
+const negocios = [
+  { id: 'barberia', titulo: 'Para una barbería', ideas: barberia },
+  { id: 'restaurante', titulo: 'Para un restaurante', ideas: restaurante },
+];
+const todas = negocios.flatMap(({ ideas }) => ideas);
+const nombreVentana = (id: string) => `idea-${id}`;
+---
+
+<div class="ideas" data-seccion="ideas">
+  <div class="ideas__cabeza">
+    <h3 class="ideas__titulo">Un mismo negocio, dos páginas distintas</h3>
+    <p class="ideas__texto">
+      En el plan Faro te mostramos dos direcciones de diseño y tú escoges una. Estas las dibujamos
+      para dos negocios ficticios, con fotos de banco: son imágenes, no páginas en línea.
+    </p>
+  </div>
+
+  {
+    negocios.map((negocio) => (
+      <div class={`par par--${negocio.id}`} role="group" aria-labelledby={`par-${negocio.id}`}>
+        <p id={`par-${negocio.id}`} class="par__titulo">
+          {negocio.titulo}
+        </p>
+        {negocio.ideas.map((idea) => (
+          <figure class:list={['idea', idea.grande ? 'idea--grande' : 'idea--chica']}>
+            <button
+              type="button"
+              class="idea__abrir"
+              data-abre-idea={nombreVentana(idea.id)}
+              aria-haspopup="dialog"
+              aria-label={`Ampliar la idea ${idea.nombre}`}
+            >
+              <span class="idea__lienzo">
+                <picture>
+                  <source
+                    media={CELULAR}
+                    type="image/webp"
+                    srcset={idea.cel.srcset}
+                    sizes="45vw"
+                    width={idea.cel.width}
+                    height={idea.cel.height}
+                  />
+                  <img
+                    src={idea.pc.src}
+                    srcset={idea.pc.srcset}
+                    sizes={
+                      idea.grande
+                        ? '(min-width: 82.6rem) 44rem, 55vw'
+                        : '(min-width: 82.6rem) 29rem, 36vw'
+                    }
+                    width={idea.pc.width}
+                    height={idea.pc.height}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    class="idea__imagen"
+                  />
+                </picture>
+              </span>
+              <span class="idea__ampliar">
+                Ampliar
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path
+                    d="M10 2h4v4M14 2 9.5 6.5M6 14H2v-4M2 14l4.5-4.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
+                </svg>
+              </span>
+            </button>
+            <figcaption class="idea__pie">
+              <span class="idea__nombre">{idea.nombre}</span>
+              <span class="idea__texto">{idea.texto}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    ))
+  }
+</div>
+
+{
+  todas.map((idea) => (
+    <dialog id={nombreVentana(idea.id)} class="visor" aria-labelledby={`${nombreVentana(idea.id)}-nombre`}>
+      <div class="visor__marco">
+        <div class="visor__barra">
+          <p class="visor__rotulo">
+            <span id={`${nombreVentana(idea.id)}-nombre`} class="visor__nombre">
+              {idea.nombre}
+            </span>
+            <span class="visor__nota">Idea en imagen de un negocio ficticio</span>
+          </p>
+          <button type="button" class="boton boton--filete visor__cerrar" data-cierra-idea>
+            Cerrar
+          </button>
+        </div>
+        <div class="visor__lienzo" tabindex="0" role="region" aria-label={`Página completa de ${idea.nombre}`}>
+          <picture>
+            <source
+              media={CELULAR}
+              type="image/webp"
+              srcset={idea.celTodo.srcset}
+              sizes="100vw"
+              width={idea.celTodo.width}
+              height={idea.celTodo.height}
+            />
+            <img
+              src={idea.pcTodo.src}
+              srcset={idea.pcTodo.srcset}
+              sizes="(min-width: 84rem) 80rem, 95vw"
+              width={idea.pcTodo.width}
+              height={idea.pcTodo.height}
+              alt={idea.alt}
+              loading="lazy"
+              decoding="async"
+              class="visor__imagen"
+            />
+          </picture>
+        </div>
+      </div>
+    </dialog>
+  ))
+}
+
+<script>
+  import '../../lib/visor-ideas';
+</script>
+
+<style>
+  .ideas {
+    display: grid;
+    gap: var(--espacio-7);
+    padding-block: var(--espacio-6);
+    border-top: var(--filete) solid var(--azul-trazo);
+  }
+
+  .ideas__cabeza {
+    display: grid;
+    gap: var(--espacio-3);
+  }
+
+  .ideas__titulo {
+    max-width: 24ch;
+    font-size: var(--texto-2xl);
+    color: var(--marmol);
+  }
+
+  .ideas__texto {
+    max-width: var(--medida-texto);
+    color: var(--tinta-suave-sobre-oscuro);
+  }
+
+  /* Celular: las dos ideas del mismo negocio, una al lado de la otra. La
+     segunda baja un poco para que se lean como dos caminos, no como una lista. */
+  .par {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--espacio-4);
+    align-items: start;
+  }
+
+  .par__titulo {
+    grid-column: 1 / -1;
+    font-size: var(--texto-lg);
+    font-weight: 600;
+    color: var(--marmol);
+  }
+
+  .idea {
+    display: grid;
+    gap: var(--espacio-3);
+  }
+
+  .idea:last-child {
+    margin-block-start: var(--espacio-6);
+  }
+
+  .idea__abrir {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: var(--filete) solid var(--azul-trazo);
+    border-radius: var(--radio-md);
+    background: var(--azul-noche);
+    overflow: hidden;
+    cursor: zoom-in;
+    transition: border-color var(--duracion-corta) ease-out;
+  }
+
+  .idea__abrir:hover {
+    border-color: var(--marmol-tenue);
+  }
+
+  /* Mientras el cuadro está lejos de la pantalla el navegador no lo dibuja, y
+     así no pide su imagen en la primera carga: con loading="lazy" solo, la
+     pediría desde la portada. El tamaño sale del propio cuadro, sin saltos. */
+  .idea__lienzo {
+    display: block;
+    aspect-ratio: 390 / 844;
+    overflow: hidden;
+    content-visibility: auto;
+  }
+
+  .idea__lienzo picture {
+    display: block;
+    height: 100%;
+  }
+
+  .idea__imagen {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+    transition: scale var(--duracion-media) var(--curva-salida);
+  }
+
+  .idea__abrir:hover .idea__imagen {
+    scale: 1.015;
+  }
+
+  /* Va debajo de la imagen y no encima: no tapa nada del diseño. */
+  .idea__ampliar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.75rem;
+    padding: 0 var(--espacio-4);
+    font: 600 var(--texto-sm) / 1.2 var(--fuente-texto);
+    letter-spacing: 0.02em;
+    color: var(--marmol);
+  }
+
+  .idea__pie {
+    display: grid;
+    gap: var(--espacio-1);
+  }
+
+  .idea__nombre {
+    font-weight: 600;
+    color: var(--marmol);
+  }
+
+  .idea__texto {
+    max-width: 46ch;
+    font-size: var(--texto-sm);
+    line-height: 1.5;
+    color: var(--tinta-suave-sobre-oscuro);
+  }
+
+  /* Desde 48rem, las capturas de computador: una grande y una chica por
+     negocio, apoyadas en la misma base y cambiadas de lado en cada par. */
+  @media (min-width: 48rem) {
+    .ideas {
+      gap: var(--espacio-8);
+    }
+
+    .par {
+      grid-template-rows: auto 1fr;
+      column-gap: var(--espacio-6);
+    }
+
+    .par--barberia {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+
+    .par--restaurante {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+
+    .par__titulo {
+      grid-row: 1;
+      font-size: var(--texto-xl);
+      line-height: 1.25;
+    }
+
+    .par--barberia .par__titulo {
+      grid-column: 2;
+    }
+
+    .par--restaurante .par__titulo {
+      grid-column: 1;
+    }
+
+    .idea:last-child {
+      margin-block-start: 0;
+    }
+
+    .idea--grande {
+      grid-row: 1 / span 2;
+    }
+
+    .idea--chica {
+      grid-row: 2;
+      align-self: end;
+    }
+
+    .par--barberia .idea--grande,
+    .par--restaurante .idea--chica {
+      grid-column: 1;
+    }
+
+    .par--barberia .idea--chica,
+    .par--restaurante .idea--grande {
+      grid-column: 2;
+    }
+
+    .idea__lienzo {
+      aspect-ratio: 16 / 10;
+    }
+
+    /* Un renglón de alto fijo para que las dos bases queden a la par aunque
+       una descripción ocupe más líneas que la otra. */
+    .idea__texto {
+      min-height: 3em;
+    }
+  }
+
+  /* La idea completa, en una ventana que se recorre como una página. */
+  .visor {
+    width: min(80rem, 100vw - 2 * var(--espacio-6));
+    height: calc(100dvh - 2 * var(--espacio-6));
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    color: var(--marmol);
+    background: var(--azul-noche);
+    border: var(--filete) solid var(--azul-trazo);
+    border-radius: var(--radio-md);
+  }
+
+  .visor::backdrop {
+    background: rgb(11 34 54 / 0.86);
+  }
+
+  .visor__marco {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+  }
+
+  .visor__barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espacio-4);
+    padding: var(--espacio-3) var(--espacio-3) var(--espacio-3) var(--espacio-5);
+  }
+
+  .visor__rotulo {
+    display: grid;
+  }
+
+  .visor__nombre {
+    font-weight: 600;
+  }
+
+  .visor__nota {
+    font-size: var(--texto-xs);
+    color: var(--tinta-suave-sobre-oscuro);
+  }
+
+  .visor__cerrar {
+    min-height: 2.75rem;
+    flex: none;
+  }
+
+  .visor__lienzo {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--marmol-tenue) var(--azul-noche);
+  }
+
+  .campo-oscuro .visor__lienzo:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .visor__imagen {
+    width: 100%;
+    height: auto;
+  }
+
+  :global(html:has(.visor[open])) {
+    overflow: hidden;
+  }
+
+  @media (max-width: 47.99rem) {
+    .visor {
+      width: 100vw;
+      height: 100dvh;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .visor__barra {
+      padding-inline-start: var(--espacio-4);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .visor[open] {
+      animation: visor-entra var(--duracion-media) var(--curva-salida);
+    }
+
+    @keyframes visor-entra {
+      from {
+        opacity: 0;
+        translate: 0 1rem;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .idea__imagen {
+      transition: none;
+    }
+
+    .idea__abrir:hover .idea__imagen {
+      scale: none;
+    }
+  }
+</style>

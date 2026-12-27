@@ -307,7 +307,17 @@ olas de filete y no otro horizonte.
 La imagen de cada proyecto en "Lo que hemos construido": 16:10, con filete
 Mármol línea, radio de 4 px y sin sombra. Un sitio web va con su captura tal
 cual; una app, con dos pantallas rectas sobre Azul Egeo que salen por el borde
-de abajo, sin dibujar el teléfono. Siempre con datos de prueba.
+de abajo, sin dibujar el teléfono. Siempre con datos de prueba. Los sitios de
+muestra van primero y mandan con la imagen: dos tercios de la fila, con sus
+datos apoyados en la base. Los proyectos universitarios van debajo, en pares.
+
+### Ideas de diseño
+Páginas dibujadas que no se construyeron, a todo el ancho bajo Faro y Ágora:
+dos por negocio, una grande y una chica sobre la misma base, cambiadas de lado
+en cada par. En el celular va la captura de celular, una al lado de la otra y
+la segunda un poco más abajo. Se distinguen de los trabajos porque no llevan
+enlace: llevan debajo la barra "Ampliar" (nunca encima, para no tapar el
+diseño), que abre la página completa en una ventana Azul noche. La imagen completa solo se descarga al abrirla.
 
 ### Pie
 Olas de filete sobre Azul noche, logo en una tinta, los dos WhatsApp, Neiva, los enlaces
