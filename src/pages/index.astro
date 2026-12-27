@@ -25,7 +25,7 @@ const descripcion =
 
 <Base
   titulo="Páginas web y sistemas en Neiva | Pharos Dev"
-  imagen="/og.jpg"
+  imagen="/og-costa.jpg"
   descripcion={descripcion}
   jsonLd={negocioJsonLd(Astro.site!, descripcion)}
 >
@@ -155,7 +155,7 @@ const descripcion =
   }
 
   /* Como el agua de Planes: con scripts, espera a que se acerque. */
-  @media (scripting: enabled) {
+  @media screen and (scripting: enabled) {
     .contacto:not(.cerca) {
       background-image: none;
     }

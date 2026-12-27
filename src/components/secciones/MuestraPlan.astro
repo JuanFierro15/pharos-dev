@@ -133,6 +133,7 @@ const totalVentas = ventas.reduce((suma, [, valor]) => suma + valor, 0) * 1000;
     <Picture
       src={muestra.fondo}
       alt=""
+      loading="lazy"
       formats={['avif', 'webp']}
       widths={[480, 800, 1200]}
       sizes="(min-width: 48rem) 26rem, 60vw"
@@ -142,7 +143,7 @@ const totalVentas = ventas.reduce((suma, [, valor]) => suma + valor, 0) * 1000;
     />
     {id === 'faro' && (
       <>
-        <div class="ventana ventana--sitio">
+        <div class="ventana ventana--sitio" aria-hidden="true">
           <div class="barra">
             <i></i>
             <i></i>
@@ -151,16 +152,18 @@ const totalVentas = ventas.reduce((suma, [, valor]) => suma + valor, 0) * 1000;
           <Picture
             src={computador}
             alt=""
+            loading="lazy"
             formats={['avif', 'webp']}
             quality={60}
             widths={[480, 700, 1100]}
             sizes="(min-width: 48rem) 27rem, 68vw"
           />
         </div>
-        <div class="telefono">
+        <div class="telefono" aria-hidden="true">
           <Picture
             src={celular}
             alt=""
+            loading="lazy"
             formats={['avif', 'webp']}
             quality={60}
             widths={[240, 360]}
@@ -170,7 +173,7 @@ const totalVentas = ventas.reduce((suma, [, valor]) => suma + valor, 0) * 1000;
       </>
     )}
     {id === 'agora' && (
-      <div class="ventana ventana--tienda">
+      <div class="ventana ventana--tienda" aria-hidden="true">
         <div class="barra">
           <i></i>
           <i></i>
@@ -187,6 +190,7 @@ const totalVentas = ventas.reduce((suma, [, valor]) => suma + valor, 0) * 1000;
                 <Picture
                   src={p.foto}
                   alt=""
+                  loading="lazy"
                   formats={['avif', 'webp']}
                   quality={60}
                   widths={[200, 280, 420]}
@@ -207,7 +211,7 @@ const totalVentas = ventas.reduce((suma, [, valor]) => suma + valor, 0) * 1000;
       </div>
     )}
     {charla && (
-      <div class="charla">
+      <div class="charla" aria-hidden="true">
         <div class="charla__cabeza">
           <i>{charla.negocio.slice(0, 1)}</i>
           <div>
@@ -225,7 +229,7 @@ const totalVentas = ventas.reduce((suma, [, valor]) => suma + valor, 0) * 1000;
       </div>
     )}
     {id === 'dedalo' && (
-      <div class="ventana ventana--app">
+      <div class="ventana ventana--app" aria-hidden="true">
         <div class="app">
           <div class="app__cabeza">
             <b>Pedidos de hoy</b>
@@ -254,7 +258,7 @@ const totalVentas = ventas.reduce((suma, [, valor]) => suma + valor, 0) * 1000;
       </div>
     )}
     {id === 'atenea' && (
-      <div class="ventana ventana--app">
+      <div class="ventana ventana--app" aria-hidden="true">
         <div class="app">
           <div class="app__cabeza">
             <b>Ventas de la semana</b>

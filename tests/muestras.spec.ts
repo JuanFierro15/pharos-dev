@@ -12,6 +12,8 @@ const MUESTRAS = [
   { plan: 'dedalo', pie: 'Ejemplo de un sistema de pedidos' },
   { plan: 'atenea', pie: 'Ejemplo de un tablero, con datos inventados' },
 ];
+/** Las muestras, el mar de Planes y el de Contacto. */
+const CON_ESPERA = MUESTRAS.length + 2;
 const DE_LA_SECCION = /agua|amanecer|fondo-(noche|roca|alba)|tienda-|bahareque/;
 
 const pesos = (texto: string) => Number(texto.replace(/\D/g, ''));
@@ -88,14 +90,17 @@ test('M3. Las cuentas de las muestras cuadran', async ({ page }) => {
   expect(platos * productos[0], 'el plato más vendido no pasa de la mitad').toBeLessThan(total / 2);
 });
 
-for (const [ancho, alto] of [
-  [390, 844],
-  [1440, 900],
-]) {
-  test(`M4. A ${ancho} px las muestras y el mar no se piden al entrar, y cargan al acercarse`, async ({
+for (const [ancho, alto, movimiento] of [
+  [390, 844, 'normal'],
+  [1440, 900, 'normal'],
+  [390, 844, 'reducido'],
+  [1440, 900, 'reducido'],
+] as const) {
+  test(`M4. A ${ancho} px y con movimiento ${movimiento} las muestras y el mar no se piden al entrar, y cargan al acercarse`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: ancho, height: alto });
+    if (movimiento === 'reducido') await page.emulateMedia({ reducedMotion: 'reduce' });
     const pedidas: string[] = [];
     page.on('request', (peticion) => {
       if (peticion.resourceType() === 'image' && DE_LA_SECCION.test(peticion.url())) {
@@ -119,6 +124,74 @@ for (const [ancho, alto] of [
     expect(pedidas.some((url) => /agua/.test(url)), 'el mar de fondo').toBe(true);
   });
 }
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`M9. Al entrar por /#contacto y subir aparecen todas, con movimiento ${reducedMotion}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/#contacto');
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(3000);
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(async () => {
+      for (let y = scrollY; y > 0; y -= 400) {
+        scrollTo({ top: y, behavior: 'instant' });
+        await new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo)));
+      }
+    });
+    await expect(page.locator('[data-al-acercarse].cerca')).toHaveCount(CON_ESPERA);
+    await expect(page.locator('.tramo--noche')).toHaveCSS('background-image', /agua/);
+  });
+}
+
+test('M10. Al volver atrás a la mitad de los planes, lo que queda a la vista aparece', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const kairos = page.locator('[data-plan="kairos"] .escenario');
+  await kairos.evaluate((nodo) => nodo.scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await expect(kairos).toHaveClass(/\bcerca\b/);
+  await page.goto('/legal/cookies/');
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(500);
+  await expect(kairos).toBeInViewport();
+  await expect(kairos).toHaveClass(/\bcerca\b/);
+  await expect(kairos).toHaveCSS('content-visibility', 'visible');
+});
+
+test('M11. Al imprimir desde la portada, sin bajar, salen las muestras y el mar', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const escenarios = page.locator('.escenario');
+  await expect(escenarios.first()).toHaveCSS('content-visibility', 'hidden');
+
+  await page.emulateMedia({ media: 'print' });
+  for (const escenario of await escenarios.all()) {
+    await expect(escenario).toHaveCSS('content-visibility', 'visible');
+  }
+  await expect(page.locator('.tramo--noche')).toHaveCSS('background-image', /agua/);
+
+  await page.emulateMedia({ media: 'screen' });
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
+  await expect(page.locator('[data-al-acercarse].cerca')).toHaveCount(CON_ESPERA);
+});
+
+test('M12. El foco es bronce sobre el amanecer y oro dentro del visor oscuro', async ({ page }) => {
+  await page.goto('/');
+  const abrir = page.locator('.idea__abrir').first();
+  await abrir.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(abrir).toBeFocused();
+  await expect(abrir).toHaveCSS('outline-color', 'rgb(138, 106, 43)');
+  await page.keyboard.press('Enter');
+  const cerrar = page.locator('dialog[open] .visor__cerrar');
+  await expect(cerrar).toBeVisible();
+  for (let i = 0; i < 4 && !(await cerrar.evaluate((nodo) => nodo.matches(':focus-visible'))); i++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(cerrar).toBeFocused();
+  await expect(cerrar).toHaveCSS('outline-color', 'rgb(242, 200, 107)');
+});
 
 test('M5. Sin scripts las muestras y el mar se ven igual', async ({ browser }) => {
   const contexto = await browser.newContext({ javaScriptEnabled: false });
