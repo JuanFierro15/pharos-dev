@@ -321,7 +321,7 @@ Mira también los casos sin cerrar, con la consulta de cada día de
 solicitudes suprimidas no frena las otras de esa persona: si hay uno así, no borres nada hasta
 que se cierre. Antes de cerrarlo, si a esa persona le quedan otras, nómbralas en el caso.
 
-**2. Mira cada una.** El sitio solo sabe de los formularios y de lo que anotaste: no ve
+**2. Mira cada solicitud.** El sitio solo sabe de los formularios y de lo que anotaste: no ve
 WhatsApp, el correo ni quién es cliente. Saca el nombre y el teléfono en phpMyAdmin; no los
 copies a un archivo ni a una nota:
 
@@ -329,10 +329,10 @@ copies a un archivo ni a una nota:
 SELECT nombre, telefono FROM solicitudes WHERE radicado = '<radicado>';
 ```
 
-Cada una busca los dos en su WhatsApp, en su correo y entre sus clientes: una sola no ve lo de
-la otra, y los datos no van por chat. Si la otra no está, la solicitud la espera. Busca también
-el teléfono con `buscar` (paso 1 de la sección anterior, con `set +o history` antes): así ves
-si tiene otras solicitudes.
+Cada persona los saca con el radicado y los busca en su WhatsApp, en su correo y entre sus
+clientes: una sola no ve lo de la otra, y los datos no van por chat. Si la otra no está, la
+solicitud la espera. Busca también el teléfono con `buscar` (paso 1 de la sección anterior, con
+`set +o history` antes): así ves si tiene otras solicitudes.
 
 **Si tiene otras, decide por todas antes de borrar la primera,** también por las que no están en
 la lista. Al borrar una se pierde su teléfono, y si las demás lo tienen escrito de otra forma, ya
@@ -386,16 +386,20 @@ php pharos-servidor/titular.php borrar-vencida <radicado> --atendio "Nombre y no
 
 Si no es el mismo, no borres nada y corrige `plazos_anios` en `config.php`.
 
-**5. Borra lo que el comando no toca:** el correo de aviso de esa solicitud, en todos los
-buzones que lo reciben, y, si con ese teléfono no queda ninguna otra solicitud, el chat y el
-contacto en los dos WhatsApp, también en las dos listas de difusión. No los borres si son de un
-cliente, o de alguien que lo fue y todavía está en el plazo de un cliente de la sección 8.
+**5. Borren lo que el comando no toca,** cada persona lo suyo y el mismo día. Quien corrió el
+comando le pasa a la otra el radicado: el asunto del correo de aviso lo trae, y ahí sigue el
+teléfono.
+
+1. Si con ese teléfono no queda ninguna otra solicitud, el chat y el contacto en los dos
+   WhatsApp, también en las dos listas de difusión. No los borren si son de un cliente, o de
+   alguien que lo fue y todavía está en el plazo de un cliente de la sección 8.
+2. Al final, el correo de aviso de esa solicitud, en todos los buzones que lo reciben.
 
 La prueba de la autorización sigue guardada, sin nombre ni teléfono, hasta que venza su propio
 plazo.
 
 **6. Mira cada prueba que ya se puede borrar.** La solicitud ya no tiene nombre ni teléfono:
-solo queda el radicado, y con él decides.
+solo queda el radicado, y con él deciden.
 
 - Mira sus eventos con la primera consulta de
   [Ver todo lo que se ha hecho](#4-ver-todo-lo-que-se-ha-hecho).

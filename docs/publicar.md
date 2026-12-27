@@ -387,8 +387,9 @@ Si el sitio está [retirado](#retirar-el-sitio), empieza por «Para ponerlo de n
    `pharos-servidor/config.ejemplo.php` con tu `config.php`: agrega las claves que
    falten, como `plazos_anios`, con los valores del paso 6, y comprueba con
    `php -l pharos-servidor/config.php` que no quedó un error de escritura. Corre también
-   `php pharos-servidor/titular.php vencidas`: no borra nada, y falla si un plazo quedó
-   mal, por ejemplo entre comillas.
+   `php pharos-servidor/titular.php vencidas`: no borra nada, y falla si `solicitudes` o
+   `reclamos` quedaron mal, por ejemplo entre comillas. Si lo que quedó mal es `prueba`, no
+   falla: la primera línea dice `prueba no válida` o `prueba sin definir`.
 5. Si habías puesto a mano algún archivo en `public_html`, cópialo de vuelta. Puede estar en
    `web`, dentro de cualquier carpeta `anterior-…`, o en cualquier `retirado-…`; si está en
    varias, usa la copia más nueva. Después repite las comprobaciones (paso 8), incluidos el
