@@ -243,6 +243,10 @@ final class PrefijoRadicadoTest extends TestCase
             . 'Uso: php titular.php suprimir <radicado> --canal <canal> --atendio <nombre> [--detalle <texto>]'
             . ' | evento <tipo> [--radicado <radicado>] --canal <canal> --atendio <nombre> [--detalle <texto>]'
             . ' | buscar <telefono>'
+            . ' | vencidas'
+            . ' | borrar-vencida <radicado> --atendio <nombre> [--plazo <años>] [--detalle <texto>]'
+            . ' | conservar <radicado> --hasta <AAAA-MM-DD> --atendio <nombre> --detalle <motivo>'
+            . ' | borrar-prueba <radicado> --atendio <nombre> [--plazo <años>] [--detalle <texto>]'
             . "\n";
     }
 

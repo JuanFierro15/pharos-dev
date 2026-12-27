@@ -519,6 +519,9 @@ test('PQ8. El paquete trae lo compilado, la API y la carpeta privada, y los perm
       'pharos-servidor/vigentes.json',
       'pharos-servidor/migraciones/001_tablas.sql',
       'pharos-servidor/migraciones/002_disparadores_consentimientos.sql',
+      'pharos-servidor/migraciones/003_vencimiento.sql',
+      'pharos-servidor/migraciones/004_vencimiento_consentimientos.sql',
+      'pharos-servidor/migraciones/005_quitar_candado_total.sql',
       ...src.map((archivo) => `pharos-servidor/src/${archivo}`),
     ].sort(),
   );
