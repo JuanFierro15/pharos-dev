@@ -104,7 +104,7 @@ export const gruposPlanes: readonly GrupoPlanes[] = [
         ],
         aviso: {
           fuerte: 'Todavía no está disponible.',
-          texto: 'Pide tu cupo: no pagas nada hasta que lo esté.',
+          texto: 'Pedir cupo no cuesta nada ni te obliga a contratarlo.',
         },
         proximamente: true,
       },
