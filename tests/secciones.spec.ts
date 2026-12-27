@@ -412,7 +412,31 @@ test('S8. Trabajos muestra las dos demos y los dos proyectos universitarios con 
   await expect(trabajos.locator('.boton--oro')).toHaveCount(0);
 });
 
-for (const ancho of [360, 768, 1024, 1440]) {
+test('S8c. A 832 px, si un nombre ocupa dos renglones, los dos trabajos de la fila siguen alineados', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 832, height: 900 });
+  await page.goto('/');
+  const alturas = (indice: number) =>
+    page
+      .locator('#trabajos article')
+      .nth(indice)
+      .evaluate((nodo) =>
+        ['h3', '.trabajo__texto', '.boton'].map((parte) =>
+          Math.round(nodo.querySelector(parte)!.getBoundingClientRect().y + scrollY),
+        ),
+      );
+  const antes = await alturas(1);
+  await page
+    .locator('#trabajos h3')
+    .first()
+    .evaluate((titulo) => (titulo.textContent = 'Barbería Bahareque de los Andaquíes'));
+  const [izquierda, derecha] = [await alturas(0), await alturas(1)];
+  expect(derecha[1], 'el nombre largo sí ocupa dos renglones').toBeGreaterThan(antes[1] + 10);
+  expect(izquierda).toEqual(derecha);
+});
+
+for (const ancho of [360, 768, 832, 1024, 1440]) {
   test(`S8b. Cada trabajo lleva su captura 16:10, nítida y sin saltos, a ${ancho}px`, async ({
     browser,
   }) => {
@@ -470,7 +494,7 @@ for (const ancho of [360, 768, 1024, 1440]) {
       ).toBe(alturaAntes);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
 
-      if (ancho >= 1024) {
+      if (ancho >= 832) {
         // Dos filas de dos: en cada una, todo a la misma altura y del mismo tamaño.
         const cajas = await proyectos.evaluateAll((nodos) =>
           nodos.map((nodo) =>

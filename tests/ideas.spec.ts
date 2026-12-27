@@ -185,6 +185,37 @@ test('I3. Con teclado: se abre, se recorre, se cierra con Esc y el foco vuelve a
   }
 });
 
+test('I9. En un navegador sin <dialog> las ventanas no se ven, no hay errores y nada completo se descarga', async ({
+  page,
+}) => {
+  // Una etiqueta desconocida no trae los estilos ni los métodos de <dialog>.
+  await page.route('**/', async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const html = await respuesta.text();
+    await ruta.fulfill({
+      response: respuesta,
+      body: html.replaceAll('<dialog', '<sin-dialog').replaceAll('</dialog', '</sin-dialog'),
+    });
+  });
+  await page.addInitScript(() => {
+    delete (window as { HTMLDialogElement?: unknown }).HTMLDialogElement;
+  });
+  const errores: string[] = [];
+  page.on('pageerror', (error) => errores.push(error.message));
+  const pedidas = completasPedidas(page);
+
+  await page.goto('/');
+  const ventanas = page.locator('sin-dialog.visor');
+  await expect(ventanas).toHaveCount(IDEAS.length);
+  for (const { nombre } of IDEAS) {
+    await boton(page, nombre).click();
+    await expect(boton(page, nombre)).toBeVisible();
+  }
+  for (const ventana of await ventanas.all()) await expect(ventana).toBeHidden();
+  expect(errores).toEqual([]);
+  expect(pedidas).toEqual([]);
+});
+
 test('I4. Un clic en el fondo cierra la ventana, y uno en la imagen no', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
