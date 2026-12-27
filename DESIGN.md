@@ -122,6 +122,8 @@ decoración de relleno.
 
 **Key Characteristics:**
 - Escena de cinco planos pintados con profundidad real al bajar.
+- Encima, cuando la conexión y el equipo dan, la misma costa en fotografía: el
+  agua se mueve y al bajar cae la noche.
 - Azul Egeo como tinta y como campo oscuro; Mármol como papel.
 - Oro luz reservado para la linterna y el botón de WhatsApp.
 - Formas casi rectas (2 a 4 px), filetes de 1 px, sombras teñidas de azul.
@@ -225,7 +227,9 @@ escenario vertical de 9:16 anclado abajo, que baja un 14 % (22 % en
 pantallas de 700 px de alto o menos) para que la linterna quede debajo de
 los botones; el cielo se alarga hacia arriba para cubrir lo que deja libre.
 El texto va a la izquierda en su propio cel, a 62 % del ancho como máximo en
-horizontal y a todo el ancho en vertical.
+horizontal y a todo el ancho en vertical. En horizontal casi cuadrado (entre 6/5
+y 3/2) el escenario también baja un 14 %, para que el párrafo no caiga sobre las
+islas.
 
 En el celular (30rem o menos) el botón de WhatsApp ocupa todo el ancho y
 "Ver planes" pasa a enlace subrayado. En 52rem o menos, la navegación se
@@ -296,6 +300,16 @@ versión horizontal y vertical, más el halo de la linterna y un solo haz de
 luz dibujados en código. El punto de la linterna está en tokens (77.6 % y
 31.2 % del plano en horizontal; 76.8 % y 50.5 % en vertical) y todo lo que
 gira o crece lo hace desde ese punto.
+
+### Portada realista
+La misma costa, con el mismo encuadre, en fotografía. Se funde sobre la pintada
+cuando ya cargó la página, y nunca la reemplaza: con ahorro de datos, conexión
+lenta, un equipo que no puede o menos movimiento, la pintada es la portada. En
+reposo solo se mueve el agua. Al bajar se va el texto, la cámara se acerca al
+faro, cae la noche y el haz cruza el mar hasta el azul de Planes. Es el único
+lugar del sitio con fotografía de paisaje: las secciones de abajo siguen con los
+planos pintados. "Pausar el agua" va abajo a la izquierda, sobre Azul noche con
+transparencia; no usa Oro luz, que es de la linterna y de WhatsApp.
 
 ### Plano suelto
 Un plano de la escena recortado a su franja útil, para una sección de abajo.
