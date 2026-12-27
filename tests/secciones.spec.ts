@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { medirContraste } from './ayudas/contraste.ts';
 
 // Pruebas de las secciones de la landing, el pie y la accesibilidad.
 
@@ -611,7 +612,7 @@ test('S11. El pie identifica a los responsables antes del cierre y conserva enla
   await expect(sic).toHaveAttribute('target', '_blank');
   await expect(sic).toHaveAttribute('rel', 'noopener');
 
-  await expect(pie.locator('.olas')).toHaveCount(1);
+  await expect(pie.locator('.pie__costa')).toHaveCount(1);
   await expect(pie.locator('.pie__final')).toHaveText(
     `© ${new Date().getFullYear()} Pharos Dev · Juan David Fierro y Miguel Ángel Medina`,
   );
@@ -641,8 +642,8 @@ test('S10. Los id de las secciones son únicos y el menú lleva a cada una', asy
   ]);
 });
 
-test('S12. Sin desborde horizontal a 360, 768 y 1440 px', async ({ page }) => {
-  for (const ancho of [360, 768, 1440]) {
+test('S12. Sin desborde horizontal entre 320 y 1920 px', async ({ page }) => {
+  for (const ancho of [320, 360, 768, 1280, 1440, 1920]) {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
     const sinDesborde = await page.evaluate(
@@ -774,28 +775,29 @@ test('S15. Los paneles de WhatsApp de contacto y portada se leen bien abiertos a
   }
 });
 
-test('S16. La bruma y el mar pintados cargan al acercarse, son decorativos y no tapan enlaces', async ({
+test('S16. Las fotos de los pasos, del atardecer y del pie cargan al acercarse, son decorativos y no tapan enlaces', async ({
   page,
 }) => {
   for (const ancho of [1440, 360]) {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
-    for (const [seccion, clase] of [
-      ['#como-trabajamos', '.bruma-suelta'],
-      ['#contacto', '.contacto__mar'],
-    ]) {
-      const plano = page.locator(`${seccion} ${clase}`);
-      await expect(plano, `${clase} a ${ancho}px`).toHaveCount(1);
-      await expect(plano).toHaveAttribute('aria-hidden', 'true');
-      const imagen = plano.locator('img');
-      await expect(imagen).toHaveAttribute('alt', '');
-      await expect(imagen).toHaveAttribute('loading', 'lazy');
-      await page.locator(seccion).evaluate((nodo) => nodo.scrollIntoView({ behavior: 'instant' }));
-      await expect
-        .poll(() => imagen.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), {
-          message: `${clase} carga a ${ancho}px`,
-        })
-        .toBe(true);
+    for (const [seccion, clase, cuantas] of [
+      ['#como-trabajamos', '.paso__ventana', 4],
+      ['#contacto', '.contacto__mar', 1],
+      ['footer.pie', '.pie__costa', 1],
+    ] as const) {
+      const imagenes = page.locator(`${seccion} ${clase} img`);
+      await expect(imagenes, `${clase} a ${ancho}px`).toHaveCount(cuantas);
+      for (const imagen of await imagenes.all()) {
+        await expect(imagen).toHaveAttribute('alt', '');
+        await expect(imagen).toHaveAttribute('loading', 'lazy');
+        await imagen.evaluate((nodo) => nodo.scrollIntoView({ behavior: 'instant' }));
+        await expect
+          .poll(() => imagen.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), {
+            message: `${clase} carga a ${ancho}px`,
+          })
+          .toBe(true);
+      }
     }
     const argos = page.locator('#planes').getByRole('button', { name: 'Pedir el plan Argos' });
     await argos.click({ trial: true });
@@ -832,25 +834,145 @@ test('S17. En computador el formulario va al lado del título de contacto, y en 
   }
 });
 
-test('S18. En computador el título de contacto acompaña la bajada solo si la pantalla mide 640 px de alto o más', async ({
+for (const ancho of [1024, 1440]) {
+  test(`S18. A ${ancho} px el título de contacto arranca con el formulario y el aviso sigue en su columna, sin un hueco grande`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.goto('/');
+    const m = await page.locator('#contacto').evaluate((contacto) => {
+      const caja = (selector: string) => contacto.querySelector(selector)!.getBoundingClientRect();
+      const [titulo, form, directos, aviso] = [
+        '#titulo-contacto',
+        'form',
+        '.contacto__directos',
+        '.formulario__aviso',
+      ].map(caja);
+      return {
+        arranque: Math.abs(titulo.top - form.top),
+        columna: Math.abs(aviso.left - titulo.left),
+        entreMedio: aviso.top - directos.bottom,
+        abajo: form.bottom - aviso.bottom,
+      };
+    });
+    expect(m.arranque).toBeLessThanOrEqual(1);
+    expect(m.columna).toBeLessThanOrEqual(1);
+    expect(m.entreMedio).toBeLessThanOrEqual(64);
+    expect(Math.abs(m.abajo), 'el aviso termina a menos de 140 px del final del formulario').toBeLessThanOrEqual(140);
+  });
+}
+
+for (const ancho of [360, 1023, 1440]) {
+  test(`S19. A ${ancho} px las cuatro ventanas de los pasos miden lo mismo y van alineadas`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.goto('/');
+    const cajas = await page.locator('.paso__ventana').evaluateAll((ventanas) =>
+      ventanas.map((ventana) => {
+        const { x, y, width, height } = ventana.getBoundingClientRect();
+        return { x, y: y + scrollY, ancho: width, alto: height };
+      }),
+    );
+    expect(cajas).toHaveLength(4);
+    for (const caja of cajas) {
+      expect(Math.abs(caja.ancho - cajas[0].ancho)).toBeLessThanOrEqual(1);
+      expect(Math.abs(caja.alto - cajas[0].alto)).toBeLessThanOrEqual(1);
+    }
+    const filas = new Set(cajas.map(({ y }) => Math.round(y))).size;
+    expect(filas).toBe({ 360: 4, 1023: 2, 1440: 1 }[ancho]);
+  });
+}
+
+for (const ancho of [320, 360, 1440, 1920]) {
+  test(`S20. A ${ancho} px, de los pasos al pie todo se lee, también con errores`, async ({
+    page,
+  }) => {
+    test.slow();
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const zonas = ['#como-trabajamos', '#trabajos', '#contacto', 'footer.pie'];
+    const cargar = async () => {
+      await page.goto('/');
+      for (const zona of ['#como-trabajamos .pasos', '#trabajos', '.contacto__mar', 'form', 'footer.pie']) {
+        await page.locator(zona).evaluate((nodo) => nodo.scrollIntoView({ behavior: 'instant' }));
+        await page.waitForTimeout(150);
+      }
+      await expect(page.locator('#contacto')).toHaveClass(/\bcerca\b/);
+      await page.waitForLoadState('networkidle');
+    };
+
+    await cargar();
+    const vacio = await medirContraste(page, zonas);
+    expect(vacio.renglones).toBeGreaterThan(80);
+    expect(vacio.flojos).toEqual([]);
+
+    await cargar();
+    await page.locator('[data-enviar]').click();
+    await expect(page.locator('[data-error="datos"]')).toBeVisible();
+    expect((await medirContraste(page, ['#contacto'])).flojos, 'con errores').toEqual([]);
+  });
+}
+
+test('S21. El pie de las páginas legales lleva la misma costa y ya no hay olas dibujadas', async ({
   page,
 }) => {
-  for (const [ancho, alto, acompana] of [
-    [1440, 640, true],
-    [1440, 639, false],
-    [1023, 900, false],
-  ] as const) {
-    await page.setViewportSize({ width: ancho, height: alto });
-    await page.goto('/');
-    await page.locator('#contacto').evaluate((nodo) => {
-      const arriba = nodo.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: arriba + 600, behavior: 'instant' });
-    });
-    const caja = (await page.locator('#titulo-contacto').boundingBox())!;
-    if (acompana) {
-      expect(Math.round(caja.y), `a ${ancho}x${alto}`).toBe(64);
-    } else {
-      expect(caja.y + caja.height, `a ${ancho}x${alto}`).toBeLessThan(0);
-    }
+  for (const ruta of ['/', '/legal/cookies/']) {
+    await page.goto(ruta);
+    const costa = page.locator('footer.pie .pie__costa img');
+    await costa.evaluate((nodo) => nodo.scrollIntoView({ behavior: 'instant' }));
+    await expect
+      .poll(() => costa.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
+    await expect(page.locator('.olas')).toHaveCount(0);
   }
+  await page.waitForLoadState('networkidle');
+  const { renglones, flojos } = await medirContraste(page, ['footer.pie']);
+  expect(renglones).toBeGreaterThan(8);
+  expect(flojos).toEqual([]);
+});
+
+test('S22. En la hoja clara el foco es bronce en cada control, también en la confirmación', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('[data-confirmacion]').evaluate((nodo: HTMLElement) => {
+    nodo.hidden = false;
+  });
+  await page.locator('#form-nombre').focus();
+  const vistos: string[] = [];
+  for (let i = 0; i < 20; i++) {
+    const foco = await page.evaluate(() => {
+      const nodo = document.activeElement as HTMLElement;
+      const { outlineColor, outlineStyle } = getComputedStyle(nodo);
+      return {
+        dentro: Boolean(nodo.closest('[data-formulario], [data-confirmacion]')),
+        nombre: nodo.id || nodo.textContent!.trim(),
+        contorno: `${outlineStyle} ${outlineColor}`,
+      };
+    });
+    if (!foco.dentro) break;
+    expect(foco.contorno, foco.nombre).toBe('solid rgb(138, 106, 43)');
+    vistos.push(foco.nombre);
+    await page.keyboard.press('Tab');
+  }
+  for (const nombre of ['form-nombre', 'form-servicio', 'form-terminos', 'Enviar solicitud', 'Enviar otra solicitud']) {
+    expect(vistos).toContain(nombre);
+  }
+});
+
+test('S23. El servicio elegido se lee en su campo y, con errores, campos y casillas llevan borde rojo de 2 px', async ({
+  page,
+}) => {
+  await page.goto('/');
+  // El texto de un <select> no lo miden ni axe ni la ayuda de contraste.
+  const servicio = page.locator('#form-servicio');
+  await expect(servicio).toHaveCSS('color', 'rgb(17, 47, 72)');
+  await expect(servicio).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+
+  await page.locator('[data-enviar]').click();
+  for (const id of ['form-nombre', 'form-telefono', 'form-servicio', 'form-terminos', 'form-datos']) {
+    await expect(page.locator(`#${id}`), id).toHaveCSS('border', '2px solid rgb(143, 45, 28)');
+  }
+  await expect(page.locator('#form-publicidad')).toHaveCSS('border', '1px solid rgb(79, 91, 99)');
 });

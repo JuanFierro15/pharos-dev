@@ -31,7 +31,6 @@ async function fuente(src: ImageMetadata, widths: number[], quality: number) {
 interface Boceto {
   id: string;
   nombre: string;
-  texto: string;
   /** Describe la página completa a quien no ve la imagen. */
   alt: string;
   pc: ImageMetadata;
@@ -55,7 +54,6 @@ const barberia = await Promise.all(
     {
       id: 'la-portada',
       nombre: 'La portada',
-      texto: 'Como la tapa de una revista: el nombre gigante pasa por detrás del peinado.',
       alt: 'Página de una barbería sobre gris claro: el nombre Bahareque en letras enormes color ladrillo detrás de un hombre de perfil con barba, la lista de cinco servicios con precio, cuatro retratos de cortes y el horario en letra gigante sobre fondo ladrillo.',
       pc: portadaPc,
       cel: portadaCel,
@@ -65,7 +63,6 @@ const barberia = await Promise.all(
     {
       id: 'penumbra',
       nombre: 'Penumbra',
-      texto: 'Oscura y muy de cerca, como un anuncio de relojes: vende precisión.',
       alt: 'Página de una barbería sobre negro: una máquina de corte color cobre junto a una oreja, cinco servicios con precio en franjas de fotos oscuras y el horario junto a unas tijeras y una navaja.',
       pc: penumbraPc,
       cel: penumbraCel,
@@ -80,7 +77,6 @@ const restaurante = await Promise.all(
     {
       id: 'palo-de-totumo',
       nombre: 'El palo de totumo',
-      texto: 'Clara y tranquila: las fotos cuelgan redondas, como totumos.',
       alt: 'Página de un restaurante sobre verde muy claro: un árbol con totumos en un círculo grande, la carta con ocho fotos redondas que cuelgan de una línea, el horno de leña, el horario y un formulario de reservas.',
       pc: totumoPc,
       cel: totumoCel,
@@ -90,7 +86,6 @@ const restaurante = await Promise.all(
     {
       id: 'kilometro-0',
       nombre: 'Kilómetro 0',
-      texto: 'Un aviso de carretera: el plato, el precio y por dónde es.',
       alt: 'Página de un restaurante en bloques de color teja, amarillo y verde: el asado huilense a $34.000 junto a su foto, tres platos más con su precio en letra enorme, el horario y un formulario de reservas.',
       pc: kilometroPc,
       cel: kilometroCel,
@@ -167,10 +162,7 @@ const nombreVentana = (id: string) => `idea-${id}`;
                 </svg>
               </span>
             </button>
-            <figcaption class="idea__pie">
-              <span class="idea__nombre">{idea.nombre}</span>
-              <span class="idea__texto">{idea.texto}</span>
-            </figcaption>
+            <figcaption class="idea__nombre">{idea.nombre}</figcaption>
           </figure>
         ))}
       </div>
@@ -327,21 +319,9 @@ const nombreVentana = (id: string) => `idea-${id}`;
     color: var(--marmol);
   }
 
-  .idea__pie {
-    display: grid;
-    gap: var(--espacio-1);
-  }
-
   .idea__nombre {
     font-weight: 600;
     color: var(--tinta);
-  }
-
-  .idea__texto {
-    max-width: var(--medida-texto);
-    font-size: var(--texto-sm);
-    line-height: 1.5;
-    color: var(--tinta-suave);
   }
 
   /* Desde 48rem, las capturas de computador. */

@@ -1,5 +1,11 @@
 ---
-// Los cuatro pasos del proceso, del primer mensaje a la publicación.
+// Los cuatro pasos del proceso, del primer mensaje a la publicación. Cada uno
+// lleva una ventana y las cuatro cortan la misma costa: el faro aparece al final.
+import { Picture } from 'astro:assets';
+import ventana1 from '../../assets/cierre/paso-1.webp';
+import ventana2 from '../../assets/cierre/paso-2.webp';
+import ventana3 from '../../assets/cierre/paso-3.webp';
+import ventana4 from '../../assets/cierre/paso-4.webp';
 import IconoColumna from '../base/IconoColumna.astro';
 
 const NUMERALES = ['I', 'II', 'III', 'IV'];
@@ -7,21 +13,25 @@ const NUMERALES = ['I', 'II', 'III', 'IV'];
 const pasos = [
   {
     titulo: 'Nos cuentas de tu negocio',
+    ventana: ventana1,
     texto:
       'Respondes unas preguntas y hablamos en una llamada corta: qué vendes, a quién y qué necesitas que haga tu página.',
   },
   {
     titulo: 'Escoges entre dos direcciones',
+    ventana: ventana2,
     texto:
       'Te mostramos dos propuestas de diseño distintas y eliges la que más se parece a tu negocio.',
   },
   {
     titulo: 'Construimos y revisas',
+    ventana: ventana3,
     texto:
       'Armamos tu página y la ves en una dirección de prueba mientras avanza, para pedir cambios antes de publicar.',
   },
   {
     titulo: 'Publicamos',
+    ventana: ventana4,
     texto:
       'La subimos con tu dominio, con la estructura que Google necesita para entender qué ofreces y dónde estás.',
   },
@@ -33,11 +43,20 @@ const pasos = [
     {
       pasos.map((paso, indice) => (
         <li class="paso">
-          <span class="paso__icono">
-            <IconoColumna />
-            <span class="paso__numero" aria-hidden="true">{NUMERALES[indice]}</span>
-          </span>
-          <div class="paso__texto">
+          <Picture
+            src={paso.ventana}
+            alt=""
+            formats={['avif', 'webp']}
+            widths={[160, 280, 400, 540]}
+            sizes="(min-width: 72rem) 18rem, 8rem"
+            loading="lazy"
+            pictureAttributes={{ class: 'paso__ventana' }}
+          />
+          <div class="paso__cuerpo">
+            <span class="paso__orden">
+              <IconoColumna tamano={32} />
+              <span class="paso__numero" aria-hidden="true">{NUMERALES[indice]}</span>
+            </span>
             <h3 class="paso__titulo">{paso.titulo}</h3>
             <p class="paso__parrafo">{paso.texto}</p>
           </div>
@@ -57,32 +76,49 @@ const pasos = [
 
   .paso {
     display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: start;
+    grid-template-columns: clamp(6.5rem, 30vw, 8rem) minmax(0, 1fr);
     gap: var(--espacio-4);
-    padding-block-start: var(--espacio-5);
-    border-top: var(--filete) solid var(--marmol-linea);
   }
 
-  /* La columna y, debajo, el numeral: el orden informa (la lista ya lo
-     dice al lector de pantalla). */
-  .paso__icono {
+  .paso :global(.paso__ventana) {
+    position: relative;
+    display: block;
+    align-self: start;
+    aspect-ratio: 2 / 3;
+  }
+
+  .paso :global(.paso__ventana img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--radio-md);
+  }
+
+  .paso__cuerpo {
     display: grid;
-    justify-items: center;
-    gap: var(--espacio-1);
-    min-width: 2.5rem;
+    align-content: start;
+    gap: var(--espacio-2);
+  }
+
+  /* La columna y su numeral: el orden informa (la lista ya lo dice al lector
+     de pantalla). */
+  .paso__orden {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-3);
     color: var(--tinta-oro-claro);
   }
 
   .paso__numero {
     font-family: var(--fuente-titulos);
-    font-size: var(--texto-lg);
+    font-size: var(--texto-2xl);
     font-weight: 600;
     line-height: 1;
   }
 
   .paso__titulo {
-    margin-block-end: var(--espacio-2);
     font-family: var(--fuente-titulos);
     font-size: var(--texto-xl);
   }
@@ -95,6 +131,41 @@ const pasos = [
   @media (min-width: 52rem) {
     .pasos {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--espacio-7);
+    }
+  }
+
+  /* Las cuatro ventanas lado a lado: se ve la costa completa, como entre las
+     columnas de un templo. */
+  @media (min-width: 72rem) {
+    .pasos {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0 var(--espacio-6);
+    }
+
+    .paso,
+    .paso__cuerpo {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+    }
+
+    .paso {
+      grid-row: span 4;
+      gap: 0;
+    }
+
+    .paso__cuerpo {
+      grid-row: span 3;
+      row-gap: 0;
+    }
+
+    .paso :global(.paso__ventana) {
+      margin-block-end: var(--espacio-5);
+    }
+
+    .paso__orden,
+    .paso__titulo {
+      margin-block-end: var(--espacio-3);
     }
   }
 </style>

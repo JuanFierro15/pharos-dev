@@ -99,8 +99,8 @@ Marca incompleta que se conserva y se amplía:
   texto sobre azul), Bronce `#8A6A2B` (texto dorado sobre claro), Mármol
   `#FDFBF5` (fondo), Pizarra `#4F5B63` (texto secundario).
 - Estilo griego sobrio: títulos en Cinzel o Cormorant Garamond, texto en
-  Montserrat; greca fina como separador, rayos dorados en la portada, olas en
-  el pie y columnas como íconos; mucho espacio en blanco; nada de estatuas ni
+  Montserrat; greca fina como separador, rayos dorados en la portada y
+  columnas como íconos; mucho espacio en blanco; nada de estatuas ni
   texturas de mármol pesadas.
 - Los planes llevan nombres de la mitología griega (Faro, Ágora, Kairós,
   Hermes, Dédalo, Atenea, Argos).

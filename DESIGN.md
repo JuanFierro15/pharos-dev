@@ -16,6 +16,7 @@ colors:
   marmol-tenue: "#c9d2d8"
   pizarra: "#4f5b63"
   azul-bruma: "#8c9aa3"
+  tinta-error: "#8f2d1c"
 typography:
   display:
     fontFamily: "Cinzel Variable, Cinzel, Georgia, serif"
@@ -161,10 +162,12 @@ dorado activo que funciona como luz.
 - **Mármol tenue** (`marmol-tenue`): texto secundario sobre azul.
 - **Pizarra** (`pizarra`): texto secundario sobre claro.
 - **Azul bruma** (`azul-bruma`): las islas lejanas; no se usa en texto.
+- **Tinta de error** (`tinta-error`): solo los errores del formulario, sobre mármol y
+  siempre con su mensaje escrito.
 
 ### Named Rules
 **The Una Sola Luz Rule.** Oro luz es luz: la linterna y la acción principal.
-En Contacto, el halo de la linterna va detrás del botón de WhatsApp.
+En el pie la linterna es la de la foto.
 Si un segundo elemento de la pantalla pide dorado, usa Bronce sobre claro o
 un filete, no Oro luz.
 
@@ -218,8 +221,9 @@ Un solo eje de lectura: cada sección es una franja a sangre con su campo
 sección va de 4.5 a 9rem).
 
 Contacto se parte en dos columnas desde 64rem: a la izquierda el título y los
-WhatsApp, que acompañan la bajada, y a la derecha el formulario. Por debajo
-de ese ancho van uno debajo del otro.
+WhatsApp, que arrancan a la altura del formulario, y debajo el aviso de
+privacidad; a la derecha, el formulario. Por debajo de ese ancho van uno debajo
+del otro, con el aviso al final.
 
 El primer viewport es un marco de 100svh que contiene un escenario de 16:9
 anclado a la derecha, para que el faro nunca se salga del cuadro. Cuando el
@@ -253,11 +257,12 @@ el horizonte. La luz solo sube: después de amanecer no se vuelve al azul plano.
 Cada tramo trae su propio fondo, así el contraste no depende del alto de la
 página.
 
-El mundo pintado sigue debajo de la portada en dos lugares, con los mismos
-planos y sin movimiento: la bruma deshace el mar del amanecer en el mármol de
-"Cómo trabajamos", y Contacto empieza en el horizonte del mar y se oscurece
-hasta Azul noche, el fondo del pie. Todo texto sobre el mar lleva encima la
-capa azul que le asegura 4.5:1, también sobre la cresta de una ola.
+Debajo de Planes el día sigue su curso, con las mismas fotos y sin movimiento: es
+de día en "Cómo trabajamos" y en los trabajos, atardece al llegar a Contacto y es
+de noche en el pie, con el faro encendido como en la portada. Las secciones no se
+cortan con una línea: cada una empieza en el color en que termina la anterior.
+Todo texto sobre el mar lleva encima la capa azul que le asegura 4.5:1, también
+sobre la cresta de una ola.
 
 ### Shadow Vocabulary
 - **Sombra pequeña** (`0 1px 2px rgb(11 34 54 / 0.12)`): filetes que
@@ -278,8 +283,8 @@ secciones no apilan tarjetas con sombra para fingir capas.
 Piedra y filete: radios de 2 a 4 px (botones a 3 px), bordes de 1 px y
 nunca pastillas ni esquinas muy redondas. Las formas propias de la marca son
 la greca (meandro griego como filete sobre Planes y Cómo trabajamos; en
-Contacto el filete es el horizonte), la columna dórica como ícono y tres filas
-de olas de filete sobre el pie, las mismas del logo.
+Contacto el filete es el horizonte) y la columna dórica como ícono. Las olas de
+filete quedan solo dentro del logo.
 
 ## Components
 
@@ -316,16 +321,29 @@ cuando ya cargó la página, y nunca la reemplaza: con ahorro de datos, conexió
 lenta, un equipo que no puede o menos movimiento, la pintada es la portada. Son
 dos fotos, una de día y otra de noche, y la cámara va de una a la otra. En
 reposo solo se mueve el agua. Al bajar se va el texto, la cámara se acerca al
-faro, cae la noche y el haz cruza el mar hasta el azul de Planes. Planes
-sigue con recortes de las mismas fotos. "Pausar el agua" va abajo a la izquierda, en todo el recorrido, sobre Azul noche con
+faro, cae la noche y el haz cruza el mar hasta el azul de Planes. El resto de la
+página sigue con recortes de las mismas fotos. "Pausar el agua" va abajo a la
+izquierda, en todo el recorrido, sobre Azul noche con
 transparencia; en vertical es solo el icono, con área táctil de 44 px. No usa Oro
 luz, que es de la linterna y de WhatsApp.
 
 ### Plano suelto
 Un plano de la escena recortado a su franja útil, para una sección de abajo.
 Es decorativo (`alt` vacío), se carga al acercarse y la sección que lo usa le
-da el lugar. No se pone el mar dos veces seguidas: por eso el pie lleva las
-olas de filete y no otro horizonte.
+da el lugar. Lo usa el horizonte del amanecer.
+
+### Ventanas de los pasos
+Los cuatro pasos de "Cómo trabajamos" llevan cada uno una ventana de 2:3, todas
+iguales, que cortan una sola vista de la costa de día: islas, bahía, mar y, en
+"Publicamos", el faro. Desde 72rem van las cuatro lado a lado, como entre las
+columnas de un templo; por debajo, la ventana va a la izquierda de su texto. Son
+decorativas.
+
+### Formulario
+Una hoja de mármol sobre el mar del atardecer, con filete Oro Pharos arriba:
+fondo firme, campos blancos con borde Pizarra y texto Azul Egeo. La confirmación
+usa la misma hoja. Los errores van en Tinta de error, con borde de 2 px en el
+campo o la casilla.
 
 ### Captura de trabajo
 La imagen de cada proyecto en "Lo que hemos construido": 16:10, con filete
@@ -359,7 +377,8 @@ encima, para no tapar el diseño), que abre la página completa en una ventana
 Azul noche. La imagen completa solo se descarga al abrirla.
 
 ### Pie
-Olas de filete sobre Azul noche, logo en una tinta, los dos WhatsApp, Neiva, los enlaces
+La costa de noche con el faro encendido, que se deshace en Azul noche antes de los
+enlaces; logo en una tinta, los dos WhatsApp, Neiva, los enlaces
 a los documentos legales y el enlace a la SIC.
 
 ## Do's and Don'ts

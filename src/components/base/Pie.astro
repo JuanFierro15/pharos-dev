@@ -1,8 +1,8 @@
 ---
-// Pie de la página: olas, marca, contacto, documentos legales y el enlace a
-// la SIC que pide el art. 50 de la Ley 1480.
-import { Image } from 'astro:assets';
-import Olas from './Olas.astro';
+// Pie de la página: la costa de noche, marca, contacto, documentos legales y el
+// enlace a la SIC que pide el art. 50 de la Ley 1480.
+import { Image, Picture } from 'astro:assets';
+import noche from '../../assets/cierre/noche.webp';
 import logoMono from '../../assets/marca/pharos-dev-logo-mono.png';
 import { equipo, enlaceWhatsApp } from '../../lib/contacto';
 
@@ -16,7 +16,15 @@ const anio = new Date().getFullYear();
 ---
 
 <footer class="pie campo-oscuro">
-  <Olas />
+  <Picture
+    src={noche}
+    alt=""
+    formats={['avif', 'webp']}
+    widths={[728, 1100, 1456, 2048]}
+    sizes="max(100vw, 45.5rem)"
+    loading="lazy"
+    pictureAttributes={{ class: 'pie__costa' }}
+  />
   <div class="pie__cuerpo">
     <div class="pie__marca">
       <Image src={logoMono} alt="Pharos Dev" width={132} densities={[1, 2]} />
@@ -59,12 +67,32 @@ const anio = new Date().getFullYear();
   .pie {
     background: var(--azul-noche);
     color: var(--tinta-suave-sobre-oscuro);
-    padding: 0 var(--margen-lateral) var(--espacio-6);
+    padding: max(27vw, 15rem) var(--margen-lateral) var(--espacio-6);
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* El cielo de la foto nace del mismo azul del pie, y la roca se deshace en él
+     antes de llegar a los enlaces. */
+  .pie :global(.pie__costa) {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: max(42vw, 22rem);
+    -webkit-mask-image: linear-gradient(#000 48%, rgb(0 0 0 / 0.22) 74%, transparent);
+    mask-image: linear-gradient(#000 48%, rgb(0 0 0 / 0.22) 74%, transparent);
+  }
+
+  .pie :global(.pie__costa img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 86% 0;
   }
 
   .pie__cuerpo {
     max-width: var(--ancho-max);
-    margin: var(--espacio-6) auto 0;
+    margin: 0 auto;
     display: grid;
     grid-template-columns: 1.3fr 1fr 1fr;
     gap: var(--espacio-7);
