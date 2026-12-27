@@ -27,30 +27,13 @@ final class Titular
         $ahora = $this->ahoraUtc();
         $this->pdo->beginTransaction();
         try {
-            $consulta = $this->pdo->prepare(
-                'SELECT estado FROM solicitudes WHERE radicado = ? FOR UPDATE',
-            );
-            $consulta->execute([$radicado]);
-            $estado = $consulta->fetchColumn();
-            if ($estado === false) {
+            $rechazo = $this->bloquear($radicado);
+            if ($rechazo !== null) {
                 $this->pdo->rollBack();
 
-                return new ResultadoTitular(3, "No existe la solicitud {$radicado}.");
+                return $rechazo;
             }
-            if ($estado === 'suprimida') {
-                $this->pdo->rollBack();
-
-                return new ResultadoTitular(4, "La solicitud {$radicado} ya estaba suprimida.");
-            }
-
-            $actualizacion = $this->pdo->prepare(
-                'UPDATE solicitudes '
-                . 'SET nombre = NULL, telefono = NULL, mensaje = NULL, '
-                . 'estado = ?, suprimida_utc = ? '
-                . 'WHERE radicado = ?',
-            );
-            $actualizacion->execute(['suprimida', $ahora, $radicado]);
-            $this->insertarEvento('supresion', $radicado, $ahora, $canal, $atendio, $detalle);
+            $this->borrarDatos('supresion', $radicado, $ahora, $canal, $atendio, $detalle);
             $this->pdo->commit();
 
             return new ResultadoTitular(0, "Solicitud {$radicado} suprimida.");
@@ -60,6 +43,64 @@ final class Titular
             }
             throw $excepcion;
         }
+    }
+
+    /**
+     * Bloquea la solicitud hasta el final de la transacción, que abre quien
+     * llama. Devuelve el rechazo si no existe o ya estaba suprimida.
+     */
+    private function bloquear(string $radicado): ?ResultadoTitular
+    {
+        return match ($this->bloquearEstado($radicado)) {
+            null => self::noExiste($radicado),
+            'suprimida' => self::yaSuprimida($radicado),
+            default => null,
+        };
+    }
+
+    /**
+     * Bloquea igual, y devuelve el estado de la solicitud o null si no existe.
+     */
+    public function bloquearEstado(string $radicado): ?string
+    {
+        $consulta = $this->pdo->prepare(
+            'SELECT estado FROM solicitudes WHERE radicado = ? FOR UPDATE',
+        );
+        $consulta->execute([$radicado]);
+        $estado = $consulta->fetchColumn();
+
+        return $estado === false ? null : $estado;
+    }
+
+    public static function noExiste(string $radicado): ResultadoTitular
+    {
+        return new ResultadoTitular(3, "No existe la solicitud {$radicado}.");
+    }
+
+    public static function yaSuprimida(string $radicado): ResultadoTitular
+    {
+        return new ResultadoTitular(4, "La solicitud {$radicado} ya estaba suprimida.");
+    }
+
+    /**
+     * Quita los datos y deja el evento. La transacción la abre quien llama.
+     */
+    public function borrarDatos(
+        string $tipoEvento,
+        string $radicado,
+        string $ahoraUtc,
+        string $canal,
+        string $atendio,
+        ?string $detalle,
+    ): void {
+        $actualizacion = $this->pdo->prepare(
+            'UPDATE solicitudes '
+            . 'SET nombre = NULL, telefono = NULL, mensaje = NULL, '
+            . 'estado = ?, suprimida_utc = ? '
+            . 'WHERE radicado = ?',
+        );
+        $actualizacion->execute(['suprimida', $ahoraUtc, $radicado]);
+        $this->insertarEvento($tipoEvento, $radicado, $ahoraUtc, $canal, $atendio, $detalle);
     }
 
     public function registrarEvento(
@@ -73,20 +114,11 @@ final class Titular
         $this->pdo->beginTransaction();
         try {
             if ($radicado !== null) {
-                $consulta = $this->pdo->prepare(
-                    'SELECT estado FROM solicitudes WHERE radicado = ? FOR UPDATE',
-                );
-                $consulta->execute([$radicado]);
-                $estado = $consulta->fetchColumn();
-                if ($estado === false) {
+                $rechazo = $this->bloquear($radicado);
+                if ($rechazo !== null) {
                     $this->pdo->rollBack();
 
-                    return new ResultadoTitular(3, "No existe la solicitud {$radicado}.");
-                }
-                if ($estado === 'suprimida') {
-                    $this->pdo->rollBack();
-
-                    return new ResultadoTitular(4, "La solicitud {$radicado} ya estaba suprimida.");
+                    return $rechazo;
                 }
             }
             $this->insertarEvento($tipo, $radicado, $ahora, $canal, $atendio, $detalle);
@@ -150,7 +182,7 @@ final class Titular
      *
      * @return list<string>
      */
-    private static function formasGuardadas(string $telefono): array
+    public static function formasGuardadas(string $telefono): array
     {
         if (preg_match('/^(?:(?:\+|00)?57)?(3[0-9]{9})$/D', $telefono, $partes) !== 1) {
             return [$telefono];
@@ -160,7 +192,7 @@ final class Titular
         return [$celular, '57' . $celular, '+57' . $celular, '0057' . $celular];
     }
 
-    private function insertarEvento(
+    public function insertarEvento(
         string $tipo,
         ?string $radicado,
         string $fechaUtc,
@@ -176,7 +208,7 @@ final class Titular
         $insercion->execute([$radicado, $tipo, $fechaUtc, $canal, $atendio, $detalle]);
     }
 
-    private function ahoraUtc(): string
+    public function ahoraUtc(): string
     {
         return $this->reloj->ahora()
             ->setTimezone(new DateTimeZone('UTC'))

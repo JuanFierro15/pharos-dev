@@ -4,8 +4,8 @@ Cómo atender a quien pregunta por sus datos, cómo probar una autorización y
 cómo cambiar un documento legal. Los plazos y lo que se conserva los fija la
 política de tratamiento de datos (secciones 5, 6 y 8): si cambia, manda ella.
 
-Falta el borrado de las solicitudes viejas cuando vence el plazo de la sección
-8: está pendiente en JuanFierro15/plantilla-sitios#41.
+Las solicitudes viejas, y más adelante la prueba de su autorización, se borran
+[una vez al mes](#una-vez-al-mes-borrar-lo-que-venció).
 
 Los comandos se corren por SSH en la carpeta de inicio del hosting
 (`/home/<usuario>`), y las consultas SQL, en **phpMyAdmin** con la base
@@ -72,7 +72,9 @@ atienden,** que son las responsables de los datos según la política.
    búscalo como en el paso 1. Si no da un radicado o está suprimida, busca el número que dé
    o, si no, el número desde el que escribe.
 2. **Anota el caso** con los radicados que salgan, sin `--radicado` y sin datos personales.
-   Si no hay ninguno, anótalo igual. Cambia el canal y lo que pide, y di si es por otra
+   Anota también el radicado que dio la persona, aunque esa solicitud ya esté suprimida: así
+   no se borra la prueba de su autorización mientras el caso siga abierto.
+   Si no hay ningún radicado, anota el caso igual. Cambia el canal y lo que pide, y di si es por otra
    persona, si avisa una muerte o si dice que no la hizo. Si quiere saber qué datos tenemos,
    o la prueba, es `consulta` aunque pida algo más, porque vence antes:
 
@@ -234,8 +236,8 @@ Al suprimir:
 - Va solicitud por solicitud: si tiene varias, repítelo con cada radicado.
 - Registra antes las otras constancias (revocación, reclamo): después de
   suprimir ya no se aceptan para ese radicado.
-- La prueba de la autorización se conserva, sin nombre ni teléfono. Díselo en la
-  respuesta, con el motivo.
+- La prueba de la autorización se conserva unos años más, sin nombre ni teléfono.
+  Díselo en la respuesta, con el motivo y los años que dice la sección 8 de la política.
 - Después de responderle, borra también su conversación y su contacto en los dos
   WhatsApp, sácalo de las dos listas de difusión y borra el correo de aviso de esa
   solicitud en todos los buzones que lo reciben: tienen los mismos datos y el comando no
@@ -250,7 +252,7 @@ Los canales son `whatsapp`, `telefono`, `correo`, `formulario` y `presencial`.
 | `No existe la solicitud …` | revisa el radicado |
 | `La solicitud … ya estaba suprimida.` | si acabas de borrarla, ya quedó; si alguien pregunta por ella, no le digas que está suprimida: revísenlo entre las dos (paso 2) |
 | `Error: …` y el uso | falta un dato o está mal escrito; no se guardó nada |
-| `titular: error interno.` | no se pudo usar la base: revisa `config.php` |
+| `titular: error interno.` | no se pudo usar la base: revisa `config.php`, y mira en **Manage My Databases** que siga existiendo el usuario que creó las tablas (el de `base_datos_admin`): sin él, la base no deja suprimir ni borrar |
 
 ### 4. Ver todo lo que se ha hecho
 
@@ -286,6 +288,127 @@ WHERE c.radicado IS NULL
   AND IFNULL(u.detalle, '') NOT LIKE 'Cerrado%'
 ORDER BY c.id;
 ```
+
+## Una vez al mes: borrar lo que venció
+
+La sección 8 de la política dice cuántos años se guarda una solicitud desde el último
+contacto, y cuántos más se guarda la prueba de su autorización después de borrar los datos.
+Nada se borra solo: el sitio dice cuáles pasaron su plazo, y las dos personas que atienden
+miran cada una. Pongan un recordatorio mensual.
+
+**1. Saca la lista.** No cambia nada:
+
+```bash
+php pharos-servidor/titular.php vencidas
+```
+
+- **Se pueden borrar, después de mirarlas:** sigue con el paso 2.
+- **Esperan, por un caso abierto:** primero se cierra el caso, como en
+  [Atender una consulta o un reclamo](#atender-una-consulta-o-un-reclamo).
+- **Reclamos sin plazo, no se borran:** coméntalo con la otra persona, y con el abogado si
+  hace falta un plazo.
+- **Pruebas de autorización que ya se pueden borrar:** sigue con el paso 6.
+- **Pruebas que esperan, por un caso abierto:** igual, primero se cierra el caso.
+
+La primera línea muestra los plazos de `config.php`. Si dice `prueba sin definir` o `prueba no
+válida`, las pruebas no salen: escribe en `plazos_anios` los años de la sección 8.
+
+**2. Mira cada una.** El sitio solo sabe de los formularios y de lo que anotaste: no ve
+WhatsApp, el correo ni quién es cliente. Saca el nombre y el teléfono en phpMyAdmin; no los
+copies a un archivo ni a una nota:
+
+```sql
+SELECT nombre, telefono FROM solicitudes WHERE radicado = '<radicado>';
+```
+
+Cada una busca los dos en su WhatsApp, en su correo y entre sus clientes: una sola no ve lo de
+la otra, y los datos no van por chat. Si la otra no está, la solicitud la espera. Busca también
+el teléfono con `buscar` (paso 1 de la sección anterior, con `set +o history` antes): así ves
+si tiene otras solicitudes.
+
+| Qué encuentras | Qué haces |
+| --- | --- |
+| Escribió o llamó después de `último contacto`, o `buscar` muestra una solicitud suya más reciente | consérvala hasta el día siguiente a esa última vez más los años de su tipo de solicitud |
+| Es cliente | consérvala un año, y vuelve a mirar entonces |
+| Fue cliente | consérvala hasta el día siguiente al fin de la relación más los años de un cliente |
+| Nada de eso | bórrala |
+| Una de las dos no está segura | no la borren: pregúntenle al abogado |
+
+Los años están en la sección 8; si los reclamos tienen un plazo propio, usa ese para ellos. Si
+se cumplen varias filas, vale la fecha más lejana. Si la fecha que sale es hoy o ya pasó, esa
+fila no cuenta: si no queda ninguna otra, bórrala.
+
+**3. Para conservarla,** con la fecha que salió de la tabla. El motivo va sin datos
+personales, como `Es cliente` o `Escribió por WhatsApp`. La fecha solo se puede alargar, así
+que revísala antes. Si la persona tiene varias en la lista, repítelo con cada una:
+
+```bash
+php pharos-servidor/titular.php conservar <radicado> --hasta <AAAA-MM-DD> --atendio "Nombre y nombre" --detalle "<motivo>"
+```
+
+**4. Para borrarla,** corre primero el comando así, que solo muestra las fechas y el plazo:
+
+```bash
+php pharos-servidor/titular.php borrar-vencida <radicado> --atendio "Nombre y nombre"
+```
+
+Abre la política publicada y compara ese plazo con el de la sección 8. Si es el mismo,
+escríbelo. **No se puede deshacer:**
+
+```bash
+php pharos-servidor/titular.php borrar-vencida <radicado> --atendio "Nombre y nombre" --plazo <años>
+```
+
+Si no es el mismo, no borres nada y corrige `plazos_anios` en `config.php`.
+
+**5. Borra lo que el comando no toca:** el correo de aviso de esa solicitud, en todos los
+buzones que lo reciben, y, si con ese teléfono no queda ninguna otra solicitud ni es de un
+cliente, el chat y el contacto en los dos WhatsApp, también en las dos listas de difusión.
+
+La prueba de la autorización sigue guardada, sin nombre ni teléfono, hasta que venza su propio
+plazo.
+
+**6. Mira cada prueba que ya se puede borrar.** La solicitud ya no tiene nombre ni teléfono:
+solo queda el radicado, y con él decides.
+
+- Mira sus eventos con la primera consulta de
+  [Ver todo lo que se ha hecho](#4-ver-todo-lo-que-se-ha-hecho).
+- Confirmen entre las dos si hay un proceso, o un reclamo ante la Superintendencia de
+  Industria y Comercio (SIC), en el que haga falta.
+
+Si hace falta, o una de las dos no está segura, consérvala un año con el comando del paso 3 y
+vuelve a mirar entonces. El motivo va igual, sin datos personales: `Hay un reclamo ante la SIC`.
+
+Si no hace falta, corre primero el comando así, que solo muestra las fechas y el plazo:
+
+```bash
+php pharos-servidor/titular.php borrar-prueba <radicado> --atendio "Nombre y nombre"
+```
+
+Si dice que sus datos tenían una fecha para conservarse, confirma por qué en sus eventos: puede
+que la prueba todavía haga falta.
+
+Compara ese plazo con el que da la sección 8 para la prueba. Si es el mismo, escríbelo. **No se
+puede deshacer:**
+
+```bash
+php pharos-servidor/titular.php borrar-prueba <radicado> --atendio "Nombre y nombre" --plazo <años>
+```
+
+Si no es el mismo, no borres nada y corrige `prueba` en `plazos_anios`. Los 3 años son lo mínimo
+que exige la base; cuántos pone este sitio lo dice su política.
+
+| Respuesta del comando | Qué hacer |
+| --- | --- |
+| `No se borró nada: …` | dice el motivo; si es la fecha, todavía no le toca |
+| `No se cambió nada: …` | la fecha ya pasó o es hoy (mira debajo de la tabla del paso 2), pasa de 20 años, o ya se conserva por más tiempo |
+| `titular: configuracion invalida: plazos_anios.solicitudes.` | falta en `config.php`: copia los años de la sección 8, sin comillas, y comprueba con `php -l pharos-servidor/config.php` |
+| `titular: configuracion invalida: plazos_anios.reclamos.` | si la política no dice cuántos años, va `null`; compruébalo igual |
+| `titular: configuracion invalida: plazos_anios.prueba.` | copia los años que da la sección 8 para la prueba: un entero de 3 a 20, sin comillas; compruébalo igual |
+| `No se borró nada: la base todavía no deja borrar la prueba …` | vuelve a intentarlo mañana; si sigue igual, revisen la fecha del servidor: puede estar mal |
+| `… ya no tiene prueba de la autorización.` | ya se había borrado |
+| `… ya está suprimida y no tiene prueba que conservar.` | no queda nada que conservar |
+| `titular: falta correr migrar.php.` | corre `php pharos-servidor/migrar.php`; si dice `Sin migraciones pendientes.`, es una falla del sitio: revísenla antes de seguir |
 
 ## Sacar la prueba de una autorización
 
@@ -330,6 +453,9 @@ WHERE s.telefono IN ('3000000001', '573000000001', '+573000000001', '00573000000
 ORDER BY c.id;
 ```
 
+Si no sale nada con un radicado que existe, mira
+[sus eventos](#4-ver-todo-lo-que-se-ha-hecho): la prueba pudo borrarse al vencer su plazo.
+
 - `obligatorias_marcadas` en `1`: marcó las dos casillas obligatorias.
 - `publicidad` en `1`: aceptó la publicidad; en `0`, no la aceptó.
 - `_version` y `_huella` dicen qué documento aceptó. Para mostrar que el texto
@@ -347,8 +473,10 @@ cumplan. Entrega el resultado de la consulta junto con esos dos `.md`. Mira tamb
 sus eventos: una autorización revocada después sigue probando que existió, pero ya no
 permite usar los datos.
 
-La tabla `consentimientos` no se edita ni se borra: la base rechaza cualquier
-intento con `consentimientos es solo de insercion`. No quites esos disparadores.
+La tabla `consentimientos` no se edita nunca, y una prueba solo se borra cuando pasaron 3 años o
+más desde que se borraron los datos de esa solicitud. Cualquier otro intento lo rechaza la base
+con `consentimientos es solo de insercion`. No quites esos disparadores, y borra siempre con
+`borrar-prueba`: además respeta el plazo de la política y deja la constancia.
 
 ## Publicar una versión nueva de un documento legal
 

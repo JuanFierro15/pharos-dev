@@ -122,8 +122,12 @@ if (MOTOR === 'mysql') {
     expect(migraciones()).toBe('001_tablas.sql');
 
     sql('SET GLOBAL log_bin_trust_function_creators = 1');
-    expect(cuenta(migrar)).toBe('Migraciones aplicadas: 002_disparadores_consentimientos.sql');
-    expect(migraciones()).toBe('001_tablas.sql\n002_disparadores_consentimientos.sql');
+    expect(cuenta(migrar)).toBe(
+      'Migraciones aplicadas: 002_disparadores_consentimientos.sql, 003_vencimiento.sql, 004_vencimiento_consentimientos.sql, 005_quitar_candado_total.sql',
+    );
+    expect(migraciones()).toBe(
+      '001_tablas.sql\n002_disparadores_consentimientos.sql\n003_vencimiento.sql\n004_vencimiento_consentimientos.sql\n005_quitar_candado_total.sql',
+    );
   });
 }
 
@@ -153,6 +157,9 @@ test('2. En la carpeta privada queda la lista cerrada, con las librerías sin la
       'config.ejemplo.php',
       'migraciones/001_tablas.sql',
       'migraciones/002_disparadores_consentimientos.sql',
+      'migraciones/003_vencimiento.sql',
+      'migraciones/004_vencimiento_consentimientos.sql',
+      'migraciones/005_quitar_candado_total.sql',
       'migrar.php',
       'titular.php',
       'vigentes.json',
@@ -310,7 +317,7 @@ test('5. El motor es el pedido y ningún usuario edita ni borra un consentimient
     }
   }
   const quitar = mysql(
-    'DROP TRIGGER consentimientos_antes_delete',
+    'DROP TRIGGER consentimientos_borrar_vencidos',
     'pharos_sitio',
     'clave_sitio_pruebas',
   );
