@@ -359,7 +359,7 @@ final class GuiaPublicarTest extends TestCase
                 'public_html/error_log' => '',
                 'public_html/php.ini' => '',
             ]],
-            'el sitio, sin formulario' => [['public_html/index.html' => self::NUESTRA, 'public_html/legal/x' => '']],
+            'el sitio, sin la carpeta privada' => [['public_html/index.html' => self::NUESTRA, 'public_html/legal/x' => '']],
             'el sitio, con www y barra final' => [[
                 'public_html/index.html' => '<link rel="canonical" href="https://www.cliente.com/">',
                 $config => "<?php return ['origenes' => ['https://www.cliente.com/']];",
@@ -585,7 +585,7 @@ final class GuiaPublicarTest extends TestCase
         $sitio = ['public_html/index.html' => self::NUESTRA . 'viejo', 'public_html/vieja.html' => 'viejo', 'pharos-servidor/migrar.php' => 'viejo'];
         $config = ['pharos-servidor/config.php' => self::CONFIG];
 
-        foreach (['primera vez' => [], 'sin formulario' => array_slice($sitio, 0, 2), 'con formulario' => $sitio + $config] as $caso => $archivos) {
+        foreach (['primera vez' => [], 'sin la carpeta privada' => array_slice($sitio, 0, 2), 'con formulario' => $sitio + $config] as $caso => $archivos) {
             $cortes = 0;
             // mktemp, mkdir, mv, cp y los dos tar que escriben.
             for ($corte = 1; $corte <= 8; $corte++) {
@@ -608,7 +608,7 @@ final class GuiaPublicarTest extends TestCase
                 ksort($esperados);
                 $this->assertSame($esperados, $this->publicados(), $detalle);
             }
-            $this->assertSame(['primera vez' => 5, 'sin formulario' => 6, 'con formulario' => 7][$caso], $cortes, $caso);
+            $this->assertSame(['primera vez' => 5, 'sin la carpeta privada' => 6, 'con formulario' => 7][$caso], $cortes, $caso);
         }
     }
 
