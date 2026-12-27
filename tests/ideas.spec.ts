@@ -106,31 +106,24 @@ for (const [ancho, alto] of [
   });
 }
 
-test('I7. Al bajar por las ideas, ningún título fijo de los planes queda encima ni detrás', async ({
+test('I7. Las ideas van después de todos los planes y ningún título se queda fijo al bajar', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const cruces = await page.evaluate(async () => {
+  const { despues, fijos } = await page.evaluate(() => {
     const ideas = document.querySelector('.ideas')!;
-    const titulos = [...document.querySelectorAll('.grupo__titulo')];
-    const inicio = ideas.getBoundingClientRect().top + scrollY - innerHeight;
-    const fin = ideas.getBoundingClientRect().bottom + scrollY;
-    const encontrados: string[] = [];
-    for (let y = inicio; y <= fin; y += 60) {
-      scrollTo({ top: y, behavior: 'instant' });
-      await new Promise((listo) => requestAnimationFrame(listo));
-      const caja = ideas.getBoundingClientRect();
-      for (const titulo of titulos) {
-        const t = titulo.getBoundingClientRect();
-        if (t.bottom > caja.top && t.top < caja.bottom) {
-          encontrados.push(`${titulo.textContent?.trim()} a ${Math.round(y)}px`);
-        }
-      }
-    }
-    return encontrados;
+    const planes = [...document.querySelectorAll('[data-plan], #extras')];
+    return {
+      despues: planes.every(
+        (plan) => plan.compareDocumentPosition(ideas) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+      fijos: [...document.querySelectorAll('#planes *:not([popover])')].filter((nodo) =>
+        ['sticky', 'fixed'].includes(getComputedStyle(nodo).position),
+      ).length,
+    };
   });
-  expect(cruces).toEqual([]);
+  expect(despues).toBe(true);
+  expect(fijos).toBe(0);
 });
 
 for (const ancho of [360, 768, 1440]) {

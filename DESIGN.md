@@ -189,8 +189,8 @@ corrido. Las dos se sirven desde el propio sitio.
   linterna quede libre debajo de los botones.
 - **Headline** (600, `texto-3xl`, 1.08): el título de cada sección, máximo
   22 caracteres de ancho.
-- **Title** (600, `texto-xl`, 1.08): títulos dentro de una sección (un plan,
-  un paso).
+- **Title** (600, `texto-xl`, 1.08): títulos dentro de una sección (un paso, un
+  trabajo). El nombre de un plan va en `texto-2xl`.
 - **Lead** (500, `texto-lg`, 1.55): la propuesta del primer viewport y el
   párrafo bajo cada título de sección, máximo 52 caracteres.
 - **Body** (400, `texto-base`, 1.6): todo el texto corrido, máximo 62
@@ -206,8 +206,9 @@ Cinzel se vuelve ilegible.
 
 **The Sin Rótulo Rule.** Nada de rótulos pequeños en mayúsculas encima de un
 título: el título en Cinzel ya es la capital. La excepción es Planes: sus
-`h2` son los de cada grupo (por SEO), y "Planes con el precio a la vista" es
-un rótulo dentro del párrafo, en Cinzel al tamaño `texto-2xl`, no pequeño.
+`h2` son los de cada grupo (por SEO) y el de las ideas, y "Planes con el
+precio a la vista" es un rótulo dentro del párrafo, en Cinzel al tamaño
+`texto-2xl`, no pequeño.
 
 ## Layout
 
@@ -245,8 +246,15 @@ vivo: traban los celulares. Con movimiento reducido o sin
 animaciones por scroll, la escena queda fija. La interfaz es plana y usa
 sombras solo para despegar lo que se toca.
 
+Planes es una sola noche que amanece, con recortes de las fotos del faro y sin
+movimiento: arriba el agua oscura con los planes principales, luego el cielo
+que aclara con Argos y los extras, y al final el día con las ideas de diseño y
+el horizonte. La luz solo sube: después de amanecer no se vuelve al azul plano.
+Cada tramo trae su propio fondo, así el contraste no depende del alto de la
+página.
+
 El mundo pintado sigue debajo de la portada en dos lugares, con los mismos
-planos y sin movimiento: la bruma deshace el azul de Planes en el mármol de
+planos y sin movimiento: la bruma deshace el mar del amanecer en el mármol de
 "Cómo trabajamos", y Contacto empieza en el horizonte del mar y se oscurece
 hasta Azul noche, el fondo del pie. Todo texto sobre el mar lleva encima la
 capa azul que le asegura 4.5:1, también sobre la cresta de una ola.
@@ -308,9 +316,8 @@ cuando ya cargó la página, y nunca la reemplaza: con ahorro de datos, conexió
 lenta, un equipo que no puede o menos movimiento, la pintada es la portada. Son
 dos fotos, una de día y otra de noche, y la cámara va de una a la otra. En
 reposo solo se mueve el agua. Al bajar se va el texto, la cámara se acerca al
-faro, cae la noche y el haz cruza el mar hasta el azul de Planes. Es el único
-lugar del sitio con fotografía de paisaje: las secciones de abajo siguen con los
-planos pintados. "Pausar el agua" va abajo a la izquierda, en todo el recorrido, sobre Azul noche con
+faro, cae la noche y el haz cruza el mar hasta el azul de Planes. Planes
+sigue con recortes de las mismas fotos. "Pausar el agua" va abajo a la izquierda, en todo el recorrido, sobre Azul noche con
 transparencia; en vertical es solo el icono, con área táctil de 44 px. No usa Oro
 luz, que es de la linterna y de WhatsApp.
 
@@ -328,13 +335,28 @@ de abajo, sin dibujar el teléfono. Siempre con datos de prueba. Los
 trabajos van en dos columnas iguales, todos con el mismo orden (imagen, nombre,
 qué es, texto y botones) y cada parte a la misma altura que la de al lado.
 
+### Muestra del plan
+Lo que se recibe, encima del nombre de cada plan principal: un escenario de
+584:400 (350:262 en el celular) con una foto del faro de fondo y, encima, la
+página de muestra o un dibujo en HTML de la tienda, el chat, los pedidos o el
+tablero. Todas miden lo mismo. Lo inventado se rotula debajo con "Ejemplo
+de…" y sus cuentas cuadran; la de un plan sin construir habla en futuro. Es una
+ilustración: se describe en texto, nada recibe el foco y sus precios no van a
+los buscadores. Carga cuando está a media pantalla de verse. Argos y los extras
+van sin muestra, porque pesan menos que los planes principales.
+
+### Precio
+Montserrat 600, entre 2.125 y 2.5rem, con "desde" y "/mes" a 1.0625rem. El
+concepto va debajo.
+
 ### Ideas de diseño
-Páginas dibujadas que no se construyeron, a todo el ancho bajo Faro y Ágora: el
-título del negocio arriba y sus dos ideas debajo, del mismo tamaño y alineadas,
-con la retícula de los trabajos. En el celular va la captura de celular. Se
-distinguen de los trabajos porque no llevan enlace: llevan debajo la barra
-"Ampliar" (nunca encima, para no tapar el diseño), que abre la página completa
-en una ventana Azul noche. La imagen completa solo se descarga al abrirla.
+Páginas dibujadas que no se construyeron, después de todos los planes y sobre
+el cielo del amanecer, con texto Azul Egeo y Pizarra: el título del negocio
+arriba y sus dos ideas debajo, del mismo tamaño y alineadas, con la retícula de
+los trabajos. En el celular va la captura de celular. Se distinguen de los
+trabajos porque no llevan enlace: llevan debajo la barra "Ampliar" (nunca
+encima, para no tapar el diseño), que abre la página completa en una ventana
+Azul noche. La imagen completa solo se descarga al abrirla.
 
 ### Pie
 Olas de filete sobre Azul noche, logo en una tinta, los dos WhatsApp, Neiva, los enlaces

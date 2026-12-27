@@ -1,22 +1,43 @@
 ---
-// Planes agrupados por lo que necesita el negocio, con precios a la vista.
+// Planes agrupados por lo que necesita el negocio, con precios a la vista. Los
+// de los tres primeros grupos llevan una muestra de lo que se recibe. El último
+// grupo abre el amanecer, que sigue con las ideas de diseño y llega a la bruma
+// de "Cómo trabajamos".
+import { getImage } from 'astro:assets';
 import ElegirWhatsApp from '../base/ElegirWhatsApp.astro';
+import Precio from '../base/Precio.astro';
+import PlanoSuelto from '../escena/PlanoSuelto.astro';
 import IdeasDiseno from './IdeasDiseno.astro';
-import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
+import MuestraPlan from './MuestraPlan.astro';
+import { gruposPlanes, extras, type GrupoPlanes, type Plan } from '../../lib/planes';
+import agua from '../../assets/planes/agua.webp';
+import amanecer from '../../assets/planes/amanecer.webp';
+
+const fondoAgua = await getImage({ src: agua, format: 'avif', quality: 50 });
+const nocturnos = gruposPlanes.filter((grupo) => grupo.id !== 'mantenimiento');
+const mantenimiento = gruposPlanes.filter((grupo) => grupo.id === 'mantenimiento');
+
+const tramos: { clase: string; grupos: GrupoPlanes[]; conMuestra: boolean }[] = [
+  { clase: 'noche', grupos: nocturnos, conMuestra: true },
+  { clase: 'alba', grupos: mantenimiento, conMuestra: false },
+];
+const textoBoton = (plan: Plan) =>
+  plan.proximamente ? `Pedir cupo en ${plan.nombre}` : `Pedir el plan ${plan.nombre}`;
 ---
 
-<div class="seccion__contenido" data-seccion="planes">
-  <div class="planes">
-    {
-      gruposPlanes.map((grupo) => (
-        <>
+<div class="planes" data-seccion="planes" style={`--agua: url(${fondoAgua.src})`}>
+  {
+    tramos.map(({ clase, grupos, conMuestra }) => (
+      <div class={`tramo tramo--${clase}`} data-al-acercarse={conMuestra || undefined}>
+        {grupos.map((grupo) => (
           <section class="grupo" aria-labelledby={`grupo-${grupo.id}`}>
             <h2 id={`grupo-${grupo.id}`} class="grupo__titulo">
               {grupo.titulo}
             </h2>
             <div class="grupo__planes">
               {grupo.planes.map((plan) => (
-                <article class="plan" data-plan={plan.id}>
+                <article class:list={['plan', { 'plan--muestra': conMuestra }]} data-plan={plan.id}>
+                  {conMuestra && <MuestraPlan id={plan.id} />}
                   <div class="plan__cabeza">
                     <div class="plan__titulo">
                       <h3 class="plan__nombre">{plan.nombre}</h3>
@@ -27,10 +48,11 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
                   <ul class="plan__precios">
                     {plan.precios.map((precio) => (
                       <li class="plan__precio">
-                        {precio.concepto && (
-                          <span class="plan__concepto">{precio.concepto}</span>
-                        )}
-                        <span class="plan__valor">{formatearPrecio({ ...precio, concepto: precio.concepto ?? plan.nombre })}</span>
+                        <Precio
+                          class="plan__valor"
+                          precio={{ ...precio, concepto: precio.concepto ?? plan.nombre }}
+                        />
+                        {precio.concepto && <span class="plan__concepto">{precio.concepto}</span>}
                       </li>
                     ))}
                   </ul>
@@ -44,86 +66,171 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
                     <ElegirWhatsApp
                       id={`whatsapp-${plan.id}`}
                       plan={plan.nombre}
-                      variante="filete"
                       cupo={plan.proximamente}
-                      texto={
-                        plan.proximamente
-                          ? `Pedir cupo en ${plan.nombre}`
-                          : `Pedir el plan ${plan.nombre}`
-                      }
+                      variante="filete"
+                      texto={textoBoton(plan)}
                     />
                   </div>
                 </article>
               ))}
+              {grupo.id === 'mantenimiento' && (
+                <div id="extras" class="extras" data-seccion="extras">
+                  <h3 class="extras__titulo">Extras</h3>
+                  <ul class="extras__lista">
+                    {extras.map((extra) => (
+                      <li class="extras__item">
+                        <span class="extras__nombre">{extra.nombre}</span>
+                        <Precio precio={{ desde: false, unico: extra.unico, concepto: extra.nombre }} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
-            {grupo.id === 'mantenimiento' && (
-              <div id="extras" class="extras" data-seccion="extras">
-                <h3 class="extras__titulo">Extras</h3>
-                <ul class="extras__lista">
-                  {extras.map((extra) => (
-                    <li class="extras__item">
-                      <span class="extras__nombre">{extra.nombre}</span>
-                      <span class="extras__precio">{formatearPrecio({ desde: false, unico: extra.unico, concepto: extra.nombre })}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </section>
-          {/* Fuera del grupo: el título del grupo queda fijo mientras se recorre
-              su bloque, y se montaría sobre las ideas. */}
-          {grupo.id === 'clientes' && <IdeasDiseno />}
-        </>
-      ))
-    }
+        ))}
+      </div>
+    ))
+  }
+
+  <div class="tramo tramo--dia">
+    <IdeasDiseno />
+    <PlanoSuelto
+      class="horizonte"
+      imagen={amanecer}
+      franja={1}
+      anchos={[640, 960, 1280, 1667]}
+      sizes="max(80vw, 24rem)"
+    />
   </div>
 </div>
 
+<script>
+  // Marca lo que está a menos de media pantalla de verse, una sola vez. Empieza
+  // con el primer scroll: si la portada mide una pantalla, el mar de Planes ya
+  // queda a esa distancia al entrar.
+  const pendientes = document.querySelectorAll('[data-al-acercarse]');
+  const vigia = new IntersectionObserver(
+    (entradas) => {
+      for (const { target, isIntersecting } of entradas) {
+        if (!isIntersecting) continue;
+        target.classList.add('cerca');
+        vigia.unobserve(target);
+      }
+    },
+    { rootMargin: '50% 0px' },
+  );
+  const vigilar = () => pendientes.forEach((nodo) => vigia.observe(nodo));
+  if (scrollY > 0) vigilar();
+  else addEventListener('scroll', vigilar, { once: true, passive: true });
+
+  addEventListener('beforeprint', () => {
+    pendientes.forEach((nodo) => nodo.classList.add('cerca'));
+  });
+</script>
+
 <style>
+  /* Tres tramos a sangre: el mar de noche, el cielo que empieza a aclarar y el
+     día. Cada uno trae su fondo, así el contraste del texto no depende del alto
+     de la página. */
   .planes {
-    display: grid;
-    gap: var(--espacio-8);
+    margin-inline: calc(-1 * var(--margen-lateral));
+    margin-block-end: calc(-1 * var(--espacio-seccion));
+  }
+
+  .tramo {
+    padding-inline: var(--margen-lateral);
   }
 
   .grupo {
     display: grid;
-    gap: var(--espacio-5);
+    gap: var(--espacio-6);
+    width: 100%;
+    max-width: var(--ancho-max);
+    margin-inline: auto;
+  }
+
+  /* El degradado de arriba nace del azul de la portada y el de abajo termina
+     en el del cielo del alba: el agua no tiene cortes. */
+  .tramo--noche {
+    display: grid;
+    gap: clamp(5rem, 3.5rem + 5vw, 8rem);
+    padding-block: var(--espacio-8) clamp(5rem, 3.5rem + 5vw, 8rem);
+    background:
+      linear-gradient(var(--azul-egeo), rgb(17 47 72 / 0) 24rem),
+      linear-gradient(to top, var(--azul-noche), rgb(11 34 54 / 0) 26rem),
+      var(--agua) 50% 0 / max(100%, 70rem) auto,
+      var(--azul-noche);
+  }
+
+  /* El mar y las muestras quedan justo debajo de la portada: loading="lazy" los
+     pediría en la primera carga. Con scripts esperan a que se acerquen; sin
+     scripts o al imprimir se ven desde el principio. */
+  @media screen and (scripting: enabled) {
+    .tramo--noche:not(.cerca) {
+      background-image: none;
+    }
+
+    .planes :global(.escenario:not(.cerca)) {
+      content-visibility: hidden;
+    }
+  }
+
+  .tramo--alba {
+    padding-block-end: var(--espacio-8);
+    background: linear-gradient(var(--azul-noche), #2b5071);
+  }
+
+  .tramo--dia {
+    --cielo: #fdf1da;
+    padding-block-start: clamp(9rem, 6rem + 11vw, 16rem);
+    background: linear-gradient(
+      #2b5071,
+      #6f8199 clamp(3rem, 2rem + 4vw, 6rem),
+      #d9b39c clamp(6rem, 4rem + 7.5vw, 11rem),
+      #f9dfb4 clamp(8.5rem, 5.6rem + 10.5vw, 15.2rem),
+      var(--cielo) clamp(16rem, 12rem + 14vw, 26rem)
+    );
+  }
+
+  /* El visor de las ideas es oscuro y conserva el foco en oro. */
+  .tramo--dia :global(.ideas :focus-visible) {
+    outline-color: var(--bronce);
   }
 
   .grupo__titulo {
-    max-width: 22ch;
-    font-family: var(--fuente-titulos);
-    font-size: var(--texto-2xl);
+    max-width: 26ch;
+    font-size: var(--texto-3xl);
     color: var(--marmol);
+    text-wrap: balance;
   }
 
   .grupo__planes {
     display: grid;
+    gap: var(--espacio-8) var(--espacio-7);
   }
 
   /* El espacio va en los márgenes y no en `gap`: así un plan sin nota no
      deja un hueco doble en la fila vacía. */
   .plan {
+    --tam-monto: clamp(2.125rem, 1.8rem + 1.2vw, 2.5rem);
     display: grid;
     align-content: start;
-    padding-block: var(--espacio-6);
-    border-top: var(--filete) solid var(--azul-trazo);
   }
 
   .plan > * + * {
-    margin-block-start: var(--espacio-3);
+    margin-block-start: var(--espacio-4);
+  }
+
+  .plan--muestra > .plan__cabeza,
+  .plan > .plan__accion {
+    margin-block-start: var(--espacio-5);
   }
 
   .plan__cabeza {
     display: grid;
     align-content: start;
-    gap: var(--espacio-3);
-  }
-
-  .plan__nombre {
-    font-family: var(--fuente-titulos);
-    font-size: var(--texto-xl);
-    color: var(--marmol);
+    gap: var(--espacio-2);
   }
 
   .plan__titulo {
@@ -131,6 +238,13 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--espacio-1) var(--espacio-3);
+  }
+
+  .plan__nombre,
+  .extras__titulo {
+    font-family: var(--fuente-titulos);
+    font-size: var(--texto-2xl);
+    color: var(--marmol);
   }
 
   .plan__estado {
@@ -150,56 +264,45 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
     color: var(--tinta-suave-sobre-oscuro);
   }
 
-  .plan__nota {
+  .plan__nota,
+  .plan__concepto {
     font-size: var(--texto-sm);
+    line-height: 1.5;
   }
 
   .plan__precios {
     display: grid;
     align-content: start;
-    gap: var(--espacio-3);
+    gap: var(--espacio-4);
     list-style: none;
     padding: 0;
   }
 
   .plan__precio {
     display: grid;
+    align-content: start;
     gap: var(--espacio-1);
   }
 
   .plan__concepto {
-    font-size: var(--texto-sm);
     color: var(--tinta-suave-sobre-oscuro);
   }
 
-  .plan__valor {
-    font-size: var(--texto-xl);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--marmol);
-  }
-
   .plan__accion :global(.boton) {
+    width: 100%;
     max-width: 100%;
   }
 
   .extras {
+    --tam-monto: 1.375rem;
     display: grid;
+    align-content: start;
     gap: var(--espacio-4);
-    padding-block-start: var(--espacio-6);
-    border-top: var(--filete) solid var(--azul-trazo);
-  }
-
-  .extras__titulo {
-    font-family: var(--fuente-titulos);
-    font-size: var(--texto-xl);
-    color: var(--marmol);
   }
 
   .extras__lista {
     display: grid;
-    gap: var(--espacio-3);
-    max-width: var(--medida-texto);
+    gap: var(--espacio-4);
     list-style: none;
     padding: 0;
   }
@@ -209,9 +312,9 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--espacio-3);
-    padding-block-end: var(--espacio-3);
-    border-bottom: var(--filete) solid var(--azul-trazo);
+    gap: var(--espacio-1) var(--espacio-3);
+    padding-block-end: var(--espacio-4);
+    border-bottom: var(--filete) solid rgb(201 210 216 / 0.3);
   }
 
   .extras__item:last-child {
@@ -219,62 +322,72 @@ import { gruposPlanes, extras, formatearPrecio } from '../../lib/planes';
     padding-block-end: 0;
   }
 
-  .extras__precio {
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--marmol);
+  /* El día termina en el horizonte: debajo, la bruma de la sección siguiente
+     deshace el mar en mármol. */
+  .planes :global(.horizonte) {
+    display: block;
+    height: clamp(19rem, 13rem + 26vw, 40rem);
+    margin-inline: calc(-1 * var(--margen-lateral));
+    position: relative;
   }
 
-  /* Pantalla ancha: cada grupo es una fila, con el título a la izquierda
-     (fijo mientras se recorren sus planes) y los planes en pares a la
-     derecha. */
-  @media (min-width: 64rem) {
-    .planes {
-      gap: var(--espacio-7);
-    }
+  .planes :global(.horizonte)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(var(--cielo), rgb(253 241 218 / 0) 42%),
+      linear-gradient(to top, rgb(17 47 72 / 0.72), rgb(17 47 72 / 0) 46%);
+  }
 
-    .grupo {
-      grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr);
-      column-gap: var(--espacio-8);
-      align-items: start;
-      padding-block-start: var(--espacio-6);
-      border-top: var(--filete) solid var(--azul-trazo);
-    }
+  .planes :global(.horizonte img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 30% 100%;
+  }
 
-    .grupo__titulo {
-      grid-column: 1;
-      grid-row: 1 / span 2;
-      position: sticky;
-      top: var(--espacio-6);
-    }
-
+  @media (min-width: 48rem) {
     .grupo__planes {
-      grid-column: 2;
-      grid-template-columns: repeat(2, minmax(0, 22rem));
-      column-gap: var(--espacio-7);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 0;
     }
 
-    /* Los planes de una fila comparten sus cuatro partes (nombre, precios,
+    /* Los planes de una fila comparten sus partes (muestra, nombre, precios,
        nota y botón), para que queden a la misma altura. */
     .plan {
       grid-row: span 4;
       grid-template-rows: subgrid;
       row-gap: 0;
-      padding-block: 0 var(--espacio-6);
-      border-top: 0;
     }
 
-    .plan__nota {
-      grid-row: 3;
-    }
-
-    .plan__accion {
-      grid-row: 4;
+    .plan--muestra {
+      grid-row: span 5;
     }
 
     .extras {
-      grid-column: 2;
-      max-width: 47rem;
+      grid-row: span 4;
+    }
+
+    .plan__nota {
+      grid-row: -3;
+    }
+
+    .plan__accion {
+      grid-row: -2;
+    }
+
+    .plan__accion :global(.boton) {
+      width: auto;
+    }
+  }
+
+  /* Con dos precios, uno al lado del otro cuando caben. */
+  @media (min-width: 72rem) {
+    .plan__precios:has(> :nth-child(2)) {
+      --tam-monto: 2.125rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--espacio-5);
     }
   }
 </style>

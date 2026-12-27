@@ -1,0 +1,33 @@
+---
+// Un precio con el monto en grande y "desde" y "/mes" más chicos. El texto es
+// el de formatearPrecio, sin cambiar nada.
+import { formatearPrecio, type PrecioPlan } from '../../lib/planes';
+
+interface Props {
+  precio: PrecioPlan;
+  class?: string;
+}
+const { precio, class: clase } = Astro.props;
+// Los montos quedan en las posiciones impares.
+const partes = formatearPrecio(precio).split(/(\$[\d.]+)/);
+---
+
+<span class:list={['precio', clase]}
+  >{partes.map((parte, i) => (i % 2 ? <span class="precio__monto">{parte}</span> : parte))}</span
+>
+
+<style>
+  .precio {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    line-height: 1.1;
+    white-space: pre;
+    color: var(--marmol);
+  }
+
+  .precio__monto {
+    font-size: var(--tam-monto, inherit);
+    letter-spacing: -0.02em;
+  }
+</style>

@@ -218,10 +218,10 @@ for (const [ancho, alto] of [
   });
 }
 
-// Issue #7: desde 1024 px (64rem) cada grupo pone el título a la izquierda y
-// sus planes en pares; a 1023 px y en el celular van uno debajo del otro.
-for (const ancho of [1024, 1440]) {
-  test(`P11. A ${ancho} px los planes de un grupo van lado a lado, a la derecha del título`, async ({ page }) => {
+// Issue #61: el título del grupo va arriba y, desde 768 px (48rem), sus planes
+// en dos columnas iguales; en el celular van uno debajo del otro.
+for (const ancho of [768, 1024, 1440]) {
+  test(`P11. A ${ancho} px los planes de un grupo van lado a lado e iguales, debajo del título`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
     const caja = async (s: string) => (await page.locator(s).boundingBox())!;
@@ -230,7 +230,8 @@ for (const ancho of [1024, 1440]) {
       const b = await caja(`[data-plan="${segundo}"]`);
       expect(Math.abs(a.y - b.y), `${primero} y ${segundo} en la misma fila`).toBeLessThanOrEqual(2);
       expect(b.x, `${segundo} a la derecha de ${primero}`).toBeGreaterThanOrEqual(a.x + a.width);
-      for (const parte of ['.plan__precio:first-child .plan__valor', '.boton']) {
+      expect(Math.abs(a.width - b.width), `${primero} y ${segundo} del mismo ancho`).toBeLessThan(1);
+      for (const parte of ['.escenario', '.plan__nombre', '.plan__precio:first-child .plan__valor', '.boton']) {
         const izquierda = await caja(`[data-plan="${primero}"] ${parte}`);
         const derecha = await caja(`[data-plan="${segundo}"] ${parte}`);
         expect(
@@ -241,14 +242,16 @@ for (const ancho of [1024, 1440]) {
     }
     const titulo = await caja('#grupo-clientes');
     const faro = await caja('[data-plan="faro"]');
-    expect(faro.x).toBeGreaterThanOrEqual(titulo.x + titulo.width);
+    expect(faro.y).toBeGreaterThanOrEqual(titulo.y + titulo.height);
+    expect(Math.abs(faro.x - titulo.x), 'el plan arranca donde el título').toBeLessThanOrEqual(1);
     const argos = await caja('[data-plan="argos"]');
     const extras = await caja('#extras');
-    expect(Math.abs(extras.x - argos.x), 'extras en la columna de los planes').toBeLessThanOrEqual(1);
+    expect(extras.x, 'extras al lado de Argos').toBeGreaterThanOrEqual(argos.x + argos.width);
+    expect(Math.abs(extras.y - argos.y)).toBeLessThanOrEqual(2);
   });
 }
 
-for (const ancho of [390, 1023]) {
+for (const ancho of [360, 390, 767]) {
   test(`P12. A ${ancho} px los planes de un grupo van uno debajo del otro`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
