@@ -65,7 +65,7 @@ export function negocioJsonLd(sitio: URL, descripcion: string): Record<string, u
     name: 'Pharos Dev',
     description: descripcion,
     url: new URL('/', sitio).href,
-    image: new URL('/og.jpg', sitio).href,
+    image: new URL('/og-costa.jpg', sitio).href,
     telephone: equipo.map((persona) => `+57 ${persona.visible}`),
     address: {
       '@type': 'PostalAddress',
