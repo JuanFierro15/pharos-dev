@@ -145,7 +145,7 @@ dorado activo que funciona como luz.
 - **Oro luz** (`oro-luz`): la luz de la linterna, el relleno del botón
   principal y el anillo de foco sobre azul.
 - **Luz de linterna** (`luz-linterna`): el centro del halo y el arranque del
-  haz, siempre con transparencia y en modo `screen`; nunca en la interfaz.
+  haz, siempre con transparencia; nunca en la interfaz.
 - **Oro Pharos** (`oro-pharos`): el dorado del logo; aparece en la marca, no
   en la interfaz.
 - **Bronce** (`bronce`): el dorado legible sobre claro: "DEV" del logotipo,
@@ -239,8 +239,9 @@ vuelve un menú desplegable.
 
 La profundidad viene de la escena, no de las tarjetas: cinco planos pintados
 (cielo, islas, bruma, mar y acantilado con el faro) que al bajar se mueven a
-velocidades distintas, se desenfocan los del fondo, la bruma se abre y el
-haz del faro barre hacia los planes. Con movimiento reducido o sin
+velocidades distintas, la bruma se abre y el haz del faro barre hacia los
+planes. Nada que se mueva con el scroll lleva `filter`, máscara ni mezcla en
+vivo: traban los celulares. Con movimiento reducido o sin
 animaciones por scroll, la escena queda fija. La interfaz es plana y usa
 sombras solo para despegar lo que se toca.
 
@@ -296,19 +297,20 @@ enlace el panel se cierra.
 
 ### Escena multiplano
 El componente que define el sistema. Cinco planos con transparencia, en
-versión horizontal y vertical, más el halo de la linterna y un solo haz de
-luz dibujados en código. El punto de la linterna está en tokens (77.6 % y
+versión horizontal y vertical, más el halo de la linterna, dibujado en código, y
+un solo haz de luz, que es una imagen ya suavizada. El punto de la linterna está en tokens (77.6 % y
 31.2 % del plano en horizontal; 76.8 % y 50.5 % en vertical) y todo lo que
 gira o crece lo hace desde ese punto.
 
 ### Portada realista
 La misma costa, con el mismo encuadre, en fotografía. Se funde sobre la pintada
 cuando ya cargó la página, y nunca la reemplaza: con ahorro de datos, conexión
-lenta, un equipo que no puede o menos movimiento, la pintada es la portada. En
+lenta, un equipo que no puede o menos movimiento, la pintada es la portada. Son
+dos fotos, una de día y otra de noche, y la cámara va de una a la otra. En
 reposo solo se mueve el agua. Al bajar se va el texto, la cámara se acerca al
 faro, cae la noche y el haz cruza el mar hasta el azul de Planes. Es el único
 lugar del sitio con fotografía de paisaje: las secciones de abajo siguen con los
-planos pintados. "Pausar el agua" va abajo a la izquierda, sobre Azul noche con
+planos pintados. "Pausar el agua" va abajo a la izquierda, en todo el recorrido, sobre Azul noche con
 transparencia; no usa Oro luz, que es de la linterna y de WhatsApp.
 
 ### Plano suelto
