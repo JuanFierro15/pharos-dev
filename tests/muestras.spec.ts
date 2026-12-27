@@ -53,6 +53,21 @@ test('M2. En las muestras nada recibe el foco y sus precios inventados no salen 
   await expect(page.locator('.escenario[data-nosnippet]')).toHaveCount(MUESTRAS.length);
 });
 
+test('M7. En los chats, que son el celular del cliente, lo suyo va a la derecha', async ({ page }) => {
+  await page.goto('/');
+  await recorrer(page);
+  for (const plan of ['kairos', 'hermes']) {
+    const lados = await page.locator(`[data-plan="${plan}"] .charla__mensajes`).evaluate((chat) => {
+      const caja = chat.getBoundingClientRect();
+      return [...chat.children].map((globo) => {
+        const { left, right } = globo.getBoundingClientRect();
+        return left - caja.left > caja.right - right ? 'derecha' : 'izquierda';
+      });
+    });
+    expect(lados, plan).toEqual(['derecha', 'izquierda', 'derecha', 'izquierda']);
+  }
+});
+
 test('M3. Las cuentas de las muestras cuadran', async ({ page }) => {
   await page.goto('/');
   const textos = (selector: string) => page.locator(selector).allTextContents();
@@ -187,3 +202,15 @@ for (const ancho of [360, 1440]) {
     expect(flojos).toEqual([]);
   });
 }
+
+test('M8. El velo que une la portada con los planes solo va en la pintada', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const velo = () =>
+    page.locator('#planes').evaluate((nodo) => getComputedStyle(nodo, '::before').display);
+  expect(await velo()).toBe('block');
+  await page.locator('.escena').evaluate((nodo: HTMLElement) => {
+    nodo.dataset.portada = 'real';
+  });
+  expect(await velo(), 'en la realista taparía «Pausar el agua»').toBe('none');
+});

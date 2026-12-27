@@ -466,12 +466,13 @@ const totalVentas = ventas.reduce((suma, [, valor]) => suma + valor, 0) * 1000;
     background: #fff;
     box-shadow: 0 1px 1px rgb(11 34 54 / 0.14);
   }
+  /* La pantalla es la del cliente: lo suyo va a la derecha, en verde. */
   .globo--c {
-    justify-self: start;
-  }
-  .globo--n {
     justify-self: end;
     background: #d9f0cf;
+  }
+  .globo--n {
+    justify-self: start;
   }
   .globo small {
     font-size: 0.74em;

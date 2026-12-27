@@ -102,6 +102,26 @@ const descripcion =
 </Base>
 
 <style>
+  /* La portada pintada se funde en el azul de Planes, sin un corte. La realista
+     trae su propio velo, y este taparía su botón de pausa. */
+  #planes {
+    position: relative;
+  }
+
+  #planes::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: 6rem;
+    background: linear-gradient(to top, var(--azul-egeo), rgb(17 47 72 / 0));
+    pointer-events: none;
+  }
+
+  :global([data-portada='real']) ~ #planes::before {
+    display: none;
+  }
+
   /* La bruma de la escena tapa el corte entre Planes y Cómo trabajamos: el
      azul se deshace en mármol en vez de terminar en una línea. */
   #como-trabajamos {
