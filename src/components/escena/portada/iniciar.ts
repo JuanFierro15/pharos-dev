@@ -41,11 +41,31 @@ async function nitidezPosible(partes: Partes, pintor: Pintor, anchoFoto: number,
   return null;
 }
 
+/**
+ * Dice si alguien acaba de tocar un enlace que lleva más abajo y la página
+ * todavía no se movió. El salto va a donde la sección está en ese momento: si
+ * la escena crece antes de que arranque, se queda corto.
+ */
+function vigilarSaltos(signal: AbortSignal): () => boolean {
+  let saltando = false;
+  document.addEventListener(
+    'click',
+    (e) => {
+      const enlace = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href*="#"]') : null;
+      if (!enlace || enlace.pathname !== location.pathname || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (document.getElementById(enlace.hash.slice(1))) saltando = true;
+    },
+    { signal },
+  );
+  window.addEventListener('scroll', () => (saltando &&= window.scrollY <= 2), { passive: true, signal });
+  return () => saltando;
+}
+
 /** Espera a que la persona esté arriba: la escena nunca cambia a la mitad. */
-function estarArriba(signal: AbortSignal): Promise<void> {
+function estarArriba(saltando: () => boolean, signal: AbortSignal): Promise<void> {
   return new Promise((listo) => {
     const mirar = () => {
-      if (window.scrollY > 2 || document.hidden) return;
+      if (window.scrollY > 2 || document.hidden || saltando()) return;
       window.removeEventListener('scroll', mirar);
       document.removeEventListener('visibilitychange', mirar);
       listo();
@@ -61,6 +81,7 @@ async function mostrar(partes: Partes, obligada: boolean): Promise<void> {
   const { escena, encabezado, lienzo } = partes;
   const corte = new AbortController();
   const { signal } = corte;
+  const saltando = vigilarSaltos(signal);
   let recorrido: Recorrido | null = null;
   let pintor: Pintor | null = null;
 
@@ -104,7 +125,7 @@ async function mostrar(partes: Partes, obligada: boolean): Promise<void> {
     clearTimeout(plazo);
     // Encender la gráfica puede trabar la página un momento: se hace con la
     // persona quieta arriba, no mientras baja.
-    await estarArriba(signal);
+    await estarArriba(saltando, signal);
     if (signal.aborted) return;
 
     const { indice } = paquete;
@@ -124,7 +145,7 @@ async function mostrar(partes: Partes, obligada: boolean): Promise<void> {
     const nitidez = (await nitidezPosible(partes, pintor, anchoFoto, signal)) ?? (obligada ? NITIDECES.at(-1)! : null);
     if (signal.aborted) return;
     if (nitidez === null) return pintada('equipo');
-    await estarArriba(signal);
+    await estarArriba(saltando, signal);
     if (signal.aborted) return;
 
     // El orden importa: primero el alto nuevo, después se mide y se dibuja.
