@@ -233,14 +233,15 @@ test('C4, C5, C6 y C7. Foco, aria-expanded, Escape, clic fuera y dentro, y volve
   // C5: tocar fuera tras desplazar lo cierra sin devolver el foco ni mover la página.
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await abrir();
-  await bajar();
+  // Se mide otra vez: arriba pudo entrar la portada realista, que alarga la página.
+  const otraVezAbajo = await bajar();
   await page.evaluate(() => {
     // Un toque que termina fuera sin mousedown posterior (por ejemplo, un arrastre).
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   });
   await cerrado();
   await expect(boton).not.toBeFocused();
-  expect(await page.evaluate(() => window.scrollY)).toBe(abajo);
+  expect(await page.evaluate(() => window.scrollY)).toBe(otraVezAbajo);
 });
 
 test('C8. Escoger un enlace del menú lo cierra y lleva a la sección sin devolver foco ni scroll', async ({
