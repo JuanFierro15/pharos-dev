@@ -34,8 +34,8 @@ o deja una solicitud en el formulario con un plan en mente.
 Lo que la página puede afirmar, porque es cierto:
 
 - **Precios claros publicados:** cada plan con su precio a la vista.
-- **Trato directo:** el cliente habla con Juan o con Miguel, que son quienes
-  construyen, sin intermediarios.
+- **Trato directo:** el cliente habla con quienes construyen su proyecto, sin
+  intermediarios. La página lo dice sin nombrarlos.
 - **Diseño propio por cliente:** cada sitio parte de dos direcciones de diseño
   entre las que elige el cliente; no se reusa una plantilla visual.
 - **Todo en un solo lugar:** web, perfil de Google Maps, WhatsApp y
@@ -46,9 +46,11 @@ Lo que la página puede afirmar, porque es cierto:
 
 - Base en Neiva (Huila); atienden de forma remota en toda Colombia y en el
   exterior.
-- El contacto es por WhatsApp (por ahora los números personales de Juan,
-  310 774 0572, y de Miguel, 320 364 8491, hasta que haya WhatsApp Business)
-  y por un formulario con registro de consentimientos.
+- El contacto es el de Pharos: WhatsApp Business y teléfono 316 122 3409,
+  correo pharosdevsas@gmail.com y un formulario con registro de
+  consentimientos. Los nombres de los dos responsables van solo en los
+  documentos legales y en el aviso de privacidad, porque la ley pide decir
+  quién responde.
 - Proceso con el cliente: brief (formulario y llamada corta), dos
   direcciones de diseño, construcción y publicación.
 
@@ -82,8 +84,8 @@ Planes con precio de lanzamiento en COP. Ágora, Hermes, Dédalo y Atenea se mue
   Decreto 1377, Ley 2300).
 - Sitio estático en Astro. Demo en Cloudflare Pages con `noindex`; el sitio
   final irá en hosting pago con dominio propio.
-- **Sin decidir todavía:** correo de contacto, dirección de notificaciones,
-  RUT/NIT y si los precios llevan IVA. No se inventan en la página.
+- **Sin decidir todavía:** dirección de notificaciones, RUT/NIT y si los
+  precios llevan IVA. No se inventan en la página.
 
 ## Brand Commitments
 
@@ -145,8 +147,8 @@ presentan como clientes reales.
    escribir.
 2. **Ninguna promesa que no se pueda cumplir:** nada de primer lugar en
    Google, cifras inventadas ni clientes que no existen.
-3. **Hablar con quien construye:** cada llamado a la acción lleva a una
-   persona real del equipo.
+3. **Hablar con quien construye:** cada llamado a la acción abre el
+   chat de Pharos, donde responde quien va a construir el proyecto.
 4. **Cada negocio se ve propio:** lo que Pharos vende es que el cliente no se
    parezca a los demás, y su propia página tiene que demostrarlo.
 5. **Datos con respeto:** se pide solo lo necesario y cada autorización queda
