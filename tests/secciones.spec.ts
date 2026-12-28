@@ -524,6 +524,7 @@ test('S11. El pie lleva el WhatsApp y el correo de Pharos, los enlaces legales y
   const whatsapp = pie.getByRole('link', { name: 'WhatsApp · 316 122 3409', exact: true });
   const url = await urlDeEnlace(whatsapp);
   expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/573161223409');
+  expect(url.searchParams.get('text')).toBe('Hola, Pharos Dev. Vi la página y quiero saber más.');
   await expect(whatsapp).toHaveAttribute('target', '_blank');
   await expect(whatsapp).toHaveAttribute('rel', 'noopener');
   await expect(pie.getByRole('link', { name: 'pharosdevsas@gmail.com', exact: true })).toHaveAttribute(

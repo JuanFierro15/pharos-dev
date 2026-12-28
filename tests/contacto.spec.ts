@@ -9,6 +9,14 @@ const DIST = path.resolve(process.cwd(), 'dist-pruebas');
 const NUMERO = '3161223409';
 const CORREO = 'pharosdevsas@gmail.com';
 
+/** Un celular colombiano, con o sin indicativo, como se suela escribir. */
+const SEPARADOR = String.raw`(?:[\s().-]|&nbsp;|%20)*`;
+const CELULAR = new RegExp(
+  String.raw`(?<![\d.])(?:57${SEPARADOR})?(3\d{2})${SEPARADOR}(\d{3})${SEPARADOR}(\d{4})(?!\d)`,
+  'g',
+);
+const celularesEn = (texto: string) => [...texto.matchAll(CELULAR)].map(([, a, b, c]) => a + b + c);
+
 const paginas = () =>
   readdirSync(DIST, { recursive: true, encoding: 'utf8' })
     .filter((ruta) => ruta.endsWith('.html'))
@@ -18,13 +26,28 @@ const paginas = () =>
     }));
 
 test('CO1. En ningún HTML hay un celular ni un correo que no sea el de Pharos', () => {
+  // Números inventados, en las formas en que se suele escribir un celular.
+  for (const escrito of [
+    '3100000001',
+    '310 000 0001',
+    '310-000-0001',
+    '310.000.0001',
+    '(310) 000 0001',
+    '(310) 000-0001',
+    '+573100000001',
+    '+57 310 000 0001',
+    '+57.310.000.0001',
+    '+57 (310) 000 0001',
+    '310&nbsp;000&nbsp;0001',
+  ]) {
+    expect(celularesEn(`<p>${escrito}</p>`), escrito).toEqual(['3100000001']);
+  }
+
   const todas = paginas();
   expect(todas.length).toBeGreaterThan(5);
   for (const { ruta, html } of todas) {
     // El ejemplo del campo de teléfono (300 000 0000) no es de nadie.
-    const celulares = [...html.matchAll(/(?<![\d.])(?:57)?(3\d{2})(?:[\s.-]|&nbsp;|%20)*(\d{3})(?:[\s.-]|&nbsp;|%20)*(\d{4})(?!\d)/g)]
-      .map(([, a, b, c]) => a + b + c)
-      .filter((numero) => numero !== '3000000000');
+    const celulares = celularesEn(html).filter((numero) => numero !== '3000000000');
     expect([...new Set(celulares)].filter((numero) => numero !== NUMERO), `celulares en ${ruta}`).toEqual([]);
 
     const chats = [...html.matchAll(/(?:wa\.me|api\.whatsapp\.com)\/([^"?\s]*)/g)].map(([, numero]) => numero);
@@ -39,7 +62,7 @@ test('CO1. En ningún HTML hay un celular ni un correo que no sea el de Pharos',
 });
 
 test('CO2. Los nombres de los responsables solo salen en /legal/ y en el aviso del formulario', () => {
-  const NOMBRES = /juan|miguel|fierro|medina|calder[oó]n/i;
+  const NOMBRES = /juan|miguel|fierro|medina|calder[oó]n|d[ií]az/i;
   const AVISO = /<aside class="formulario__aviso"[\s\S]*?<\/aside>/g;
   // La cuenta donde vive el código de Convite: es una dirección, no se lee en la página.
   const CODIGO = 'https://github.com/JuanFierro15/convite-app';

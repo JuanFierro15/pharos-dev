@@ -378,8 +378,8 @@ Azul noche. La imagen completa solo se descarga al abrirla.
 
 ### Pie
 La costa de noche con el faro encendido, que se deshace en Azul noche antes de los
-enlaces; logo en una tinta, los dos WhatsApp, Neiva, los enlaces
-a los documentos legales y el enlace a la SIC.
+enlaces; logo en una tinta, el WhatsApp y el correo de Pharos, Neiva, los
+enlaces a los documentos legales y el enlace a la SIC.
 
 ## Do's and Don'ts
 
