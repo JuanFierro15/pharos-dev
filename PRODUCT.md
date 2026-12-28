@@ -34,8 +34,8 @@ o deja una solicitud en el formulario con un plan en mente.
 Lo que la página puede afirmar, porque es cierto:
 
 - **Precios claros publicados:** cada plan con su precio a la vista.
-- **Trato directo:** el cliente habla con Juan o con Miguel, que son quienes
-  construyen, sin intermediarios.
+- **Trato directo:** el cliente habla con quienes construyen su proyecto, sin
+  intermediarios. La página lo dice sin nombrarlos.
 - **Diseño propio por cliente:** cada sitio parte de dos direcciones de diseño
   entre las que elige el cliente; no se reusa una plantilla visual.
 - **Todo en un solo lugar:** web, perfil de Google Maps, WhatsApp y
@@ -46,26 +46,35 @@ Lo que la página puede afirmar, porque es cierto:
 
 - Base en Neiva (Huila); atienden de forma remota en toda Colombia y en el
   exterior.
-- El contacto es por WhatsApp (por ahora los números personales de Juan,
-  310 774 0572, y de Miguel, 320 364 8491, hasta que haya WhatsApp Business)
-  y por un formulario con registro de consentimientos.
+- El contacto es el de Pharos: WhatsApp Business y teléfono 316 122 3409,
+  correo pharosdevsas@gmail.com y un formulario con registro de
+  consentimientos. Los nombres de los dos responsables van solo en los
+  documentos legales y en el aviso de privacidad, porque la ley pide decir
+  quién responde.
 - Proceso con el cliente: brief (formulario y llamada corta), dos
   direcciones de diseño, construcción y publicación.
 
 ## Capabilities and Constraints
 
-Planes con precio de lanzamiento en COP. Ágora, Hermes, Dédalo y Atenea se muestran como "desde"; Faro, Argos y los extras, con precio fijo:
+Planes con precio de lanzamiento en COP. Ágora, Hermes, Dédalo y Atenea se muestran como "desde"; Faro, Kairós, Argos y los extras, con precio fijo:
 
 | Plan | Qué incluye | Precio |
 |---|---|---|
 | Faro | Landing page, perfil de Google Maps optimizado y SEO local básico, con dominio y hosting el primer año | $400.000 |
 | Ágora | Tienda en línea | desde $1.200.000, más el plan de la plataforma, que paga el cliente |
-| Hermes | WhatsApp Business y agendamiento | desde $150.000; chatbot con agenda y recordatorios desde $490.000 más $120.000/mes |
+| Kairós (próximamente) | Citas y agendamiento por WhatsApp para barberías y salones de belleza | $50.000/mes con hasta 2 barberos o estilistas; $20.000/mes por cada uno adicional |
+| Hermes | WhatsApp Business y agendamiento; chatbot con agenda y recordatorios | desde $150.000; chatbot desde $60.000/mes, con el montaje cotizado según el negocio |
 | Dédalo | Apps y sistemas a la medida (pedidos, inventario, reservas) | desde $1.800.000 |
 | Atenea | Tableros de datos e informes | desde $400.000 |
 | Argos | Mantenimiento y hosting | $35.000/mes |
 | Extras | Menú digital con QR; sección adicional | $150.000; $50.000 |
 
+- **Kairós no está construido.** Se anuncia como «Próximamente» y solo se pide
+  cupo: no se cobra ni se contrata, no va en los datos para Google, y antes de
+  abrirlo hay que publicar una versión nueva de los términos con sus
+  condiciones.
+- El chatbot de Hermes no tiene precio fijo: se evalúa con cada cliente según
+  sus citas y mensajes, y la página lo dice con énfasis.
 - Aclaración visible obligatoria: no se garantiza el primer lugar en Google;
   se crea y optimiza el perfil.
 - Formulario con solo los datos necesarios, dos casillas obligatorias sin
@@ -75,8 +84,8 @@ Planes con precio de lanzamiento en COP. Ágora, Hermes, Dédalo y Atenea se mue
   Decreto 1377, Ley 2300).
 - Sitio estático en Astro. Demo en Cloudflare Pages con `noindex`; el sitio
   final irá en hosting pago con dominio propio.
-- **Sin decidir todavía:** correo de contacto, dirección de notificaciones,
-  RUT/NIT y si los precios llevan IVA. No se inventan en la página.
+- **Sin decidir todavía:** dirección de notificaciones, RUT/NIT y si los
+  precios llevan IVA. No se inventan en la página.
 
 ## Brand Commitments
 
@@ -92,17 +101,28 @@ Marca incompleta que se conserva y se amplía:
   texto sobre azul), Bronce `#8A6A2B` (texto dorado sobre claro), Mármol
   `#FDFBF5` (fondo), Pizarra `#4F5B63` (texto secundario).
 - Estilo griego sobrio: títulos en Cinzel o Cormorant Garamond, texto en
-  Montserrat; greca fina como separador, rayos dorados en la portada, olas en
-  el pie y columnas como íconos; mucho espacio en blanco; nada de estatuas ni
+  Montserrat; greca fina como separador, rayos dorados en la portada y
+  columnas como íconos; mucho espacio en blanco; nada de estatuas ni
   texturas de mármol pesadas.
-- Los planes llevan nombres de la mitología griega (Faro, Ágora, Hermes,
-  Dédalo, Atenea, Argos).
+- Los planes llevan nombres de la mitología griega (Faro, Ágora, Kairós,
+  Hermes, Dédalo, Atenea, Argos).
 - Voz: cercana y en tuteo, español de Colombia.
 
 ## Evidence on Hand
 
-Trabajos previos, todos **proyectos universitarios** (Universidad
-Surcolombiana), nunca presentados como clientes:
+Sitios de muestra publicados, de **negocios ficticios** (la página lo dice en
+cada uno):
+
+- **Barbería Bahareque:** <https://barberia-bahareque.pages.dev>.
+- **Leña y Totumo** (asadero): <https://lena-y-totumo.pages.dev>.
+
+Ideas de diseño de esos dos negocios que no se construyeron, y que el plan
+Faro muestra solo como imagen: La portada y Penumbra (barbería), El palo de
+totumo y Kilómetro 0 (restaurante). Sus fotos son de Burst y Unsplash, con
+licencia de uso comercial; ninguna persona de las fotos avala el servicio.
+
+Proyectos **universitarios** (Universidad Surcolombiana), nunca presentados
+como clientes:
 
 - **Sportify:** reservas de canchas de vóley playa, pádel y fútbol (React y
   Foundation, materia Lenguajes para la Web). Publicado en
@@ -118,8 +138,8 @@ Surcolombiana), nunca presentados como clientes:
 Se irán agregando más trabajos a medida que salgan.
 
 No hay todavía clientes, testimonios, reseñas, cifras de resultados ni fotos
-del equipo: la página no los inventa. Los sitios de muestra con brief
-ficticio (barbería, restaurante) no se presentan como clientes reales.
+del equipo: la página no los inventa. Los sitios de muestra y las ideas no se
+presentan como clientes reales.
 
 ## Product Principles
 
@@ -127,8 +147,8 @@ ficticio (barbería, restaurante) no se presentan como clientes reales.
    escribir.
 2. **Ninguna promesa que no se pueda cumplir:** nada de primer lugar en
    Google, cifras inventadas ni clientes que no existen.
-3. **Hablar con quien construye:** cada llamado a la acción lleva a una
-   persona real del equipo.
+3. **Hablar con quien construye:** cada llamado a la acción abre el
+   chat de Pharos, donde responde quien va a construir el proyecto.
 4. **Cada negocio se ve propio:** lo que Pharos vende es que el cliente no se
    parezca a los demás, y su propia página tiene que demostrarlo.
 5. **Datos con respeto:** se pide solo lo necesario y cada autorización queda

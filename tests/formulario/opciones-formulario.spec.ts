@@ -236,6 +236,7 @@ test.describe('Opciones del formulario compiladas desde otro archivo', () => {
           opciones: [
             { valor: 'faro', texto: 'Faro' },
             { valor: 'agora', texto: 'Ágora' },
+            { valor: 'kairos', texto: 'Kairós (próximamente)' },
             { valor: 'hermes', texto: 'Hermes' },
             { valor: 'dedalo', texto: 'Dédalo' },
             { valor: 'atenea', texto: 'Atenea' },
@@ -308,6 +309,7 @@ test('P7. Con SITIO_FINAL=1, opcionesFormulario ignora FORMULARIO_ORIGEN_PRUEBAS
     expect(Object.keys(opcionesFormulario().servicios)).toEqual([
       'faro',
       'agora',
+      'kairos',
       'hermes',
       'dedalo',
       'atenea',
@@ -384,7 +386,13 @@ test('agruparServicios no devuelve Planes ni Extras sin opciones', () => {
 /** Lo que formulario.json y planes.ts no dicen igual, con el id afectado. */
 function diferenciasConPlanes(servicios: Record<string, string>): string[] {
   const vendidos: { id: string; nombre: string }[] = [
-    ...gruposPlanes.flatMap((grupo) => grupo.planes),
+    // Un plan que todavía no se vende lo dice también en la lista.
+    ...gruposPlanes
+      .flatMap((grupo) => grupo.planes)
+      .map(({ id, nombre, proximamente }) => ({
+        id,
+        nombre: proximamente ? `${nombre} (próximamente)` : nombre,
+      })),
     ...extras,
   ];
   const diferencias: string[] = [];

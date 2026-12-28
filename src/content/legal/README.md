@@ -46,7 +46,7 @@ src/content/legal/
   detiene.
 - **Marcas:**
   - `[[PENDIENTE: …]]`: un dato que falta y que la ley pide (cédula o NIT,
-    dirección, correo, IVA). La demo puede mostrarlas; el sitio final no.
+    dirección, IVA). La demo puede mostrarlas; el sitio final no.
   - `[[EJEMPLO: …]]`: una condición comercial propuesta, para que Juan la
     confirme o la corrija en un borrador.
   - El freno es `npm run build:final`: falla si alguna versión que se va a

@@ -1,27 +1,26 @@
 ---
-// Enlace directo al WhatsApp de una persona del equipo.
+// Llamado principal: abre el chat de Pharos con un saludo ya escrito. Es un
+// enlace, así que funciona sin JavaScript.
 import IconoWhatsApp from './IconoWhatsApp.astro';
-import { equipo, enlaceWhatsApp } from '../../lib/contacto';
+import { enlaceWhatsApp } from '../../lib/contacto';
 
 interface Props {
-  persona: 'juan' | 'miguel';
-  plan?: string;
-  variante?: 'oro' | 'filete';
   texto?: string;
-  class?: string;
+  plan?: string;
+  /** El plan todavía no se vende: el saludo pide un cupo. */
+  cupo?: boolean;
+  variante?: 'oro' | 'filete';
 }
 
-const { persona: id, plan, variante = 'filete', texto, class: clase } = Astro.props;
-const persona = equipo.find((p) => p.id === id)!;
+const { texto = 'Escríbenos por WhatsApp', plan, cupo = false, variante = 'oro' } = Astro.props;
 ---
 
 <a
-  class:list={['boton', `boton--${variante}`, clase]}
-  href={enlaceWhatsApp(persona, plan)}
+  class:list={['boton', `boton--${variante}`]}
+  href={enlaceWhatsApp(plan, cupo)}
   target="_blank"
   rel="noopener"
-  data-persona={persona.id}
 >
   <IconoWhatsApp />
-  <span>{texto ?? `Escríbele a ${persona.nombre}`}</span>
+  <span>{texto}</span>
 </a>

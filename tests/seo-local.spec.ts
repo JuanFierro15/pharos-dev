@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import sharp from 'sharp';
 import { formatearPrecio } from '../src/lib/planes.ts';
 
 // Pruebas del SEO local: JSON-LD del negocio, descripción, íconos y formato de precios.
@@ -12,8 +13,9 @@ const JSON_LD_ESPERADO = {
   name: 'Pharos Dev',
   description: DESCRIPCION,
   url: 'https://ejemplo.com/',
-  image: 'https://ejemplo.com/og.jpg',
-  telephone: ['+57 310 774 0572', '+57 320 364 8491'],
+  image: 'https://ejemplo.com/og-costa.jpg',
+  telephone: '+57 316 122 3409',
+  email: 'pharosdevsas@gmail.com',
   address: {
     '@type': 'PostalAddress',
     addressLocality: 'Neiva',
@@ -45,6 +47,7 @@ const JSON_LD_ESPERADO = {
     {
       '@type': 'Offer',
       name: 'Hermes: WhatsApp Business y agendamiento',
+      description: 'WhatsApp con agenda o chatbot para restaurantes, tiendas y otros negocios.',
       itemOffered: { '@type': 'Service', name: 'Hermes: WhatsApp Business y agendamiento' },
       priceSpecification: [
         { '@type': 'PriceSpecification', minPrice: 150000, priceCurrency: 'COP' },
@@ -53,15 +56,15 @@ const JSON_LD_ESPERADO = {
     {
       '@type': 'Offer',
       name: 'Hermes: Chatbot con agenda y recordatorios, que responde 24/7',
+      description: 'WhatsApp con agenda o chatbot para restaurantes, tiendas y otros negocios.',
       itemOffered: {
         '@type': 'Service',
         name: 'Hermes: Chatbot con agenda y recordatorios, que responde 24/7',
       },
       priceSpecification: [
-        { '@type': 'PriceSpecification', minPrice: 490000, priceCurrency: 'COP' },
         {
           '@type': 'UnitPriceSpecification',
-          minPrice: 120000,
+          minPrice: 60000,
           priceCurrency: 'COP',
           referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' },
         },
@@ -188,7 +191,7 @@ test('P3. Los íconos se enlazan en inicio y 404, y existen con tipo de imagen',
   }
 });
 
-test('P4. og.jpg existe como JPEG y og:image usa el origen del sitio', async ({
+test('P4. La imagen para compartir es un JPEG de 1200x630 y og:image usa el origen del sitio', async ({
   page,
   request,
 }) => {
@@ -196,11 +199,18 @@ test('P4. og.jpg existe como JPEG y og:image usa el origen del sitio', async ({
 
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     'content',
-    'https://ejemplo.com/og.jpg',
+    'https://ejemplo.com/og-costa.jpg',
   );
-  const respuesta = await request.get('/og.jpg');
+  const respuesta = await request.get('/og-costa.jpg');
   expect(respuesta.status()).toBe(200);
   expect(respuesta.headers()['content-type']).toBe('image/jpeg');
+  const imagen = await respuesta.body();
+  expect(imagen.length, 'WhatsApp no muestra las pesadas').toBeLessThan(300_000);
+  const { width, height } = await sharp(imagen).metadata();
+  expect([width, height]).toEqual([1200, 630]);
+
+  // Los enlaces que ya se enviaron siguen usando la imagen anterior.
+  expect((await request.get('/og.jpg')).status()).toBe(200);
 });
 
 test('P5. formatearPrecio da el texto exacto de cada combinación de precio', () => {

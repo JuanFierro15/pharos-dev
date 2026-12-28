@@ -1,26 +1,49 @@
 ---
 import { Image } from 'astro:assets';
+import bahareque from '../../assets/trabajos/bahareque.webp';
+import lenaYTotumo from '../../assets/trabajos/lena-y-totumo.webp';
 import sportify from '../../assets/trabajos/sportify.webp';
 import convite from '../../assets/trabajos/convite.webp';
 
-// Proyectos universitarios publicados: evidencia real de lo que hemos hecho.
+// Trabajos publicados que se pueden abrir. `tipo` dice qué es cada uno: las
+// demos son de negocios que no existen y los otros son de la universidad;
+// ninguno se presenta como cliente. Los textos miden parecido a propósito,
+// para que las filas queden parejas.
 const trabajos = [
   {
+    nombre: 'Barbería Bahareque',
+    tipo: 'Sitio de muestra, negocio ficticio',
+    imagen: bahareque,
+    alt: 'Portada del sitio de Barbería Bahareque: una silla de barbero verde sobre baldosas antiguas y el botón «Pedir turno por WhatsApp».',
+    texto:
+      'Precios, horario y turnos de una barbería en Neiva: eliges el servicio, el día y la jornada, y el mensaje de WhatsApp queda escrito.',
+    enlaces: [{ texto: 'Ver la barbería', href: 'https://barberia-bahareque.pages.dev' }],
+  },
+  {
+    nombre: 'Leña y Totumo',
+    tipo: 'Sitio de muestra, negocio ficticio',
+    imagen: lenaYTotumo,
+    alt: 'Portada del sitio de Leña y Totumo: un horno de barro encendido en la oscuridad, el horario y el botón «Cómo llegar».',
+    texto:
+      'Carta, horario y reservas para grupos de un asadero en Neiva. La página empieza de noche y amanece mientras bajas.',
+    enlaces: [{ texto: 'Ver el restaurante', href: 'https://lena-y-totumo.pages.dev' }],
+  },
+  {
     nombre: 'Sportify',
+    tipo: 'Proyecto de la Universidad Surcolombiana',
     imagen: sportify,
     alt: 'Portada del sitio de Sportify: el menú, un jugador en una cancha de pádel azul y el botón «Ver canchas de pádel».',
     texto:
-      'Reservas de canchas de vóley playa, pádel y fútbol. Proyecto universitario de la Universidad Surcolombiana, hecho con React y Foundation.',
-    enlaces: [
-      { texto: 'Ver el sitio', href: 'https://proyecto-sportify.vercel.app/' },
-    ],
+      'Sitio para reservar canchas de vóley playa, pádel y fútbol. Lo hicimos con React y Foundation en la materia Lenguajes para la Web.',
+    enlaces: [{ texto: 'Ver el sitio', href: 'https://proyecto-sportify.vercel.app/' }],
   },
   {
     nombre: 'Convite',
+    tipo: 'Proyecto de la Universidad Surcolombiana',
     imagen: convite,
     alt: 'Dos pantallas de Convite con un evento de prueba: la invitación de una familia y el panel con 9 personas confirmadas, 4 sin respuesta y 2 que no asistirán.',
     texto:
-      'App Android y vista web para organizar eventos familiares: invitaciones por WhatsApp con QR, confirmaciones y lista de regalos en tiempo real. Proyecto universitario de la Universidad Surcolombiana, hecho con Ionic, Angular y Supabase.',
+      'App Android y vista web para eventos familiares: invitaciones con QR, confirmaciones y regalos, con Ionic, Angular y Supabase.',
     enlaces: [
       { texto: 'Probar la demo', href: 'https://convite-demo.pages.dev/' },
       { texto: 'Ver el código', href: 'https://github.com/JuanFierro15/convite-app' },
@@ -48,7 +71,10 @@ const tamanos =
             loading="lazy"
             class="trabajo__imagen"
           />
-          <h3 class="trabajo__titulo">{trabajo.nombre}</h3>
+          <div class="trabajo__cabeza">
+            <h3 class="trabajo__titulo">{trabajo.nombre}</h3>
+            <p class="trabajo__tipo">{trabajo.tipo}</p>
+          </div>
           <p class="trabajo__texto">{trabajo.texto}</p>
           <div class="trabajo__enlaces">
             {trabajo.enlaces.map((enlace) => (
@@ -71,14 +97,11 @@ const tamanos =
 <style>
   .trabajos {
     display: grid;
-    gap: var(--espacio-7);
+    gap: var(--espacio-8) var(--espacio-7);
   }
 
-  /* Las tarjetas de una fila miden lo mismo: los botones quedan alineados
-     abajo aunque los textos tengan largos distintos. */
   .trabajo {
     display: grid;
-    grid-template-rows: auto auto 1fr auto;
     gap: var(--espacio-4);
   }
 
@@ -92,9 +115,21 @@ const tamanos =
     border-radius: var(--radio-md);
   }
 
+  .trabajo__cabeza {
+    display: grid;
+    gap: var(--espacio-2);
+  }
+
   .trabajo__titulo {
     font-family: var(--fuente-titulos);
     font-size: var(--texto-xl);
+  }
+
+  .trabajo__tipo {
+    font-size: var(--texto-sm);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--tinta-suave);
   }
 
   .trabajo__texto {
@@ -111,6 +146,13 @@ const tamanos =
   @media (min-width: 52rem) {
     .trabajos {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Los dos de una fila comparten sus cuatro partes (imagen, nombre, texto y
+       botones), para que queden a la misma altura aunque un renglón se parta. */
+    .trabajo {
+      grid-row: span 4;
+      grid-template-rows: subgrid;
     }
   }
 </style>

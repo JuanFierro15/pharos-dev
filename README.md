@@ -82,6 +82,7 @@ npm run preview  # sirve dist/ localmente
 npm run check    # revisa tipos y errores de Astro
 npm test         # ejecuta las pruebas de Playwright
 npm run test:formulario  # pruebas de punta a punta del formulario (necesita Docker)
+npm run portada -- <carpeta>  # arma la portada realista con sus fotos y videos (necesita ffmpeg)
 npm run paquete  # arma lo que se sube al hosting (necesita Docker y SITIO_URL)
 npm run test:paquete  # prueba ese paquete en un hosting simulado, con MySQL y con MariaDB (necesita Docker)
 ```

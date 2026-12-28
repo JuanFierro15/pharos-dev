@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { medirContraste } from './ayudas/contraste.ts';
 
 // Pruebas de las secciones de la landing, el pie y la accesibilidad.
 
@@ -7,6 +8,8 @@ const EXTERNOS = [
   /^https:\/\/wa\.me\//,
   /^https:\/\/proyecto-sportify\.vercel\.app(\/|$)/,
   /^https:\/\/convite-demo\.pages\.dev(\/|$)/,
+  /^https:\/\/barberia-bahareque\.pages\.dev(\/|$)/,
+  /^https:\/\/lena-y-totumo\.pages\.dev(\/|$)/,
   /^https:\/\/github\.com\//,
   /^https:\/\/www\.sic\.gov\.co(\/|$)/,
 ];
@@ -87,6 +90,7 @@ test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exact
     'Ahorra tiempo con respuestas automáticas por WhatsApp',
     'Optimiza tu negocio con sistemas a tu medida',
     'Mantén tu página al día y suma extras',
+    'Un mismo negocio, dos páginas distintas',
   ]);
 
   await expect(page.locator('#planes h2, #planes h3')).toHaveText([
@@ -94,6 +98,7 @@ test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exact
     'Faro',
     'Ágora',
     'Ahorra tiempo con respuestas automáticas por WhatsApp',
+    'Kairós',
     'Hermes',
     'Optimiza tu negocio con sistemas a tu medida',
     'Dédalo',
@@ -101,12 +106,13 @@ test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exact
     'Mantén tu página al día y suma extras',
     'Argos',
     'Extras',
+    'Un mismo negocio, dos páginas distintas',
   ]);
 
-  await expect(page.locator('#planes article')).toHaveCount(6);
+  await expect(page.locator('#planes article')).toHaveCount(7);
 });
 
-test('S3. Los seis planes y los extras muestran sus textos y precios exactos', async ({ page }) => {
+test('S3. Los siete planes y los extras muestran sus textos y precios exactos', async ({ page }) => {
   await page.goto('/');
 
   const faro = bloquePlan(page, 'Faro');
@@ -132,8 +138,37 @@ test('S3. Los seis planes y los extras muestran sus textos y precios exactos', a
     agora.getByText('Más el plan de la plataforma, que pagas tú directamente.', { exact: true }),
   ).toBeVisible();
 
+  const kairos = bloquePlan(page, 'Kairós');
+  await expect(kairos).toHaveCount(1);
+  await expect(kairos.locator('.plan__estado')).toHaveText('Próximamente');
+  await expect(kairos.locator('.plan__estado')).toBeVisible();
+  await expect(
+    kairos.getByText('Citas y agendamiento por WhatsApp para barberías y salones de belleza.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(kairos.locator('.plan__precio')).toHaveText([
+    /^\s*\$50\.000\/mes\s*Con hasta 2 barberos o estilistas\s*$/,
+    /^\s*\$20\.000\/mes\s*Por cada barbero o estilista adicional\s*$/,
+  ]);
+  await expect(kairos.locator('.plan__nota')).toHaveText(
+    'Todavía no está disponible. Pedir cupo no cuesta nada ni te obliga a contratarlo.',
+  );
+  // Solo Kairós está por salir.
+  await expect(page.locator('.plan__estado')).toHaveCount(1);
+
   const hermes = bloquePlan(page, 'Hermes');
   await expect(hermes).toHaveCount(1);
+  await expect(
+    hermes.getByText('WhatsApp con agenda o chatbot para restaurantes, tiendas y otros negocios.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  const evaluacion = hermes.locator('.plan__nota');
+  await expect(evaluacion).toHaveText(
+    'El chatbot se evalúa con cada cliente. La mensualidad depende de tus citas y mensajes, y el montaje se cotiza según tu negocio.',
+  );
+  await expect(evaluacion.locator('strong')).toHaveText('El chatbot se evalúa con cada cliente.');
   await expect(
     hermes.getByText('WhatsApp Business y agendamiento', { exact: true }),
   ).toBeVisible();
@@ -141,7 +176,7 @@ test('S3. Los seis planes y los extras muestran sus textos y precios exactos', a
   await expect(
     hermes.getByText('Chatbot con agenda y recordatorios, que responde 24/7', { exact: true }),
   ).toBeVisible();
-  await expect(hermes.getByText('desde $490.000 + $120.000/mes', { exact: true })).toBeVisible();
+  await expect(hermes.getByText('desde $60.000/mes', { exact: true })).toBeVisible();
 
   const dedalo = bloquePlan(page, 'Dédalo');
   await expect(dedalo).toHaveCount(1);
@@ -168,13 +203,13 @@ test('S3. Los seis planes y los extras muestran sus textos y precios exactos', a
   await expect(argos).not.toContainText('desde');
   await expect(argos).not.toContainText('COP');
 
-  for (const nombre of ['Faro', 'Ágora', 'Hermes', 'Dédalo', 'Atenea', 'Argos']) {
+  for (const nombre of ['Faro', 'Ágora', 'Kairós', 'Hermes', 'Dédalo', 'Atenea', 'Argos']) {
     await expect(bloquePlan(page, nombre), `${nombre} no debe decir COP`).not.toContainText(
       'COP',
     );
   }
 
-  for (const nombre of ['Faro', 'Ágora', 'Dédalo', 'Atenea', 'Argos']) {
+  for (const nombre of ['Faro', 'Ágora', 'Kairós', 'Dédalo', 'Atenea', 'Argos']) {
     await expect(bloquePlan(page, nombre), `${nombre} no debe tener 24/7`).not.toContainText(
       '24/7',
     );
@@ -206,50 +241,37 @@ test('S4. La aclaración de Google está visible dentro de Faro sin abrir nada',
   await expect(faro.locator('[hidden]')).toHaveCount(0);
 });
 
-test('S5. Cada plan tiene su selector de WhatsApp con Juan y Miguel y el saludo exacto', async ({
-  page,
-}) => {
+test('S5. El botón de cada plan abre el WhatsApp de Pharos con el saludo exacto', async ({ page }) => {
   await page.goto('/');
 
   const planes = [
-    { id: 'faro', nombre: 'Faro' },
-    { id: 'agora', nombre: 'Ágora' },
-    { id: 'hermes', nombre: 'Hermes' },
-    { id: 'dedalo', nombre: 'Dédalo' },
-    { id: 'atenea', nombre: 'Atenea' },
-    { id: 'argos', nombre: 'Argos' },
+    { nombre: 'Faro' },
+    { nombre: 'Ágora' },
+    {
+      nombre: 'Kairós',
+      boton: 'Pedir cupo en Kairós',
+      motivo: 'quiero pedir cupo en Kairós',
+    },
+    { nombre: 'Hermes' },
+    { nombre: 'Dédalo' },
+    { nombre: 'Atenea' },
+    { nombre: 'Argos' },
   ];
 
   for (const plan of planes) {
-    const bloque = bloquePlan(page, plan.nombre);
-    const boton = bloque.locator(`[popovertarget="whatsapp-${plan.id}"]`);
-    await expect(boton, `botón de ${plan.nombre}`).toHaveCount(1);
-    await expect(boton).toHaveText(`Pedir el plan ${plan.nombre}`);
-    await expect(boton).toHaveClass(/\bboton--filete\b/);
-    await expect(boton).not.toHaveClass(/\bboton--oro\b/);
+    const enlace = bloquePlan(page, plan.nombre).locator('.plan__accion a');
+    await expect(enlace, `botón de ${plan.nombre}`).toHaveCount(1);
+    await expect(enlace).toHaveText(plan.boton ?? `Pedir el plan ${plan.nombre}`);
+    await expect(enlace).toHaveClass(/\bboton--filete\b/);
+    await expect(enlace).not.toHaveClass(/\bboton--oro\b/);
 
-    const panel = page.locator(`#whatsapp-${plan.id}`);
-    await expect(panel).toHaveCount(1);
-    await expect(panel).toHaveAttribute('popover', '');
-
-    const juan = panel.locator('a[data-persona="juan"]');
-    const miguel = panel.locator('a[data-persona="miguel"]');
-    await expect(juan).toHaveCount(1);
-    await expect(miguel).toHaveCount(1);
-
-    for (const [enlace, nombre, numero] of [
-      [juan, 'Juan', '573107740572'],
-      [miguel, 'Miguel', '573203648491'],
-    ] as const) {
-      const url = await urlDeEnlace(enlace);
-      expect(url.origin).toBe('https://wa.me');
-      expect(url.pathname).toBe(`/${numero}`);
-      expect(url.searchParams.get('text')).toBe(
-        `Hola, ${nombre}. Vi la página de Pharos Dev y me interesa el plan ${plan.nombre}.`,
-      );
-      await expect(enlace).toHaveAttribute('target', '_blank');
-      await expect(enlace).toHaveAttribute('rel', 'noopener');
-    }
+    const url = await urlDeEnlace(enlace);
+    expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/573161223409');
+    expect(url.searchParams.get('text')).toBe(
+      `Hola, Pharos Dev. Vi la página y ${plan.motivo ?? `me interesa el plan ${plan.nombre}`}.`,
+    );
+    await expect(enlace).toHaveAttribute('target', '_blank');
+    await expect(enlace).toHaveAttribute('rel', 'noopener');
   }
 
   await expect(
@@ -257,32 +279,18 @@ test('S5. Cada plan tiene su selector de WhatsApp con Juan y Miguel y el saludo 
   ).toHaveCount(0);
 });
 
-test('S6. Un enlace de persona abre una sola pestaña y el panel se abre, cierra y reabre', async ({
-  page,
-  context,
-}) => {
+test('S6. El botón de un plan abre una sola pestaña, también al repetir', async ({ page, context }) => {
   await page.goto('/');
-  const boton = page.locator('[popovertarget="whatsapp-faro"]');
-  const panel = page.locator('#whatsapp-faro');
+  const boton = bloquePlan(page, 'Faro').locator('.plan__accion a');
 
-  await boton.click();
-  await expect(panel).toBeVisible();
-
-  const paginasAntes = context.pages().length;
-  const juan = panel.locator('a[data-persona="juan"]');
-  const [nueva] = await Promise.all([context.waitForEvent('page'), juan.click()]);
-  await nueva.waitForLoadState();
-  expect(context.pages().length).toBe(paginasAntes + 1);
-  expect(nueva.url()).toContain('https://wa.me/573107740572?text=');
-  await nueva.close();
-
-  await boton.click();
-  await expect(panel).toBeHidden();
-
-  await boton.click();
-  await expect(panel).toBeVisible();
-  await expect(page.locator(':popover-open')).toHaveCount(1);
-  await expect(page.locator('#whatsapp-faro:popover-open')).toHaveCount(1);
+  for (const vez of [1, 2]) {
+    const paginasAntes = context.pages().length;
+    const [nueva] = await Promise.all([context.waitForEvent('page'), boton.click()]);
+    await nueva.waitForLoadState();
+    expect(context.pages().length, `vez ${vez}`).toBe(paginasAntes + 1);
+    expect(nueva.url()).toContain('https://wa.me/573161223409?text=');
+    await nueva.close();
+  }
 });
 
 test('S7. Cómo trabajamos tiene cuatro pasos ordenados con su columna, título y texto exactos', async ({
@@ -317,35 +325,51 @@ test('S7. Cómo trabajamos tiene cuatro pasos ordenados con su columna, título 
   await expect(page.locator('#como-trabajamos .boton--oro')).toHaveCount(0);
 });
 
-test('S8. Trabajos muestra los dos proyectos universitarios con sus enlaces externos', async ({
+test('S8. Trabajos muestra las dos demos y los dos proyectos universitarios con sus enlaces', async ({
   page,
 }) => {
   await page.goto('/');
 
   const trabajos = page.locator('#trabajos');
   const proyectos = trabajos.locator('article');
-  await expect(proyectos).toHaveCount(2);
-  await expect(trabajos.locator('h3')).toHaveText(['Sportify', 'Convite']);
-
-  const sportify = proyectos.nth(0);
-  await expect(sportify.locator('p')).toHaveText([
-    'Reservas de canchas de vóley playa, pádel y fútbol. Proyecto universitario de la Universidad Surcolombiana, hecho con React y Foundation.',
+  await expect(proyectos).toHaveCount(4);
+  await expect(trabajos.locator('h3')).toHaveText([
+    'Barbería Bahareque',
+    'Leña y Totumo',
+    'Sportify',
+    'Convite',
   ]);
-  await expect(sportify).not.toContainText('cliente');
+  await expect(trabajos.locator('.seccion__cabeza > p')).toHaveText(
+    'Dos sitios de muestra para negocios ficticios y dos proyectos universitarios, todos publicados: ábrelos y pruébalos. Los de clientes irán apareciendo aquí.',
+  );
 
-  const convite = proyectos.nth(1);
-  await expect(convite.locator('p')).toHaveText([
-    'App Android y vista web para organizar eventos familiares: invitaciones por WhatsApp con QR, confirmaciones y lista de regalos en tiempo real. Proyecto universitario de la Universidad Surcolombiana, hecho con Ionic, Angular y Supabase.',
+  // Cada uno dice, a la vista y en el mismo lugar, qué es: ninguno es un cliente.
+  await expect(proyectos.locator('.trabajo__tipo')).toHaveText([
+    'Sitio de muestra, negocio ficticio',
+    'Sitio de muestra, negocio ficticio',
+    'Proyecto de la Universidad Surcolombiana',
+    'Proyecto de la Universidad Surcolombiana',
   ]);
-  await expect(convite).not.toContainText('cliente');
+  await expect(proyectos.locator('.trabajo__texto')).toHaveText([
+    'Precios, horario y turnos de una barbería en Neiva: eliges el servicio, el día y la jornada, y el mensaje de WhatsApp queda escrito.',
+    'Carta, horario y reservas para grupos de un asadero en Neiva. La página empieza de noche y amanece mientras bajas.',
+    'Sitio para reservar canchas de vóley playa, pádel y fútbol. Lo hicimos con React y Foundation en la materia Lenguajes para la Web.',
+    'App Android y vista web para eventos familiares: invitaciones con QR, confirmaciones y regalos, con Ionic, Angular y Supabase.',
+  ]);
+  for (const proyecto of await proyectos.all()) {
+    await expect(proyecto.locator('.trabajo__tipo')).toBeVisible();
+    await expect(proyecto).not.toContainText('cliente');
+  }
 
   const enlacesEsperados = [
+    { texto: 'Ver la barbería', href: 'https://barberia-bahareque.pages.dev' },
+    { texto: 'Ver el restaurante', href: 'https://lena-y-totumo.pages.dev' },
     { texto: 'Ver el sitio', href: 'https://proyecto-sportify.vercel.app/' },
     { texto: 'Probar la demo', href: 'https://convite-demo.pages.dev/' },
     { texto: 'Ver el código', href: 'https://github.com/JuanFierro15/convite-app' },
   ];
   const enlaces = trabajos.getByRole('link');
-  await expect(enlaces).toHaveCount(3);
+  await expect(enlaces).toHaveCount(5);
   for (const esperado of enlacesEsperados) {
     const enlace = trabajos.getByRole('link', { name: esperado.texto, exact: true });
     await expect(enlace, esperado.texto).toHaveCount(1);
@@ -357,7 +381,31 @@ test('S8. Trabajos muestra los dos proyectos universitarios con sus enlaces exte
   await expect(trabajos.locator('.boton--oro')).toHaveCount(0);
 });
 
-for (const ancho of [360, 768, 1024, 1440]) {
+test('S8c. A 832 px, si un nombre ocupa dos renglones, los dos trabajos de la fila siguen alineados', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 832, height: 900 });
+  await page.goto('/');
+  const alturas = (indice: number) =>
+    page
+      .locator('#trabajos article')
+      .nth(indice)
+      .evaluate((nodo) =>
+        ['h3', '.trabajo__texto', '.boton'].map((parte) =>
+          Math.round(nodo.querySelector(parte)!.getBoundingClientRect().y + scrollY),
+        ),
+      );
+  const antes = await alturas(1);
+  await page
+    .locator('#trabajos h3')
+    .first()
+    .evaluate((titulo) => (titulo.textContent = 'Barbería Bahareque de los Andaquíes'));
+  const [izquierda, derecha] = [await alturas(0), await alturas(1)];
+  expect(derecha[1], 'el nombre largo sí ocupa dos renglones').toBeGreaterThan(antes[1] + 10);
+  expect(izquierda).toEqual(derecha);
+});
+
+for (const ancho of [360, 768, 832, 1024, 1440]) {
   test(`S8b. Cada trabajo lleva su captura 16:10, nítida y sin saltos, a ${ancho}px`, async ({
     browser,
   }) => {
@@ -371,10 +419,15 @@ for (const ancho of [360, 768, 1024, 1440]) {
       await page.goto('/');
 
       const proyectos = page.locator('#trabajos article');
-      await expect(proyectos).toHaveCount(2);
+      await expect(proyectos).toHaveCount(4);
       const alturaAntes = await page.locator('#trabajos').evaluate((nodo: HTMLElement) => nodo.offsetHeight);
 
-      for (const [i, alt] of [/^Portada del sitio de Sportify: /, /^Dos pantallas de Convite /].entries()) {
+      for (const [i, alt] of [
+        /^Portada del sitio de Barbería Bahareque: /,
+        /^Portada del sitio de Leña y Totumo: /,
+        /^Portada del sitio de Sportify: /,
+        /^Dos pantallas de Convite /,
+      ].entries()) {
         const imagen = proyectos.nth(i).locator('img');
         await expect(imagen).toHaveCount(1);
         await expect(imagen).toHaveAttribute('alt', alt);
@@ -410,11 +463,26 @@ for (const ancho of [360, 768, 1024, 1440]) {
       ).toBe(alturaAntes);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
 
-      if (ancho >= 1024) {
-        const bajos = await proyectos.evaluateAll((nodos) =>
-          nodos.map((nodo) => nodo.querySelector('.boton')!.getBoundingClientRect().bottom),
+      if (ancho >= 832) {
+        // Dos filas de dos: en cada una, todo a la misma altura y del mismo tamaño.
+        const cajas = await proyectos.evaluateAll((nodos) =>
+          nodos.map((nodo) =>
+            ['img', 'h3', '.trabajo__tipo', '.trabajo__texto', '.boton'].map((parte) => {
+              const { x, y, width } = nodo.querySelector(parte)!.getBoundingClientRect();
+              return { parte, x, y, width };
+            }),
+          ),
         );
-        expect(Math.abs(bajos[0] - bajos[1]), 'botones alineados abajo').toBeLessThan(1);
+        for (const [izquierda, derecha] of [[0, 1], [2, 3]]) {
+          for (const [i, a] of cajas[izquierda].entries()) {
+            const b = cajas[derecha][i];
+            expect(Math.abs(a.y - b.y), `${a.parte} a la misma altura`).toBeLessThan(1);
+            expect(b.x, `${a.parte} al lado`).toBeGreaterThan(a.x);
+          }
+          expect(Math.abs(cajas[izquierda][0].width - cajas[derecha][0].width)).toBeLessThan(1);
+        }
+        expect(Math.abs(cajas[0][0].x - cajas[2][0].x), 'mismas columnas').toBeLessThan(1);
+        expect(Math.abs(cajas[0][0].width - cajas[2][0].width), 'mismo tamaño').toBeLessThan(1);
       }
     } finally {
       await contexto.close();
@@ -422,76 +490,47 @@ for (const ancho of [360, 768, 1024, 1440]) {
   });
 }
 
-test('S9. Contacto conserva el selector, agrega los dos WhatsApp directos y lleva el formulario', async ({
+test('S9. Contacto lleva el botón de WhatsApp, el teléfono, el correo y el formulario', async ({
   page,
 }) => {
   await page.goto('/');
 
   const contacto = page.locator('#contacto');
-  const selector = contacto.locator('[popovertarget="whatsapp-contacto"]');
-  await expect(selector).toHaveCount(1);
-  await expect(contacto.locator('#whatsapp-contacto')).toHaveCount(1);
-
   const cabeza = contacto.locator('.seccion__cabeza');
-  const directos = [
-    {
-      texto: 'Juan · 310 774 0572',
-      base: 'https://wa.me/573107740572',
-      saludo: 'Hola, Juan. Vi la página de Pharos Dev y quiero saber más.',
-    },
-    {
-      texto: 'Miguel · 320 364 8491',
-      base: 'https://wa.me/573203648491',
-      saludo: 'Hola, Miguel. Vi la página de Pharos Dev y quiero saber más.',
-    },
-  ];
-  for (const directo of directos) {
-    const enlace = cabeza.getByRole('link', { name: directo.texto, exact: true });
-    await expect(enlace, directo.texto).toHaveCount(1);
-    await expect(enlace).toBeVisible();
-    const url = await urlDeEnlace(enlace);
-    expect(`${url.origin}${url.pathname}`).toBe(directo.base);
-    expect(url.searchParams.get('text')).toBe(directo.saludo);
-    await expect(enlace).toHaveText(directo.texto);
-    await expect(enlace).toHaveClass(/\bboton--filete\b/);
-    await expect(enlace).toHaveAttribute('target', '_blank');
-    await expect(enlace).toHaveAttribute('rel', 'noopener');
-  }
+  const boton = cabeza.getByRole('link', { name: 'Escríbenos por WhatsApp', exact: true });
+  await expect(boton).toHaveClass(/\bboton--oro\b/);
+  const url = await urlDeEnlace(boton);
+  expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/573161223409');
+  expect(url.searchParams.get('text')).toBe('Hola, Pharos Dev. Vi la página y quiero saber más.');
+
+  await expect(cabeza.locator('dt')).toHaveText(['Teléfono', 'Correo']);
+  const datos = cabeza.locator('dd a');
+  await expect(datos).toHaveText(['316 122 3409', 'pharosdevsas@gmail.com']);
+  await expect(datos.nth(0)).toHaveAttribute('href', 'tel:+573161223409');
+  await expect(datos.nth(1)).toHaveAttribute('href', 'mailto:pharosdevsas@gmail.com');
+  await expect(cabeza.getByRole('link')).toHaveCount(3);
 
   const formulario = contacto.locator('div[data-seccion="formulario"]');
   await expect(formulario).toHaveCount(1);
   await expect(formulario.locator('form')).toHaveCount(1);
 });
 
-test('S11. El pie identifica a los responsables antes del cierre y conserva enlaces legales y año', async ({
+test('S11. El pie lleva el WhatsApp y el correo de Pharos, los enlaces legales y el año', async ({
   page,
 }) => {
   await page.goto('/');
 
   const pie = page.locator('footer.pie');
-  const textoResponsables =
-    'Pharos Dev es atendida por Juan David Fierro Calderón y Miguel Ángel Medina Díaz, personas naturales, en Neiva (Huila).';
-  const responsables = pie.getByText(textoResponsables, { exact: true });
-  await expect(responsables).toHaveCount(1);
-  await expect(responsables).toBeVisible();
-
-  const posicion = await pie.evaluate((raiz) => {
-    const parrafo = [...raiz.children].find(
-      (hijo) => hijo.tagName === 'P' && hijo.textContent?.includes('Pharos Dev es atendida por'),
-    );
-    const final = raiz.querySelector('.pie__final');
-    if (!parrafo || !final) {
-      return null;
-    }
-    return {
-      esAnteriorDirecto: parrafo.nextElementSibling === final,
-      texto: parrafo.textContent?.replace(/\s+/g, ' ').trim(),
-    };
-  });
-  expect(posicion).toEqual({
-    esAnteriorDirecto: true,
-    texto: textoResponsables,
-  });
+  const whatsapp = pie.getByRole('link', { name: 'WhatsApp · 316 122 3409', exact: true });
+  const url = await urlDeEnlace(whatsapp);
+  expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/573161223409');
+  expect(url.searchParams.get('text')).toBe('Hola, Pharos Dev. Vi la página y quiero saber más.');
+  await expect(whatsapp).toHaveAttribute('target', '_blank');
+  await expect(whatsapp).toHaveAttribute('rel', 'noopener');
+  await expect(pie.getByRole('link', { name: 'pharosdevsas@gmail.com', exact: true })).toHaveAttribute(
+    'href',
+    'mailto:pharosdevsas@gmail.com',
+  );
 
   const legales = [
     { texto: 'Términos y condiciones', href: '/legal/terminos' },
@@ -511,9 +550,9 @@ test('S11. El pie identifica a los responsables antes del cierre y conserva enla
   await expect(sic).toHaveAttribute('target', '_blank');
   await expect(sic).toHaveAttribute('rel', 'noopener');
 
-  await expect(pie.locator('.olas')).toHaveCount(1);
+  await expect(pie.locator('.pie__costa')).toHaveCount(1);
   await expect(pie.locator('.pie__final')).toHaveText(
-    `© ${new Date().getFullYear()} Pharos Dev · Juan David Fierro y Miguel Ángel Medina`,
+    `© ${new Date().getFullYear()} Pharos Dev`,
   );
 });
 
@@ -541,8 +580,8 @@ test('S10. Los id de las secciones son únicos y el menú lleva a cada una', asy
   ]);
 });
 
-test('S12. Sin desborde horizontal a 360, 768 y 1440 px', async ({ page }) => {
-  for (const ancho of [360, 768, 1440]) {
+test('S12. Sin desborde horizontal entre 320 y 1920 px', async ({ page }) => {
+  for (const ancho of [320, 360, 768, 1280, 1440, 1920]) {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
     const sinDesborde = await page.evaluate(
@@ -552,103 +591,57 @@ test('S12. Sin desborde horizontal a 360, 768 y 1440 px', async ({ page }) => {
   }
 });
 
-test('S13. axe sin violaciones a 360 y 1440 px con un panel de plan abierto y cerrado', async ({
-  page,
-}) => {
+test('S13. axe sin violaciones a 360 y 1440 px', async ({ page }) => {
   // La escena oculta la portada al bajar; con movimiento reducido queda fija
-  // y axe revisa la página completa también cuando el foco está en planes.
+  // y axe revisa la página completa.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const ancho of [360, 1440]) {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
-
-    const cerrado = await new AxeBuilder({ page }).analyze();
-    expect(cerrado.violations, `violaciones cerrado a ${ancho}px`).toEqual([]);
-
-    const boton = page.locator('[popovertarget="whatsapp-faro"]');
-    await boton.click();
-    await expect(page.locator('#whatsapp-faro')).toBeVisible();
-    const abierto = await new AxeBuilder({ page }).analyze();
-    expect(abierto.violations, `violaciones con panel abierto a ${ancho}px`).toEqual([]);
-
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#whatsapp-faro')).toBeHidden();
-    const cerradoDeNuevo = await new AxeBuilder({ page }).analyze();
-    expect(cerradoDeNuevo.violations, `violaciones tras cerrar a ${ancho}px`).toEqual([]);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations, `violaciones a ${ancho}px`).toEqual([]);
   }
 });
 
-test('S14. Con Tab se llega a los seis botones de plan en orden y Enter abre su panel', async ({
-  page,
-}) => {
+test('S14. Con Tab se llega a los siete botones de plan en orden', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
-  const ids = ['faro', 'agora', 'hermes', 'dedalo', 'atenea', 'argos'];
-
-  async function botonEnfocado(): Promise<string | null> {
-    return page.evaluate(() => {
-      const activo = document.activeElement;
-      if (!(activo instanceof HTMLElement)) {
-        return null;
-      }
-      return activo.getAttribute('popovertarget');
-    });
-  }
+  const ids = ['faro', 'agora', 'kairos', 'hermes', 'dedalo', 'atenea', 'argos'];
+  const planEnfocado = () =>
+    page.evaluate(
+      () =>
+        document.activeElement?.closest('.plan__accion')?.closest('[data-plan]')?.getAttribute('data-plan') ?? null,
+    );
 
   let alcanzoPrimero = false;
   for (let intento = 0; intento < 40; intento++) {
     await page.keyboard.press('Tab');
-    if ((await botonEnfocado()) === 'whatsapp-faro') {
+    if ((await planEnfocado()) === 'faro') {
       alcanzoPrimero = true;
       break;
     }
   }
   expect(alcanzoPrimero, 'Tab debe llegar al botón de Faro').toBe(true);
 
-  for (let indice = 0; indice < ids.length; indice++) {
-    const id = ids[indice];
-    expect(await botonEnfocado(), `foco en whatsapp-${id}`).toBe(`whatsapp-${id}`);
-    await page.keyboard.press('Enter');
-    const panel = page.locator(`#whatsapp-${id}`);
-    await expect(panel, `panel de ${id}`).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(panel, `panel de ${id} cerrado`).toBeHidden();
-    if (indice < ids.length - 1) {
-      await page.keyboard.press('Tab');
-    }
+  for (const [indice, id] of ids.entries()) {
+    if (indice > 0) await page.keyboard.press('Tab');
+    expect(await planEnfocado(), `foco en ${id}`).toBe(id);
+  }
+
+  // Las cuatro ideas de diseño van después de todos los planes.
+  for (const idea of ['la-portada', 'penumbra', 'palo-de-totumo', 'kilometro-0']) {
+    await page.keyboard.press('Tab');
+    await expect(page.locator(`[data-abre-idea="idea-${idea}"]`)).toBeFocused();
   }
 });
 
-test('S15. Los paneles de WhatsApp de contacto y portada se leen bien abiertos a 360 y 1440 px', async ({
+test('S15. El párrafo de cada sección tiene el color de su campo a 360 y 1440 px', async ({
   page,
 }) => {
   for (const ancho of [1440, 360]) {
     await page.setViewportSize({ width: ancho, height: 900 });
-
-    for (const id of ['whatsapp-contacto', 'whatsapp-portada']) {
-      await page.goto('/');
-      const boton = page.locator(`[popovertarget="${id}"]`);
-      const panel = page.locator(`#${id}`);
-
-      await boton.click();
-      await expect(panel, `panel ${id} visible a ${ancho}px`).toBeVisible();
-
-      const violaciones = await new AxeBuilder({ page }).include(`#${id}`).analyze();
-      expect(violaciones.violations, `violaciones en ${id} a ${ancho}px`).toEqual([]);
-
-      const colorTitulo = await panel
-        .locator('.eleccion__titulo')
-        .evaluate((titulo) => getComputedStyle(titulo).color);
-      expect(colorTitulo, `color del título de ${id} a ${ancho}px`).toBe('rgb(17, 47, 72)');
-      const colorNota = await panel
-        .locator('.eleccion__nota')
-        .evaluate((nota) => getComputedStyle(nota).color);
-      expect(colorNota, `color de la nota de ${id} a ${ancho}px`).toBe('rgb(79, 91, 99)');
-
-      await page.keyboard.press('Escape');
-      await expect(panel, `panel ${id} cerrado a ${ancho}px`).toBeHidden();
-    }
+    await page.goto('/');
 
     const colorParrafo = async (selector: string) =>
       page.locator(selector).evaluate((parrafo) => getComputedStyle(parrafo).color);
@@ -667,32 +660,33 @@ test('S15. Los paneles de WhatsApp de contacto y portada se leen bien abiertos a
   }
 });
 
-test('S16. La bruma y el mar pintados cargan al acercarse, son decorativos y no tapan enlaces', async ({
+test('S16. Las fotos de los pasos, del atardecer y del pie cargan al acercarse, son decorativos y no tapan enlaces', async ({
   page,
 }) => {
   for (const ancho of [1440, 360]) {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
-    for (const [seccion, clase] of [
-      ['#como-trabajamos', '.bruma-suelta'],
-      ['#contacto', '.contacto__mar'],
-    ]) {
-      const plano = page.locator(`${seccion} ${clase}`);
-      await expect(plano, `${clase} a ${ancho}px`).toHaveCount(1);
-      await expect(plano).toHaveAttribute('aria-hidden', 'true');
-      const imagen = plano.locator('img');
-      await expect(imagen).toHaveAttribute('alt', '');
-      await expect(imagen).toHaveAttribute('loading', 'lazy');
-      await page.locator(seccion).evaluate((nodo) => nodo.scrollIntoView({ behavior: 'instant' }));
-      await expect
-        .poll(() => imagen.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), {
-          message: `${clase} carga a ${ancho}px`,
-        })
-        .toBe(true);
+    for (const [seccion, clase, cuantas] of [
+      ['#como-trabajamos', '.paso__ventana', 4],
+      ['#contacto', '.contacto__mar', 1],
+      ['footer.pie', '.pie__costa', 1],
+    ] as const) {
+      const imagenes = page.locator(`${seccion} ${clase} img`);
+      await expect(imagenes, `${clase} a ${ancho}px`).toHaveCount(cuantas);
+      for (const imagen of await imagenes.all()) {
+        await expect(imagen).toHaveAttribute('alt', '');
+        await expect(imagen).toHaveAttribute('loading', 'lazy');
+        await imagen.evaluate((nodo) => nodo.scrollIntoView({ behavior: 'instant' }));
+        await expect
+          .poll(() => imagen.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), {
+            message: `${clase} carga a ${ancho}px`,
+          })
+          .toBe(true);
+      }
     }
-    const argos = page.locator('#planes').getByRole('button', { name: 'Pedir el plan Argos' });
+    const argos = page.locator('#planes').getByRole('link', { name: 'Pedir el plan Argos' });
     await argos.click({ trial: true });
-    await page.locator('[popovertarget="whatsapp-contacto"]').click({ trial: true });
+    await page.locator('.contacto__luz a').click({ trial: true });
   }
 });
 
@@ -725,25 +719,145 @@ test('S17. En computador el formulario va al lado del título de contacto, y en 
   }
 });
 
-test('S18. En computador el título de contacto acompaña la bajada solo si la pantalla mide 640 px de alto o más', async ({
+for (const ancho of [1024, 1440]) {
+  test(`S18. A ${ancho} px el título de contacto arranca con el formulario y el aviso sigue en su columna, sin un hueco grande`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.goto('/');
+    const m = await page.locator('#contacto').evaluate((contacto) => {
+      const caja = (selector: string) => contacto.querySelector(selector)!.getBoundingClientRect();
+      const [titulo, form, directos, aviso] = [
+        '#titulo-contacto',
+        'form',
+        '.contacto__datos',
+        '.formulario__aviso',
+      ].map(caja);
+      return {
+        arranque: Math.abs(titulo.top - form.top),
+        columna: Math.abs(aviso.left - titulo.left),
+        entreMedio: aviso.top - directos.bottom,
+        abajo: form.bottom - aviso.bottom,
+      };
+    });
+    expect(m.arranque).toBeLessThanOrEqual(1);
+    expect(m.columna).toBeLessThanOrEqual(1);
+    expect(m.entreMedio).toBeLessThanOrEqual(64);
+    expect(Math.abs(m.abajo), 'el aviso termina a menos de 140 px del final del formulario').toBeLessThanOrEqual(140);
+  });
+}
+
+for (const ancho of [360, 1023, 1440]) {
+  test(`S19. A ${ancho} px las cuatro ventanas de los pasos miden lo mismo y van alineadas`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.goto('/');
+    const cajas = await page.locator('.paso__ventana').evaluateAll((ventanas) =>
+      ventanas.map((ventana) => {
+        const { x, y, width, height } = ventana.getBoundingClientRect();
+        return { x, y: y + scrollY, ancho: width, alto: height };
+      }),
+    );
+    expect(cajas).toHaveLength(4);
+    for (const caja of cajas) {
+      expect(Math.abs(caja.ancho - cajas[0].ancho)).toBeLessThanOrEqual(1);
+      expect(Math.abs(caja.alto - cajas[0].alto)).toBeLessThanOrEqual(1);
+    }
+    const filas = new Set(cajas.map(({ y }) => Math.round(y))).size;
+    expect(filas).toBe({ 360: 4, 1023: 2, 1440: 1 }[ancho]);
+  });
+}
+
+for (const ancho of [320, 360, 1440, 1920]) {
+  test(`S20. A ${ancho} px, de los pasos al pie todo se lee, también con errores`, async ({
+    page,
+  }) => {
+    test.slow();
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const zonas = ['#como-trabajamos', '#trabajos', '#contacto', 'footer.pie'];
+    const cargar = async () => {
+      await page.goto('/');
+      for (const zona of ['#como-trabajamos .pasos', '#trabajos', '.contacto__mar', 'form', 'footer.pie']) {
+        await page.locator(zona).evaluate((nodo) => nodo.scrollIntoView({ behavior: 'instant' }));
+        await page.waitForTimeout(150);
+      }
+      await expect(page.locator('#contacto')).toHaveClass(/\bcerca\b/);
+      await page.waitForLoadState('networkidle');
+    };
+
+    await cargar();
+    const vacio = await medirContraste(page, zonas);
+    expect(vacio.renglones).toBeGreaterThan(80);
+    expect(vacio.flojos).toEqual([]);
+
+    await cargar();
+    await page.locator('[data-enviar]').click();
+    await expect(page.locator('[data-error="datos"]')).toBeVisible();
+    expect((await medirContraste(page, ['#contacto'])).flojos, 'con errores').toEqual([]);
+  });
+}
+
+test('S21. El pie de las páginas legales lleva la misma costa y ya no hay olas dibujadas', async ({
   page,
 }) => {
-  for (const [ancho, alto, acompana] of [
-    [1440, 640, true],
-    [1440, 639, false],
-    [1023, 900, false],
-  ] as const) {
-    await page.setViewportSize({ width: ancho, height: alto });
-    await page.goto('/');
-    await page.locator('#contacto').evaluate((nodo) => {
-      const arriba = nodo.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: arriba + 600, behavior: 'instant' });
-    });
-    const caja = (await page.locator('#titulo-contacto').boundingBox())!;
-    if (acompana) {
-      expect(Math.round(caja.y), `a ${ancho}x${alto}`).toBe(64);
-    } else {
-      expect(caja.y + caja.height, `a ${ancho}x${alto}`).toBeLessThan(0);
-    }
+  for (const ruta of ['/', '/legal/cookies/']) {
+    await page.goto(ruta);
+    const costa = page.locator('footer.pie .pie__costa img');
+    await costa.evaluate((nodo) => nodo.scrollIntoView({ behavior: 'instant' }));
+    await expect
+      .poll(() => costa.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
+    await expect(page.locator('.olas')).toHaveCount(0);
   }
+  await page.waitForLoadState('networkidle');
+  const { renglones, flojos } = await medirContraste(page, ['footer.pie']);
+  expect(renglones).toBeGreaterThan(8);
+  expect(flojos).toEqual([]);
+});
+
+test('S22. En la hoja clara el foco es bronce en cada control, también en la confirmación', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('[data-confirmacion]').evaluate((nodo: HTMLElement) => {
+    nodo.hidden = false;
+  });
+  await page.locator('#form-nombre').focus();
+  const vistos: string[] = [];
+  for (let i = 0; i < 20; i++) {
+    const foco = await page.evaluate(() => {
+      const nodo = document.activeElement as HTMLElement;
+      const { outlineColor, outlineStyle } = getComputedStyle(nodo);
+      return {
+        dentro: Boolean(nodo.closest('[data-formulario], [data-confirmacion]')),
+        nombre: nodo.id || nodo.textContent!.trim(),
+        contorno: `${outlineStyle} ${outlineColor}`,
+      };
+    });
+    if (!foco.dentro) break;
+    expect(foco.contorno, foco.nombre).toBe('solid rgb(138, 106, 43)');
+    vistos.push(foco.nombre);
+    await page.keyboard.press('Tab');
+  }
+  for (const nombre of ['form-nombre', 'form-servicio', 'form-terminos', 'Enviar solicitud', 'Enviar otra solicitud']) {
+    expect(vistos).toContain(nombre);
+  }
+});
+
+test('S23. El servicio elegido se lee en su campo y, con errores, campos y casillas llevan borde rojo de 2 px', async ({
+  page,
+}) => {
+  await page.goto('/');
+  // El texto de un <select> no lo miden ni axe ni la ayuda de contraste.
+  const servicio = page.locator('#form-servicio');
+  await expect(servicio).toHaveCSS('color', 'rgb(17, 47, 72)');
+  await expect(servicio).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+
+  await page.locator('[data-enviar]').click();
+  for (const id of ['form-nombre', 'form-telefono', 'form-servicio', 'form-terminos', 'form-datos']) {
+    await expect(page.locator(`#${id}`), id).toHaveCSS('border', '2px solid rgb(143, 45, 28)');
+  }
+  await expect(page.locator('#form-publicidad')).toHaveCSS('border', '1px solid rgb(79, 91, 99)');
 });
