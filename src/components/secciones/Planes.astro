@@ -4,7 +4,7 @@
 // grupo abre el amanecer, que sigue con las ideas de diseño y llega al
 // horizonte, donde empieza "Cómo trabajamos".
 import { getImage } from 'astro:assets';
-import ElegirWhatsApp from '../base/ElegirWhatsApp.astro';
+import EnlaceWhatsApp from '../base/EnlaceWhatsApp.astro';
 import Precio from '../base/Precio.astro';
 import PlanoSuelto from '../escena/PlanoSuelto.astro';
 import IdeasDiseno from './IdeasDiseno.astro';
@@ -63,8 +63,7 @@ const textoBoton = (plan: Plan) =>
                     </p>
                   )}
                   <div class="plan__accion">
-                    <ElegirWhatsApp
-                      id={`whatsapp-${plan.id}`}
+                    <EnlaceWhatsApp
                       plan={plan.nombre}
                       cupo={plan.proximamente}
                       variante="filete"

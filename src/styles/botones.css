@@ -63,6 +63,17 @@
   background-color: color-mix(in srgb, currentColor 8%, transparent);
 }
 
+/* En el celular más angosto, el ícono conserva su tamaño y el texto cabe. */
+.boton > svg {
+  flex: none;
+}
+
+@media (max-width: 22rem) {
+  .boton {
+    padding-inline: var(--espacio-4);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .boton,
   .boton:hover {

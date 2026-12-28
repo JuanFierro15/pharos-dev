@@ -4,7 +4,7 @@
 import { Image, Picture } from 'astro:assets';
 import noche from '../../assets/cierre/noche.webp';
 import logoMono from '../../assets/marca/pharos-dev-logo-mono.png';
-import { equipo, enlaceWhatsApp } from '../../lib/contacto';
+import { correo, enlaceWhatsApp, whatsapp } from '../../lib/contacto';
 
 const legales = [
   { href: '/legal/terminos', texto: 'Términos y condiciones' },
@@ -34,15 +34,12 @@ const anio = new Date().getFullYear();
     <div class="pie__columna">
       <h2 class="pie__titulo">Escríbenos</h2>
       <ul>
-        {
-          equipo.map((p) => (
-            <li>
-              <a href={enlaceWhatsApp(p)} target="_blank" rel="noopener" data-persona={p.id}>
-                {p.nombre} · <span class="pie__numero">{p.visible}</span>
-              </a>
-            </li>
-          ))
-        }
+        <li>
+          <a href={enlaceWhatsApp()} target="_blank" rel="noopener">
+            WhatsApp · <span class="pie__numero">{whatsapp.visible}</span>
+          </a>
+        </li>
+        <li><a href={`mailto:${correo}`}>{correo}</a></li>
       </ul>
       <p class="pie__lugar">Desde Neiva (Huila), para toda Colombia y el exterior.</p>
     </div>
@@ -59,8 +56,7 @@ const anio = new Date().getFullYear();
       </ul>
     </div>
   </div>
-  <p class="pie__responsables">Pharos Dev es atendida por Juan David Fierro Calderón y Miguel Ángel Medina Díaz, personas naturales, en Neiva (Huila).</p>
-  <p class="pie__final">© {anio} Pharos Dev · Juan David Fierro y Miguel Ángel Medina</p>
+  <p class="pie__final">© {anio} Pharos Dev</p>
 </footer>
 
 <style>
@@ -138,13 +134,6 @@ const anio = new Date().getFullYear();
   .pie__lugar {
     margin-block-start: var(--espacio-4);
     font-size: var(--texto-sm);
-  }
-
-  .pie__responsables {
-    max-width: var(--ancho-max);
-    margin: var(--espacio-6) auto 0;
-    font-size: var(--texto-sm);
-    color: var(--tinta-sobre-oscuro);
   }
 
   .pie__final {

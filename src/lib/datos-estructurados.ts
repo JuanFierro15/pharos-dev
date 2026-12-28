@@ -1,7 +1,7 @@
 /** Datos estructurados (JSON-LD) del negocio local, armados desde el catálogo. */
 import { gruposPlanes, extras } from './planes';
 import type { PrecioPlan } from './planes';
-import { equipo } from './contacto';
+import { correo, whatsapp } from './contacto';
 
 function especificacionesPrecio(precio: PrecioPlan): Record<string, unknown>[] {
   const especificaciones: Record<string, unknown>[] = [];
@@ -68,7 +68,8 @@ export function negocioJsonLd(sitio: URL, descripcion: string): Record<string, u
     description: descripcion,
     url: new URL('/', sitio).href,
     image: new URL('/og-costa.jpg', sitio).href,
-    telephone: equipo.map((persona) => `+57 ${persona.visible}`),
+    telephone: `+57 ${whatsapp.visible}`,
+    email: correo,
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Neiva',

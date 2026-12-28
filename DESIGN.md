@@ -203,9 +203,8 @@ corrido. Las dos se sirven desde el propio sitio.
 ### Named Rules
 **The Cinzel No Se Corre Rule.** Cinzel solo va en títulos (h1 a h3), en el
 logotipo, en el rótulo de Planes, en los numerales romanos de los pasos y en
-dos frases cortas de una línea: "¿Con quién quieres hablar?" del selector de
-WhatsApp y el lema del pie. Un párrafo de verdad, un precio o un botón en
-Cinzel se vuelve ilegible.
+el lema del pie, una frase corta de una línea. Un párrafo de verdad, un precio
+o un botón en Cinzel se vuelve ilegible.
 
 **The Sin Rótulo Rule.** Nada de rótulos pequeños en mayúsculas encima de un
 título: el título en Cinzel ya es la capital. La excepción es Planes: sus
@@ -220,9 +219,9 @@ Un solo eje de lectura: cada sección es una franja a sangre con su campo
 76rem como máximo. El ritmo vertical es amplio y constante (el espacio de
 sección va de 4.5 a 9rem).
 
-Contacto se parte en dos columnas desde 64rem: a la izquierda el título y los
-WhatsApp, que arrancan a la altura del formulario, y debajo el aviso de
-privacidad; a la derecha, el formulario. Por debajo de ese ancho van uno debajo
+Contacto se parte en dos columnas desde 64rem: a la izquierda el título, el
+botón de WhatsApp, el teléfono y el correo, que arrancan a la altura del
+formulario, y debajo el aviso de privacidad; a la derecha, el formulario. Por debajo de ese ancho van uno debajo
 del otro, con el aviso al final.
 
 El primer viewport es un marco de 100svh que contiene un escenario de 16:9
@@ -268,7 +267,7 @@ sobre la cresta de una ola.
 - **Sombra pequeña** (`0 1px 2px rgb(11 34 54 / 0.12)`): filetes que
   necesitan un poco de peso.
 - **Sombra media** (`0 8px 22px -8px rgb(11 34 54 / 0.32)`): paneles que
-  flotan, como el selector de WhatsApp.
+  flotan, como el menú del celular.
 - **Sombra del botón** (`0 10px 24px -10px rgb(138 106 43 / 0.6)`): el botón
   dorado; en hover sube 1 px y la sombra crece. Sobre campo oscuro va en azul
   noche (`0 10px 24px -10px rgb(11 34 54 / 0.7)`, más grande en hover): la
@@ -297,10 +296,11 @@ filete quedan solo dentro del logo.
 - **Secondary (Filete):** transparente con borde del color del texto;
   en hover, un velo del 8 % de ese color.
 
-### Selector de WhatsApp
-Un botón que abre un panel "¿Con quién quieres hablar?" con dos enlaces, uno
-para Juan y otro para Miguel. En escritorio el panel se ancla al botón; en
-el celular, o sin anclaje en el navegador, sube como hoja desde abajo.
+### Enlace de WhatsApp
+Un botón que es un enlace: abre directo el chat de Pharos con el saludo ya
+escrito, que cambia con el plan. Va en oro en la portada y en Contacto, y en
+filete en los planes. En Contacto lleva debajo el teléfono y el correo, en dos
+filas alineadas.
 
 ### Navigation
 Logo (marca más "PHAROS DEV", con "DEV" en Bronce) a la izquierda y cuatro
@@ -378,8 +378,8 @@ Azul noche. La imagen completa solo se descarga al abrirla.
 
 ### Pie
 La costa de noche con el faro encendido, que se deshace en Azul noche antes de los
-enlaces; logo en una tinta, los dos WhatsApp, Neiva, los enlaces
-a los documentos legales y el enlace a la SIC.
+enlaces; logo en una tinta, el WhatsApp y el correo de Pharos, Neiva, los
+enlaces a los documentos legales y el enlace a la SIC.
 
 ## Do's and Don'ts
 
