@@ -248,7 +248,8 @@ medias.
 crearlo con el mismo nombre y los mismos permisos. Si ya no se puede usar ese nombre, crea
 primero otro usuario de administración, ponlo en `base_datos_admin` y comprueba que
 `migrar.php` responde `Sin migraciones pendientes.` Comprueba también que ese usuario
-puede crear disparadores: entra por SSH con `mysql -u <usuario> -p <base>` y corre
+puede crear disparadores: entra por SSH con `mysql -u <usuario-admin> -p <base>`, con el
+usuario y la base que pusiste en `base_datos_admin`, y corre
 
 ```sql
 CREATE TRIGGER prueba_permiso BEFORE DELETE ON migraciones FOR EACH ROW SET @prueba = 1;
