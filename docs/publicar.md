@@ -231,6 +231,35 @@ vuelve a correr el mismo comando: continúa donde quedó. **No publiques sin esa
 migraciones**: la 002 no deja editar el registro de autorizaciones, y la 004 no deja
 borrar una autorización antes de tiempo.
 
+Al terminar quedan tres disparadores: `consentimientos_antes_update`,
+`consentimientos_borrar_vencidos` y `solicitudes_fecha_supresion`. Para verlos, corre
+`SHOW TRIGGERS;` en phpMyAdmin, con la base escogida.
+
+**Si falta alguno o sobra `consentimientos_antes_delete`,** por ejemplo porque se
+restauró una copia sin ellos, borra en la tabla `migraciones` las filas de la 002, la 004
+y la 005, y corre `migrar.php`: pone los que faltan, quita el que sobra y no toca los
+demás. Borra siempre las tres: la 002 sola vuelve a poner `consentimientos_antes_delete`,
+que nunca deja borrar, y la 005 sola lo quita aunque sea el único que impide hacerlo. No
+corras los archivos a mano: si los disparadores ya están, la 002 y la 004 se detienen con
+el error 1359 (ya existe) y todo sigue igual, pero si falta alguno pueden dejarlos a
+medias.
+
+**Si están los tres pero fallan** porque se borró el usuario que los creó, vuelve a
+crearlo con el mismo nombre y los mismos permisos. Si ya no se puede usar ese nombre, crea
+primero otro usuario de administración, ponlo en `base_datos_admin` y comprueba que
+`migrar.php` responde `Sin migraciones pendientes.` Comprueba también que ese usuario
+puede crear disparadores: entra por SSH con `mysql -u <usuario-admin> -p <base>`, con el
+usuario y la base que pusiste en `base_datos_admin`, y corre
+
+```sql
+CREATE TRIGGER prueba_permiso BEFORE DELETE ON migraciones FOR EACH ROW SET @prueba = 1;
+DROP TRIGGER prueba_permiso;
+```
+
+Si alguna falla, no sigas: le falta el permiso `TRIGGER` o es el error 1419. Solo cuando
+las dos pasen, quita los tres con `DROP TRIGGER` y haz enseguida lo de arriba: mientras
+tanto, nada impide editar ni borrar.
+
 ## 8. Comprobaciones
 
 No borres la demo hasta que pasen todas.
