@@ -129,7 +129,7 @@ for (const [caso, tamano, archivo] of [
     page.on('console', (m) => m.type() === 'error' && errores.push(m.text()));
     await page.goto('/', { waitUntil: 'load' });
     await expect(page.locator('#titulo-portada')).toBeVisible();
-    await expect(page.locator('[popovertarget="whatsapp-portada"]')).toBeVisible();
+    await expect(page.locator('.portada__acciones .boton--oro')).toBeVisible();
     await estado(page, 'real');
     expect(pedidos).toHaveLength(1);
     expect(pedidos[0]).toMatch(archivo);
@@ -305,7 +305,7 @@ for (const [caso, tamano] of [['computador', COMPUTADOR], ['celular', CELULAR]] 
     await page.setViewportSize(tamano);
     await page.goto('/');
     await estado(page, 'real');
-    const boton = page.locator('[popovertarget="whatsapp-portada"]');
+    const boton = page.locator('.portada__acciones .boton--oro');
     const cielo = await brillo(page, 0, 0.3);
     expect(cielo).toBeGreaterThan(200);
     for (const vuelta of [1, 2]) {
@@ -324,8 +324,7 @@ for (const [caso, tamano] of [['computador', COMPUTADOR], ['celular', CELULAR]] 
         await expect(parte, `vuelta ${vuelta}`).toHaveCSS('transform', 'none');
       }
     }
-    await boton.click();
-    await expect(page.locator('#whatsapp-portada')).toBeVisible();
+    await boton.click({ trial: true });
   });
 }
 

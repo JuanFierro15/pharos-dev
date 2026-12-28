@@ -9,7 +9,7 @@
 // realista (portada/iniciar.ts). La pintada es la que carga siempre y la que
 // queda si la otra no se puede mostrar.
 import { getImage } from 'astro:assets';
-import ElegirWhatsApp from '../base/ElegirWhatsApp.astro';
+import EnlaceWhatsApp from '../base/EnlaceWhatsApp.astro';
 import hCielo from '../../assets/escena/h1-cielo.webp';
 import hIslas from '../../assets/escena/h2-islas.webp';
 import hBruma from '../../assets/escena/h3-bruma.webp';
@@ -90,7 +90,7 @@ const faro = await plano('faro', hFaro, vFaro);
         construyen.
       </p>
       <div class="portada__acciones">
-        <ElegirWhatsApp id="whatsapp-portada" />
+        <EnlaceWhatsApp />
         <a class="boton boton--filete portada__planes" href="#planes">Ver planes</a>
       </div>
     </div>
@@ -340,7 +340,7 @@ const faro = await plano('faro', hFaro, vFaro);
       margin-block-start: var(--espacio-4);
     }
 
-    .portada__acciones > :global(button) {
+    .portada__acciones > :global(.boton--oro) {
       flex: 1 1 100%;
     }
 

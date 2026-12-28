@@ -17,29 +17,16 @@ async function bajarAlFinalDeLaEscena(page: Page) {
   await page.waitForTimeout(300);
 }
 
-test('P1. El selector de la portada abre WhatsApp de Juan y de Miguel', async ({ page }) => {
+test('P1. El botón de la portada abre directo el WhatsApp de Pharos', async ({ page }) => {
   await page.goto('/');
-  await page.locator('[popovertarget="whatsapp-portada"]').click();
-  const panel = page.locator('#whatsapp-portada');
-  await expect(panel).toBeVisible();
-
-  const juan = panel.locator('a[data-persona="juan"]');
-  const miguel = panel.locator('a[data-persona="miguel"]');
-  await expect(juan).toHaveAttribute(
+  const boton = page.getByRole('link', { name: 'Escríbenos por WhatsApp' }).first();
+  await expect(boton).toHaveClass(/\bboton--oro\b/);
+  await expect(boton).toHaveAttribute(
     'href',
-    'https://wa.me/573107740572?text=Hola%2C%20Juan.%20Vi%20la%20p%C3%A1gina%20de%20Pharos%20Dev%20y%20quiero%20saber%20m%C3%A1s.',
+    'https://wa.me/573161223409?text=Hola%2C%20Pharos%20Dev.%20Vi%20la%20p%C3%A1gina%20y%20quiero%20saber%20m%C3%A1s.',
   );
-  await expect(miguel).toHaveAttribute(
-    'href',
-    'https://wa.me/573203648491?text=Hola%2C%20Miguel.%20Vi%20la%20p%C3%A1gina%20de%20Pharos%20Dev%20y%20quiero%20saber%20m%C3%A1s.',
-  );
-  for (const enlace of [juan, miguel]) {
-    await expect(enlace).toHaveAttribute('target', '_blank');
-    await expect(enlace).toHaveAttribute('rel', 'noopener');
-  }
-
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
+  await expect(boton).toHaveAttribute('target', '_blank');
+  await expect(boton).toHaveAttribute('rel', 'noopener');
 });
 
 test('P2. En el celular, el menú se abre y se cierra al tocar un enlace', async ({ page }) => {
@@ -77,8 +64,8 @@ test('P4. En una pantalla más baja que el marco, el texto no se desvanece', asy
   await page.evaluate(() => window.scrollTo(0, 200));
   await page.waitForTimeout(300);
   await expect(page.locator('.escena__cel--texto')).toHaveCSS('opacity', '1');
-  await page.locator('[popovertarget="whatsapp-portada"]').scrollIntoViewIfNeeded();
-  await expect(page.locator('[popovertarget="whatsapp-portada"]')).toBeInViewport();
+  await page.locator('.portada__acciones .boton--oro').scrollIntoViewIfNeeded();
+  await expect(page.locator('.portada__acciones .boton--oro')).toBeInViewport();
   await expect(page.locator('.escena__cel--texto')).toHaveCSS('opacity', '1');
 });
 
@@ -106,7 +93,7 @@ for (const [ancho, alto, anima] of [
 test('P5. Al final de la escena, los botones ocultos no reciben foco', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
-  const boton = page.locator('[popovertarget="whatsapp-portada"]');
+  const boton = page.locator('.portada__acciones .boton--oro');
   await expect(boton).toHaveCSS('visibility', 'visible');
 
   await bajarAlFinalDeLaEscena(page);
@@ -133,7 +120,7 @@ test('P6. Saltar al contenido lleva al lema, después de la navegación', async 
   await expect(page.locator('a.saltar')).toBeFocused();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
-  await expect(page.locator('[popovertarget="whatsapp-portada"]')).toBeFocused();
+  await expect(page.locator('.portada__acciones .boton--oro')).toBeFocused();
   await expect(page.locator('#titulo-portada')).toBeInViewport();
 });
 
@@ -145,17 +132,6 @@ async function sePinta(page: Page, selector: string) {
     return punto !== null && panel.contains(punto);
   }, selector);
 }
-
-test('P8. Un panel abierto sigue a la vista al bajar', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/');
-  const boton = page.locator('[popovertarget="whatsapp-portada"]');
-  await boton.click();
-  await bajarAlFinalDeLaEscena(page);
-  await expect(boton).toHaveCSS('visibility', 'hidden');
-  await expect(page.locator('#whatsapp-portada')).toHaveCSS('visibility', 'visible');
-  expect(await sePinta(page, '#whatsapp-portada')).toBe(true);
-});
 
 test('P9. El menú abierto sigue a la vista al bajar', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -296,7 +272,7 @@ test('P14. El h1 y los botones de la portada van dentro del único main; el enca
   await expect(page.locator('main')).toHaveCount(1);
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('main h1#titulo-portada')).toHaveCount(1);
-  await expect(page.locator('main [popovertarget="whatsapp-portada"]')).toHaveCount(1);
+  await expect(page.locator('main .portada__acciones .boton--oro')).toHaveCount(1);
   await expect(page.locator('main .portada__planes')).toHaveCount(1);
   await expect(page.locator('main #contenido h1')).toHaveCount(1);
   await expect(page.getByRole('banner')).toHaveCount(1);

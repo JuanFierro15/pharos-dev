@@ -241,56 +241,37 @@ test('S4. La aclaración de Google está visible dentro de Faro sin abrir nada',
   await expect(faro.locator('[hidden]')).toHaveCount(0);
 });
 
-test('S5. Cada plan tiene su selector de WhatsApp con Juan y Miguel y el saludo exacto', async ({
-  page,
-}) => {
+test('S5. El botón de cada plan abre el WhatsApp de Pharos con el saludo exacto', async ({ page }) => {
   await page.goto('/');
 
   const planes = [
-    { id: 'faro', nombre: 'Faro' },
-    { id: 'agora', nombre: 'Ágora' },
+    { nombre: 'Faro' },
+    { nombre: 'Ágora' },
     {
-      id: 'kairos',
       nombre: 'Kairós',
       boton: 'Pedir cupo en Kairós',
       motivo: 'quiero pedir cupo en Kairós',
     },
-    { id: 'hermes', nombre: 'Hermes' },
-    { id: 'dedalo', nombre: 'Dédalo' },
-    { id: 'atenea', nombre: 'Atenea' },
-    { id: 'argos', nombre: 'Argos' },
+    { nombre: 'Hermes' },
+    { nombre: 'Dédalo' },
+    { nombre: 'Atenea' },
+    { nombre: 'Argos' },
   ];
 
   for (const plan of planes) {
-    const bloque = bloquePlan(page, plan.nombre);
-    const boton = bloque.locator(`[popovertarget="whatsapp-${plan.id}"]`);
-    await expect(boton, `botón de ${plan.nombre}`).toHaveCount(1);
-    await expect(boton).toHaveText(plan.boton ?? `Pedir el plan ${plan.nombre}`);
-    await expect(boton).toHaveClass(/\bboton--filete\b/);
-    await expect(boton).not.toHaveClass(/\bboton--oro\b/);
+    const enlace = bloquePlan(page, plan.nombre).locator('.plan__accion a');
+    await expect(enlace, `botón de ${plan.nombre}`).toHaveCount(1);
+    await expect(enlace).toHaveText(plan.boton ?? `Pedir el plan ${plan.nombre}`);
+    await expect(enlace).toHaveClass(/\bboton--filete\b/);
+    await expect(enlace).not.toHaveClass(/\bboton--oro\b/);
 
-    const panel = page.locator(`#whatsapp-${plan.id}`);
-    await expect(panel).toHaveCount(1);
-    await expect(panel).toHaveAttribute('popover', '');
-
-    const juan = panel.locator('a[data-persona="juan"]');
-    const miguel = panel.locator('a[data-persona="miguel"]');
-    await expect(juan).toHaveCount(1);
-    await expect(miguel).toHaveCount(1);
-
-    for (const [enlace, nombre, numero] of [
-      [juan, 'Juan', '573107740572'],
-      [miguel, 'Miguel', '573203648491'],
-    ] as const) {
-      const url = await urlDeEnlace(enlace);
-      expect(url.origin).toBe('https://wa.me');
-      expect(url.pathname).toBe(`/${numero}`);
-      expect(url.searchParams.get('text')).toBe(
-        `Hola, ${nombre}. Vi la página de Pharos Dev y ${plan.motivo ?? `me interesa el plan ${plan.nombre}`}.`,
-      );
-      await expect(enlace).toHaveAttribute('target', '_blank');
-      await expect(enlace).toHaveAttribute('rel', 'noopener');
-    }
+    const url = await urlDeEnlace(enlace);
+    expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/573161223409');
+    expect(url.searchParams.get('text')).toBe(
+      `Hola, Pharos Dev. Vi la página y ${plan.motivo ?? `me interesa el plan ${plan.nombre}`}.`,
+    );
+    await expect(enlace).toHaveAttribute('target', '_blank');
+    await expect(enlace).toHaveAttribute('rel', 'noopener');
   }
 
   await expect(
@@ -298,32 +279,18 @@ test('S5. Cada plan tiene su selector de WhatsApp con Juan y Miguel y el saludo 
   ).toHaveCount(0);
 });
 
-test('S6. Un enlace de persona abre una sola pestaña y el panel se abre, cierra y reabre', async ({
-  page,
-  context,
-}) => {
+test('S6. El botón de un plan abre una sola pestaña, también al repetir', async ({ page, context }) => {
   await page.goto('/');
-  const boton = page.locator('[popovertarget="whatsapp-faro"]');
-  const panel = page.locator('#whatsapp-faro');
+  const boton = bloquePlan(page, 'Faro').locator('.plan__accion a');
 
-  await boton.click();
-  await expect(panel).toBeVisible();
-
-  const paginasAntes = context.pages().length;
-  const juan = panel.locator('a[data-persona="juan"]');
-  const [nueva] = await Promise.all([context.waitForEvent('page'), juan.click()]);
-  await nueva.waitForLoadState();
-  expect(context.pages().length).toBe(paginasAntes + 1);
-  expect(nueva.url()).toContain('https://wa.me/573107740572?text=');
-  await nueva.close();
-
-  await boton.click();
-  await expect(panel).toBeHidden();
-
-  await boton.click();
-  await expect(panel).toBeVisible();
-  await expect(page.locator(':popover-open')).toHaveCount(1);
-  await expect(page.locator('#whatsapp-faro:popover-open')).toHaveCount(1);
+  for (const vez of [1, 2]) {
+    const paginasAntes = context.pages().length;
+    const [nueva] = await Promise.all([context.waitForEvent('page'), boton.click()]);
+    await nueva.waitForLoadState();
+    expect(context.pages().length, `vez ${vez}`).toBe(paginasAntes + 1);
+    expect(nueva.url()).toContain('https://wa.me/573161223409?text=');
+    await nueva.close();
+  }
 });
 
 test('S7. Cómo trabajamos tiene cuatro pasos ordenados con su columna, título y texto exactos', async ({
@@ -523,76 +490,46 @@ for (const ancho of [360, 768, 832, 1024, 1440]) {
   });
 }
 
-test('S9. Contacto conserva el selector, agrega los dos WhatsApp directos y lleva el formulario', async ({
+test('S9. Contacto lleva el botón de WhatsApp, el teléfono, el correo y el formulario', async ({
   page,
 }) => {
   await page.goto('/');
 
   const contacto = page.locator('#contacto');
-  const selector = contacto.locator('[popovertarget="whatsapp-contacto"]');
-  await expect(selector).toHaveCount(1);
-  await expect(contacto.locator('#whatsapp-contacto')).toHaveCount(1);
-
   const cabeza = contacto.locator('.seccion__cabeza');
-  const directos = [
-    {
-      texto: 'Juan · 310 774 0572',
-      base: 'https://wa.me/573107740572',
-      saludo: 'Hola, Juan. Vi la página de Pharos Dev y quiero saber más.',
-    },
-    {
-      texto: 'Miguel · 320 364 8491',
-      base: 'https://wa.me/573203648491',
-      saludo: 'Hola, Miguel. Vi la página de Pharos Dev y quiero saber más.',
-    },
-  ];
-  for (const directo of directos) {
-    const enlace = cabeza.getByRole('link', { name: directo.texto, exact: true });
-    await expect(enlace, directo.texto).toHaveCount(1);
-    await expect(enlace).toBeVisible();
-    const url = await urlDeEnlace(enlace);
-    expect(`${url.origin}${url.pathname}`).toBe(directo.base);
-    expect(url.searchParams.get('text')).toBe(directo.saludo);
-    await expect(enlace).toHaveText(directo.texto);
-    await expect(enlace).toHaveClass(/\bboton--filete\b/);
-    await expect(enlace).toHaveAttribute('target', '_blank');
-    await expect(enlace).toHaveAttribute('rel', 'noopener');
-  }
+  const boton = cabeza.getByRole('link', { name: 'Escríbenos por WhatsApp', exact: true });
+  await expect(boton).toHaveClass(/\bboton--oro\b/);
+  const url = await urlDeEnlace(boton);
+  expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/573161223409');
+  expect(url.searchParams.get('text')).toBe('Hola, Pharos Dev. Vi la página y quiero saber más.');
+
+  await expect(cabeza.locator('dt')).toHaveText(['Teléfono', 'Correo']);
+  const datos = cabeza.locator('dd a');
+  await expect(datos).toHaveText(['316 122 3409', 'pharosdevsas@gmail.com']);
+  await expect(datos.nth(0)).toHaveAttribute('href', 'tel:+573161223409');
+  await expect(datos.nth(1)).toHaveAttribute('href', 'mailto:pharosdevsas@gmail.com');
+  await expect(cabeza.getByRole('link')).toHaveCount(3);
 
   const formulario = contacto.locator('div[data-seccion="formulario"]');
   await expect(formulario).toHaveCount(1);
   await expect(formulario.locator('form')).toHaveCount(1);
 });
 
-test('S11. El pie identifica a los responsables antes del cierre y conserva enlaces legales y año', async ({
+test('S11. El pie lleva el WhatsApp y el correo de Pharos, los enlaces legales y el año', async ({
   page,
 }) => {
   await page.goto('/');
 
   const pie = page.locator('footer.pie');
-  const textoResponsables =
-    'Pharos Dev es atendida por Juan David Fierro Calderón y Miguel Ángel Medina Díaz, personas naturales, en Neiva (Huila).';
-  const responsables = pie.getByText(textoResponsables, { exact: true });
-  await expect(responsables).toHaveCount(1);
-  await expect(responsables).toBeVisible();
-
-  const posicion = await pie.evaluate((raiz) => {
-    const parrafo = [...raiz.children].find(
-      (hijo) => hijo.tagName === 'P' && hijo.textContent?.includes('Pharos Dev es atendida por'),
-    );
-    const final = raiz.querySelector('.pie__final');
-    if (!parrafo || !final) {
-      return null;
-    }
-    return {
-      esAnteriorDirecto: parrafo.nextElementSibling === final,
-      texto: parrafo.textContent?.replace(/\s+/g, ' ').trim(),
-    };
-  });
-  expect(posicion).toEqual({
-    esAnteriorDirecto: true,
-    texto: textoResponsables,
-  });
+  const whatsapp = pie.getByRole('link', { name: 'WhatsApp · 316 122 3409', exact: true });
+  const url = await urlDeEnlace(whatsapp);
+  expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/573161223409');
+  await expect(whatsapp).toHaveAttribute('target', '_blank');
+  await expect(whatsapp).toHaveAttribute('rel', 'noopener');
+  await expect(pie.getByRole('link', { name: 'pharosdevsas@gmail.com', exact: true })).toHaveAttribute(
+    'href',
+    'mailto:pharosdevsas@gmail.com',
+  );
 
   const legales = [
     { texto: 'Términos y condiciones', href: '/legal/terminos' },
@@ -614,7 +551,7 @@ test('S11. El pie identifica a los responsables antes del cierre y conserva enla
 
   await expect(pie.locator('.pie__costa')).toHaveCount(1);
   await expect(pie.locator('.pie__final')).toHaveText(
-    `© ${new Date().getFullYear()} Pharos Dev · Juan David Fierro y Miguel Ángel Medina`,
+    `© ${new Date().getFullYear()} Pharos Dev`,
   );
 });
 
@@ -653,72 +590,42 @@ test('S12. Sin desborde horizontal entre 320 y 1920 px', async ({ page }) => {
   }
 });
 
-test('S13. axe sin violaciones a 360 y 1440 px con un panel de plan abierto y cerrado', async ({
-  page,
-}) => {
+test('S13. axe sin violaciones a 360 y 1440 px', async ({ page }) => {
   // La escena oculta la portada al bajar; con movimiento reducido queda fija
-  // y axe revisa la página completa también cuando el foco está en planes.
+  // y axe revisa la página completa.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const ancho of [360, 1440]) {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
-
-    const cerrado = await new AxeBuilder({ page }).analyze();
-    expect(cerrado.violations, `violaciones cerrado a ${ancho}px`).toEqual([]);
-
-    for (const id of ['faro', 'kairos']) {
-      await page.locator(`[popovertarget="whatsapp-${id}"]`).click();
-      await expect(page.locator(`#whatsapp-${id}`)).toBeVisible();
-      const abierto = await new AxeBuilder({ page }).analyze();
-      expect(abierto.violations, `violaciones con el panel de ${id} a ${ancho}px`).toEqual([]);
-
-      await page.keyboard.press('Escape');
-      await expect(page.locator(`#whatsapp-${id}`)).toBeHidden();
-    }
-    const cerradoDeNuevo = await new AxeBuilder({ page }).analyze();
-    expect(cerradoDeNuevo.violations, `violaciones tras cerrar a ${ancho}px`).toEqual([]);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations, `violaciones a ${ancho}px`).toEqual([]);
   }
 });
 
-test('S14. Con Tab se llega a los siete botones de plan en orden y Enter abre su panel', async ({
-  page,
-}) => {
+test('S14. Con Tab se llega a los siete botones de plan en orden', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
   const ids = ['faro', 'agora', 'kairos', 'hermes', 'dedalo', 'atenea', 'argos'];
-
-  async function botonEnfocado(): Promise<string | null> {
-    return page.evaluate(() => {
-      const activo = document.activeElement;
-      if (!(activo instanceof HTMLElement)) {
-        return null;
-      }
-      return activo.getAttribute('popovertarget');
-    });
-  }
+  const planEnfocado = () =>
+    page.evaluate(
+      () =>
+        document.activeElement?.closest('.plan__accion')?.closest('[data-plan]')?.getAttribute('data-plan') ?? null,
+    );
 
   let alcanzoPrimero = false;
   for (let intento = 0; intento < 40; intento++) {
     await page.keyboard.press('Tab');
-    if ((await botonEnfocado()) === 'whatsapp-faro') {
+    if ((await planEnfocado()) === 'faro') {
       alcanzoPrimero = true;
       break;
     }
   }
   expect(alcanzoPrimero, 'Tab debe llegar al botón de Faro').toBe(true);
 
-  for (let indice = 0; indice < ids.length; indice++) {
-    const id = ids[indice];
-    expect(await botonEnfocado(), `foco en whatsapp-${id}`).toBe(`whatsapp-${id}`);
-    await page.keyboard.press('Enter');
-    const panel = page.locator(`#whatsapp-${id}`);
-    await expect(panel, `panel de ${id}`).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(panel, `panel de ${id} cerrado`).toBeHidden();
-    if (indice < ids.length - 1) {
-      await page.keyboard.press('Tab');
-    }
+  for (const [indice, id] of ids.entries()) {
+    if (indice > 0) await page.keyboard.press('Tab');
+    expect(await planEnfocado(), `foco en ${id}`).toBe(id);
   }
 
   // Las cuatro ideas de diseño van después de todos los planes.
@@ -728,35 +635,12 @@ test('S14. Con Tab se llega a los siete botones de plan en orden y Enter abre su
   }
 });
 
-test('S15. Los paneles de WhatsApp de contacto y portada se leen bien abiertos a 360 y 1440 px', async ({
+test('S15. El párrafo de cada sección tiene el color de su campo a 360 y 1440 px', async ({
   page,
 }) => {
   for (const ancho of [1440, 360]) {
     await page.setViewportSize({ width: ancho, height: 900 });
-
-    for (const id of ['whatsapp-contacto', 'whatsapp-portada']) {
-      await page.goto('/');
-      const boton = page.locator(`[popovertarget="${id}"]`);
-      const panel = page.locator(`#${id}`);
-
-      await boton.click();
-      await expect(panel, `panel ${id} visible a ${ancho}px`).toBeVisible();
-
-      const violaciones = await new AxeBuilder({ page }).include(`#${id}`).analyze();
-      expect(violaciones.violations, `violaciones en ${id} a ${ancho}px`).toEqual([]);
-
-      const colorTitulo = await panel
-        .locator('.eleccion__titulo')
-        .evaluate((titulo) => getComputedStyle(titulo).color);
-      expect(colorTitulo, `color del título de ${id} a ${ancho}px`).toBe('rgb(17, 47, 72)');
-      const colorNota = await panel
-        .locator('.eleccion__nota')
-        .evaluate((nota) => getComputedStyle(nota).color);
-      expect(colorNota, `color de la nota de ${id} a ${ancho}px`).toBe('rgb(79, 91, 99)');
-
-      await page.keyboard.press('Escape');
-      await expect(panel, `panel ${id} cerrado a ${ancho}px`).toBeHidden();
-    }
+    await page.goto('/');
 
     const colorParrafo = async (selector: string) =>
       page.locator(selector).evaluate((parrafo) => getComputedStyle(parrafo).color);
@@ -799,9 +683,9 @@ test('S16. Las fotos de los pasos, del atardecer y del pie cargan al acercarse, 
           .toBe(true);
       }
     }
-    const argos = page.locator('#planes').getByRole('button', { name: 'Pedir el plan Argos' });
+    const argos = page.locator('#planes').getByRole('link', { name: 'Pedir el plan Argos' });
     await argos.click({ trial: true });
-    await page.locator('[popovertarget="whatsapp-contacto"]').click({ trial: true });
+    await page.locator('.contacto__luz a').click({ trial: true });
   }
 });
 
@@ -845,7 +729,7 @@ for (const ancho of [1024, 1440]) {
       const [titulo, form, directos, aviso] = [
         '#titulo-contacto',
         'form',
-        '.contacto__directos',
+        '.contacto__datos',
         '.formulario__aviso',
       ].map(caja);
       return {

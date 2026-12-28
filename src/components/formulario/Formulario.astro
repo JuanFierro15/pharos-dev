@@ -22,10 +22,12 @@ const versionTerminos = vigente('terminos').version;
 const versionDatos = vigente('datos-personales').version;
 const aviso = vigente('aviso-privacidad');
 
+/** El correo no: abre la aplicación de correo, no una pestaña. */
 function enlacesEnNuevaPestana(html: string): string {
-  return html
-    .replace(/<a(?=\s)/g, '<a target="_blank" rel="noopener"')
-    .replace(/<\/a>/g, ' <span class="solo-lectores">(abre en una pestaña nueva)</span></a>');
+  return html.replace(
+    /<a(?![^>]*\shref="mailto:)(\s[^>]*>[\s\S]*?)<\/a>/g,
+    '<a target="_blank" rel="noopener"$1 <span class="solo-lectores">(abre en una pestaña nueva)</span></a>',
+  );
 }
 
 const avisoHtml = enlacesEnNuevaPestana(resaltarMarcas(aviso.html));

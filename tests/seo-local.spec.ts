@@ -14,7 +14,8 @@ const JSON_LD_ESPERADO = {
   description: DESCRIPCION,
   url: 'https://ejemplo.com/',
   image: 'https://ejemplo.com/og-costa.jpg',
-  telephone: ['+57 310 774 0572', '+57 320 364 8491'],
+  telephone: '+57 316 122 3409',
+  email: 'pharosdevsas@gmail.com',
   address: {
     '@type': 'PostalAddress',
     addressLocality: 'Neiva',
