@@ -77,6 +77,29 @@ final class HtaccessTest extends TestCase
         }
     }
 
+    public function testLoQueLlevaHuellaSeGuardaUnAnio(): void
+    {
+        mkdir($this->raiz . '/_astro');
+        foreach (['_astro/horizontal.a1b2.bin' => 'application/octet-stream', '_astro/x.a1b2.css' => 'text/css'] as $archivo => $tipo) {
+            file_put_contents("{$this->raiz}/{$archivo}", 'contenido');
+
+            $respuesta = $this->pedir($archivo);
+
+            $this->assertSame(200, $respuesta['status'], $archivo);
+            $this->assertSame('public, max-age=31536000, immutable', $respuesta['cabeceras']['cache-control'] ?? null, $archivo);
+            $this->assertSame($tipo, $respuesta['cabeceras']['content-type'] ?? null, $archivo);
+            $this->assertEncabezados($respuesta['cabeceras'], $archivo);
+        }
+        // Lo demás se vuelve a pedir, y un 404 no queda guardado.
+        file_put_contents("{$this->raiz}/index.html", 'contenido');
+        foreach (['index.html' => 200, '_astro/no-existe.bin' => 404] as $archivo => $status) {
+            $respuesta = $this->pedir($archivo);
+
+            $this->assertSame($status, $respuesta['status'], $archivo);
+            $this->assertArrayNotHasKey('cache-control', $respuesta['cabeceras'], $archivo);
+        }
+    }
+
     public function testUnaPaginaQueNoExisteTambienLlevaLosEncabezados(): void
     {
         $respuesta = $this->pedir('no-existe');

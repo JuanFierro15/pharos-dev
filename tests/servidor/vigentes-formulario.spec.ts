@@ -29,6 +29,7 @@ const CASILLAS_ESPERADAS = {
 const SERVICIOS_ESPERADOS = {
   faro: 'Faro',
   agora: 'Ágora',
+  kairos: 'Kairós (próximamente)',
   hermes: 'Hermes',
   dedalo: 'Dédalo',
   atenea: 'Atenea',
@@ -142,6 +143,7 @@ test('formulario.json tiene el contenido pedido, casillas.json no existe y la sa
   expect(Object.keys(datos.servicios)).toEqual([
     'faro',
     'agora',
+    'kairos',
     'hermes',
     'dedalo',
     'atenea',

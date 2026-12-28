@@ -1,6 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Pruebas del primer viewport y los componentes propios de Pharos Dev.
+// Pruebas del primer viewport y los componentes propios de Pharos Dev, con la
+// portada pintada. La realista, que se le pone encima, va en portada.spec.ts:
+// con ahorro de datos no se intenta.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { get: () => ({ saveData: true }) });
+  });
+});
 
 async function bajarAlFinalDeLaEscena(page: Page) {
   await page.evaluate(() => {
@@ -10,29 +17,16 @@ async function bajarAlFinalDeLaEscena(page: Page) {
   await page.waitForTimeout(300);
 }
 
-test('P1. El selector de la portada abre WhatsApp de Juan y de Miguel', async ({ page }) => {
+test('P1. El botón de la portada abre directo el WhatsApp de Pharos', async ({ page }) => {
   await page.goto('/');
-  await page.locator('[popovertarget="whatsapp-portada"]').click();
-  const panel = page.locator('#whatsapp-portada');
-  await expect(panel).toBeVisible();
-
-  const juan = panel.locator('a[data-persona="juan"]');
-  const miguel = panel.locator('a[data-persona="miguel"]');
-  await expect(juan).toHaveAttribute(
+  const boton = page.getByRole('link', { name: 'Escríbenos por WhatsApp' }).first();
+  await expect(boton).toHaveClass(/\bboton--oro\b/);
+  await expect(boton).toHaveAttribute(
     'href',
-    'https://wa.me/573107740572?text=Hola%2C%20Juan.%20Vi%20la%20p%C3%A1gina%20de%20Pharos%20Dev%20y%20quiero%20saber%20m%C3%A1s.',
+    'https://wa.me/573161223409?text=Hola%2C%20Pharos%20Dev.%20Vi%20la%20p%C3%A1gina%20y%20quiero%20saber%20m%C3%A1s.',
   );
-  await expect(miguel).toHaveAttribute(
-    'href',
-    'https://wa.me/573203648491?text=Hola%2C%20Miguel.%20Vi%20la%20p%C3%A1gina%20de%20Pharos%20Dev%20y%20quiero%20saber%20m%C3%A1s.',
-  );
-  for (const enlace of [juan, miguel]) {
-    await expect(enlace).toHaveAttribute('target', '_blank');
-    await expect(enlace).toHaveAttribute('rel', 'noopener');
-  }
-
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
+  await expect(boton).toHaveAttribute('target', '_blank');
+  await expect(boton).toHaveAttribute('rel', 'noopener');
 });
 
 test('P2. En el celular, el menú se abre y se cierra al tocar un enlace', async ({ page }) => {
@@ -70,8 +64,8 @@ test('P4. En una pantalla más baja que el marco, el texto no se desvanece', asy
   await page.evaluate(() => window.scrollTo(0, 200));
   await page.waitForTimeout(300);
   await expect(page.locator('.escena__cel--texto')).toHaveCSS('opacity', '1');
-  await page.locator('[popovertarget="whatsapp-portada"]').scrollIntoViewIfNeeded();
-  await expect(page.locator('[popovertarget="whatsapp-portada"]')).toBeInViewport();
+  await page.locator('.portada__acciones .boton--oro').scrollIntoViewIfNeeded();
+  await expect(page.locator('.portada__acciones .boton--oro')).toBeInViewport();
   await expect(page.locator('.escena__cel--texto')).toHaveCSS('opacity', '1');
 });
 
@@ -99,7 +93,7 @@ for (const [ancho, alto, anima] of [
 test('P5. Al final de la escena, los botones ocultos no reciben foco', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
-  const boton = page.locator('[popovertarget="whatsapp-portada"]');
+  const boton = page.locator('.portada__acciones .boton--oro');
   await expect(boton).toHaveCSS('visibility', 'visible');
 
   await bajarAlFinalDeLaEscena(page);
@@ -126,7 +120,7 @@ test('P6. Saltar al contenido lleva al lema, después de la navegación', async 
   await expect(page.locator('a.saltar')).toBeFocused();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
-  await expect(page.locator('[popovertarget="whatsapp-portada"]')).toBeFocused();
+  await expect(page.locator('.portada__acciones .boton--oro')).toBeFocused();
   await expect(page.locator('#titulo-portada')).toBeInViewport();
 });
 
@@ -138,17 +132,6 @@ async function sePinta(page: Page, selector: string) {
     return punto !== null && panel.contains(punto);
   }, selector);
 }
-
-test('P8. Un panel abierto sigue a la vista al bajar', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/');
-  const boton = page.locator('[popovertarget="whatsapp-portada"]');
-  await boton.click();
-  await bajarAlFinalDeLaEscena(page);
-  await expect(boton).toHaveCSS('visibility', 'hidden');
-  await expect(page.locator('#whatsapp-portada')).toHaveCSS('visibility', 'visible');
-  expect(await sePinta(page, '#whatsapp-portada')).toBe(true);
-});
 
 test('P9. El menú abierto sigue a la vista al bajar', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -211,29 +194,40 @@ for (const [ancho, alto] of [
   });
 }
 
-// Issue #7: desde 1024 px (64rem) cada grupo pone el título a la izquierda y
-// sus planes en pares; a 1023 px y en el celular van uno debajo del otro.
-for (const ancho of [1024, 1440]) {
-  test(`P11. A ${ancho} px los planes de un grupo van lado a lado, a la derecha del título`, async ({ page }) => {
+// Issue #61: el título del grupo va arriba y, desde 768 px (48rem), sus planes
+// en dos columnas iguales; en el celular van uno debajo del otro.
+for (const ancho of [768, 1024, 1440]) {
+  test(`P11. A ${ancho} px los planes de un grupo van lado a lado e iguales, debajo del título`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
     const caja = async (s: string) => (await page.locator(s).boundingBox())!;
-    for (const [primero, segundo] of [['faro', 'agora'], ['dedalo', 'atenea']]) {
+    for (const [primero, segundo] of [['faro', 'agora'], ['kairos', 'hermes'], ['dedalo', 'atenea']]) {
       const a = await caja(`[data-plan="${primero}"]`);
       const b = await caja(`[data-plan="${segundo}"]`);
       expect(Math.abs(a.y - b.y), `${primero} y ${segundo} en la misma fila`).toBeLessThanOrEqual(2);
       expect(b.x, `${segundo} a la derecha de ${primero}`).toBeGreaterThanOrEqual(a.x + a.width);
+      expect(Math.abs(a.width - b.width), `${primero} y ${segundo} del mismo ancho`).toBeLessThan(1);
+      for (const parte of ['.escenario', '.plan__nombre', '.plan__precio:first-child .plan__valor', '.boton']) {
+        const izquierda = await caja(`[data-plan="${primero}"] ${parte}`);
+        const derecha = await caja(`[data-plan="${segundo}"] ${parte}`);
+        expect(
+          Math.abs(izquierda.y - derecha.y),
+          `${parte} de ${primero} y ${segundo} a la misma altura`,
+        ).toBeLessThan(1);
+      }
     }
     const titulo = await caja('#grupo-clientes');
     const faro = await caja('[data-plan="faro"]');
-    expect(faro.x).toBeGreaterThanOrEqual(titulo.x + titulo.width);
+    expect(faro.y).toBeGreaterThanOrEqual(titulo.y + titulo.height);
+    expect(Math.abs(faro.x - titulo.x), 'el plan arranca donde el título').toBeLessThanOrEqual(1);
     const argos = await caja('[data-plan="argos"]');
     const extras = await caja('#extras');
-    expect(Math.abs(extras.x - argos.x), 'extras en la columna de los planes').toBeLessThanOrEqual(1);
+    expect(extras.x, 'extras al lado de Argos').toBeGreaterThanOrEqual(argos.x + argos.width);
+    expect(Math.abs(extras.y - argos.y)).toBeLessThanOrEqual(2);
   });
 }
 
-for (const ancho of [390, 1023]) {
+for (const ancho of [360, 390, 767]) {
   test(`P12. A ${ancho} px los planes de un grupo van uno debajo del otro`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
@@ -278,7 +272,7 @@ test('P14. El h1 y los botones de la portada van dentro del único main; el enca
   await expect(page.locator('main')).toHaveCount(1);
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('main h1#titulo-portada')).toHaveCount(1);
-  await expect(page.locator('main [popovertarget="whatsapp-portada"]')).toHaveCount(1);
+  await expect(page.locator('main .portada__acciones .boton--oro')).toHaveCount(1);
   await expect(page.locator('main .portada__planes')).toHaveCount(1);
   await expect(page.locator('main #contenido h1')).toHaveCount(1);
   await expect(page.getByRole('banner')).toHaveCount(1);

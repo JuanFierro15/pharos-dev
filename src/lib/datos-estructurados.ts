@@ -1,7 +1,7 @@
 /** Datos estructurados (JSON-LD) del negocio local, armados desde el catálogo. */
 import { gruposPlanes, extras } from './planes';
 import type { PrecioPlan } from './planes';
-import { equipo } from './contacto';
+import { correo, whatsapp } from './contacto';
 
 function especificacionesPrecio(precio: PrecioPlan): Record<string, unknown>[] {
   const especificaciones: Record<string, unknown>[] = [];
@@ -31,6 +31,8 @@ export function negocioJsonLd(sitio: URL, descripcion: string): Record<string, u
 
   for (const grupo of gruposPlanes) {
     for (const plan of grupo.planes) {
+      // Google solo recibe lo que ya se puede contratar.
+      if (plan.proximamente) continue;
       for (const precio of plan.precios) {
         const nombre = precio.concepto ? `${plan.nombre}: ${precio.concepto}` : plan.nombre;
         ofertas.push({
@@ -65,8 +67,9 @@ export function negocioJsonLd(sitio: URL, descripcion: string): Record<string, u
     name: 'Pharos Dev',
     description: descripcion,
     url: new URL('/', sitio).href,
-    image: new URL('/og.jpg', sitio).href,
-    telephone: equipo.map((persona) => `+57 ${persona.visible}`),
+    image: new URL('/og-costa.jpg', sitio).href,
+    telephone: `+57 ${whatsapp.visible}`,
+    email: correo,
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Neiva',

@@ -1,20 +1,18 @@
-/** Personas del equipo con WhatsApp. Cada llamado a la acción lleva a una de ellas. */
-export interface Persona {
-  id: 'juan' | 'miguel';
-  nombre: string;
-  numero: string; // con indicativo, sin "+", para wa.me
-  visible: string;
-}
+/** El contacto de Pharos Dev, el único que muestra la página. */
+export const whatsapp = {
+  numero: '573161223409', // con indicativo, sin "+", para wa.me
+  visible: '316 122 3409',
+} as const;
 
-export const equipo: readonly Persona[] = [
-  { id: 'juan', nombre: 'Juan', numero: '573107740572', visible: '310 774 0572' },
-  { id: 'miguel', nombre: 'Miguel', numero: '573203648491', visible: '320 364 8491' },
-];
+export const correo = 'pharosdevsas@gmail.com';
 
-/** Enlace de WhatsApp con un saludo ya escrito, que la persona puede cambiar. */
-export function enlaceWhatsApp(persona: Persona, plan?: string): string {
-  const saludo = plan
-    ? `Hola, ${persona.nombre}. Vi la página de Pharos Dev y me interesa el plan ${plan}.`
-    : `Hola, ${persona.nombre}. Vi la página de Pharos Dev y quiero saber más.`;
-  return `https://wa.me/${persona.numero}?text=${encodeURIComponent(saludo)}`;
+/**
+ * Enlace de WhatsApp con un saludo ya escrito, que el visitante puede cambiar.
+ * Con `cupo`, el plan todavía no se vende y el saludo pide un cupo.
+ */
+export function enlaceWhatsApp(plan?: string, cupo = false): string {
+  let motivo = 'quiero saber más';
+  if (plan) motivo = cupo ? `quiero pedir cupo en ${plan}` : `me interesa el plan ${plan}`;
+  const saludo = `Hola, Pharos Dev. Vi la página y ${motivo}.`;
+  return `https://wa.me/${whatsapp.numero}?text=${encodeURIComponent(saludo)}`;
 }

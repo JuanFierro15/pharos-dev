@@ -22,10 +22,12 @@ const versionTerminos = vigente('terminos').version;
 const versionDatos = vigente('datos-personales').version;
 const aviso = vigente('aviso-privacidad');
 
+/** El correo no: abre la aplicación de correo, no una pestaña. */
 function enlacesEnNuevaPestana(html: string): string {
-  return html
-    .replace(/<a(?=\s)/g, '<a target="_blank" rel="noopener"')
-    .replace(/<\/a>/g, ' <span class="solo-lectores">(abre en una pestaña nueva)</span></a>');
+  return html.replace(
+    /<a(?![^>]*\shref="mailto:)(\s[^>]*>[\s\S]*?)<\/a>/g,
+    '<a target="_blank" rel="noopener"$1 <span class="solo-lectores">(abre en una pestaña nueva)</span></a>',
+  );
 }
 
 const avisoHtml = enlacesEnNuevaPestana(resaltarMarcas(aviso.html));
@@ -192,16 +194,27 @@ const grupos = agruparServicios(
     display: grid;
     gap: var(--espacio-6);
     max-width: var(--medida-texto);
-    color: var(--tinta-sobre-oscuro);
+    color: var(--tinta);
   }
 
   .formulario [hidden] {
     display: none;
   }
 
-  .formulario__formulario {
+  /* Una hoja de mármol sobre el mar: el fondo no cambia con la foto. */
+  .formulario__formulario,
+  .formulario__exito {
     display: grid;
     gap: var(--espacio-5);
+    padding: clamp(1.25rem, 0.8rem + 1.6vw, 2rem);
+    background-color: var(--marmol);
+    border-top: var(--filete-grueso) solid var(--oro-pharos);
+    border-radius: var(--radio-md);
+    box-shadow: 0 24px 48px -24px rgb(11 34 54 / 0.7);
+  }
+
+  .formulario :is(.formulario__formulario, .formulario__exito) :focus-visible {
+    outline-color: var(--bronce);
   }
 
   .formulario__campo {
@@ -212,12 +225,11 @@ const grupos = agruparServicios(
   .formulario__etiqueta {
     font-size: var(--texto-sm);
     font-weight: 600;
-    color: var(--marmol);
   }
 
   .formulario__opcional {
     font-weight: 400;
-    color: var(--tinta-suave-sobre-oscuro);
+    color: var(--tinta-suave);
   }
 
   .formulario__control {
@@ -226,9 +238,9 @@ const grupos = agruparServicios(
     min-height: var(--espacio-7);
     padding: var(--espacio-2) var(--espacio-3);
     font: 400 var(--texto-base) / var(--interlinea-texto) var(--fuente-texto);
-    color: var(--tinta-sobre-oscuro);
-    background-color: var(--azul-egeo);
-    border: var(--filete) solid var(--azul-bruma);
+    color: var(--tinta);
+    background-color: #fff;
+    border: var(--filete) solid var(--pizarra);
     border-radius: var(--radio-sm);
   }
 
@@ -242,15 +254,16 @@ const grupos = agruparServicios(
     background-color: var(--marmol);
   }
 
-  .formulario__control[aria-invalid='true'] {
-    border-color: var(--oro-luz);
+  .formulario__control[aria-invalid='true'],
+  .formulario__casilla-control[aria-invalid='true'] {
+    border-color: var(--tinta-error);
     border-width: var(--filete-grueso);
   }
 
   .formulario__error {
     font-size: var(--texto-sm);
     font-weight: 600;
-    color: var(--oro-luz);
+    color: var(--tinta-error);
   }
 
   .formulario__casillas {
@@ -272,8 +285,8 @@ const grupos = agruparServicios(
     width: var(--espacio-7);
     height: var(--espacio-7);
     margin: 0;
-    background-color: var(--azul-egeo);
-    border: var(--filete) solid var(--azul-bruma);
+    background-color: #fff;
+    border: var(--filete) solid var(--pizarra);
     border-radius: var(--radio-sm);
     cursor: pointer;
   }
@@ -283,7 +296,7 @@ const grupos = agruparServicios(
     width: var(--espacio-5);
     height: var(--espacio-5);
     transform: scale(0);
-    background-color: var(--oro-luz);
+    background-color: var(--azul-egeo);
     clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 60%);
   }
 
@@ -301,16 +314,12 @@ const grupos = agruparServicios(
     overflow-wrap: anywhere;
   }
 
-  .formulario__casilla-texto label {
-    color: var(--tinta-sobre-oscuro);
-  }
-
   .formulario__casilla-texto a {
     display: inline-flex;
     align-items: center;
     min-height: var(--espacio-7);
-    color: var(--oro-luz);
-    font-weight: 500;
+    color: var(--tinta-oro-claro);
+    font-weight: 600;
   }
 
   .formulario__casilla .formulario__error {
@@ -331,13 +340,12 @@ const grupos = agruparServicios(
   }
 
   .formulario__general {
-    color: var(--marmol);
     font-weight: 500;
   }
 
   .formulario__general:not(:empty) {
     padding-inline-start: var(--espacio-4);
-    border-inline-start: var(--filete-grueso) solid var(--oro-luz);
+    border-inline-start: var(--filete-grueso) solid var(--tinta-error);
   }
 
   .formulario__acciones {
@@ -346,27 +354,17 @@ const grupos = agruparServicios(
     gap: var(--espacio-3);
   }
 
-  .formulario__exito {
-    display: grid;
-    gap: var(--espacio-4);
-    padding: var(--espacio-5);
-    background-color: var(--azul-egeo);
-    border: var(--filete) solid var(--azul-bruma);
-    border-top: var(--filete-grueso) solid var(--oro-luz);
-    border-radius: var(--radio-md);
-  }
-
   .formulario__exito-titulo {
     font-size: var(--texto-xl);
-    color: var(--marmol);
   }
 
   .formulario__exito-texto {
-    color: var(--tinta-suave-sobre-oscuro);
+    color: var(--tinta-suave);
   }
 
   .formulario__radicado {
-    color: var(--marmol);
+    display: inline-block;
+    color: var(--tinta);
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
     user-select: text;
@@ -375,7 +373,7 @@ const grupos = agruparServicios(
   .formulario__copia {
     min-height: var(--espacio-5);
     font-size: var(--texto-sm);
-    color: var(--oro-luz);
+    color: var(--tinta-oro-claro);
   }
 
   .formulario__aviso {
@@ -400,6 +398,17 @@ const grupos = agruparServicios(
     display: inline;
     padding-block: var(--espacio-4);
     color: var(--marmol);
+  }
+
+  /* Nombre y teléfono, lado a lado cuando la hoja es ancha. */
+  @media (min-width: 40rem) and (max-width: 63.99rem), (min-width: 80rem) {
+    .formulario__formulario {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .formulario__formulario > :nth-child(n + 3) {
+      grid-column: 1 / -1;
+    }
   }
 </style>
 

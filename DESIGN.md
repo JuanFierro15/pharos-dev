@@ -16,6 +16,7 @@ colors:
   marmol-tenue: "#c9d2d8"
   pizarra: "#4f5b63"
   azul-bruma: "#8c9aa3"
+  tinta-error: "#8f2d1c"
 typography:
   display:
     fontFamily: "Cinzel Variable, Cinzel, Georgia, serif"
@@ -122,6 +123,8 @@ decoración de relleno.
 
 **Key Characteristics:**
 - Escena de cinco planos pintados con profundidad real al bajar.
+- Encima, cuando la conexión y el equipo dan, la misma costa en fotografía: el
+  agua se mueve y al bajar cae la noche.
 - Azul Egeo como tinta y como campo oscuro; Mármol como papel.
 - Oro luz reservado para la linterna y el botón de WhatsApp.
 - Formas casi rectas (2 a 4 px), filetes de 1 px, sombras teñidas de azul.
@@ -143,7 +146,7 @@ dorado activo que funciona como luz.
 - **Oro luz** (`oro-luz`): la luz de la linterna, el relleno del botón
   principal y el anillo de foco sobre azul.
 - **Luz de linterna** (`luz-linterna`): el centro del halo y el arranque del
-  haz, siempre con transparencia y en modo `screen`; nunca en la interfaz.
+  haz, siempre con transparencia; nunca en la interfaz.
 - **Oro Pharos** (`oro-pharos`): el dorado del logo; aparece en la marca, no
   en la interfaz.
 - **Bronce** (`bronce`): el dorado legible sobre claro: "DEV" del logotipo,
@@ -159,10 +162,12 @@ dorado activo que funciona como luz.
 - **Mármol tenue** (`marmol-tenue`): texto secundario sobre azul.
 - **Pizarra** (`pizarra`): texto secundario sobre claro.
 - **Azul bruma** (`azul-bruma`): las islas lejanas; no se usa en texto.
+- **Tinta de error** (`tinta-error`): solo los errores del formulario, sobre mármol y
+  siempre con su mensaje escrito.
 
 ### Named Rules
 **The Una Sola Luz Rule.** Oro luz es luz: la linterna y la acción principal.
-En Contacto, el halo de la linterna va detrás del botón de WhatsApp.
+En el pie la linterna es la de la foto.
 Si un segundo elemento de la pantalla pide dorado, usa Bronce sobre claro o
 un filete, no Oro luz.
 
@@ -187,8 +192,8 @@ corrido. Las dos se sirven desde el propio sitio.
   linterna quede libre debajo de los botones.
 - **Headline** (600, `texto-3xl`, 1.08): el título de cada sección, máximo
   22 caracteres de ancho.
-- **Title** (600, `texto-xl`, 1.08): títulos dentro de una sección (un plan,
-  un paso).
+- **Title** (600, `texto-xl`, 1.08): títulos dentro de una sección (un paso, un
+  trabajo). El nombre de un plan va en `texto-2xl`.
 - **Lead** (500, `texto-lg`, 1.55): la propuesta del primer viewport y el
   párrafo bajo cada título de sección, máximo 52 caracteres.
 - **Body** (400, `texto-base`, 1.6): todo el texto corrido, máximo 62
@@ -198,14 +203,14 @@ corrido. Las dos se sirven desde el propio sitio.
 ### Named Rules
 **The Cinzel No Se Corre Rule.** Cinzel solo va en títulos (h1 a h3), en el
 logotipo, en el rótulo de Planes, en los numerales romanos de los pasos y en
-dos frases cortas de una línea: "¿Con quién quieres hablar?" del selector de
-WhatsApp y el lema del pie. Un párrafo de verdad, un precio o un botón en
-Cinzel se vuelve ilegible.
+el lema del pie, una frase corta de una línea. Un párrafo de verdad, un precio
+o un botón en Cinzel se vuelve ilegible.
 
 **The Sin Rótulo Rule.** Nada de rótulos pequeños en mayúsculas encima de un
 título: el título en Cinzel ya es la capital. La excepción es Planes: sus
-`h2` son los de cada grupo (por SEO), y "Planes con el precio a la vista" es
-un rótulo dentro del párrafo, en Cinzel al tamaño `texto-2xl`, no pequeño.
+`h2` son los de cada grupo (por SEO) y el de las ideas, y "Planes con el
+precio a la vista" es un rótulo dentro del párrafo, en Cinzel al tamaño
+`texto-2xl`, no pequeño.
 
 ## Layout
 
@@ -214,9 +219,10 @@ Un solo eje de lectura: cada sección es una franja a sangre con su campo
 76rem como máximo. El ritmo vertical es amplio y constante (el espacio de
 sección va de 4.5 a 9rem).
 
-Contacto se parte en dos columnas desde 64rem: a la izquierda el título y los
-WhatsApp, que acompañan la bajada, y a la derecha el formulario. Por debajo
-de ese ancho van uno debajo del otro.
+Contacto se parte en dos columnas desde 64rem: a la izquierda el título, el
+botón de WhatsApp, el teléfono y el correo, que arrancan a la altura del
+formulario, y debajo el aviso de privacidad; a la derecha, el formulario. Por debajo de ese ancho van uno debajo
+del otro, con el aviso al final.
 
 El primer viewport es un marco de 100svh que contiene un escenario de 16:9
 anclado a la derecha, para que el faro nunca se salga del cuadro. Cuando el
@@ -225,7 +231,9 @@ escenario vertical de 9:16 anclado abajo, que baja un 14 % (22 % en
 pantallas de 700 px de alto o menos) para que la linterna quede debajo de
 los botones; el cielo se alarga hacia arriba para cubrir lo que deja libre.
 El texto va a la izquierda en su propio cel, a 62 % del ancho como máximo en
-horizontal y a todo el ancho en vertical.
+horizontal y a todo el ancho en vertical. En horizontal el escenario también
+baja para que el párrafo no caiga sobre las islas: un 7 % hasta 50rem de alto, y
+un 14 % en una tableta (31/20 o menos) o hasta 40rem de alto.
 
 En el celular (30rem o menos) el botón de WhatsApp ocupa todo el ancho y
 "Ver planes" pasa a enlace subrayado. En 52rem o menos, la navegación se
@@ -235,22 +243,31 @@ vuelve un menú desplegable.
 
 La profundidad viene de la escena, no de las tarjetas: cinco planos pintados
 (cielo, islas, bruma, mar y acantilado con el faro) que al bajar se mueven a
-velocidades distintas, se desenfocan los del fondo, la bruma se abre y el
-haz del faro barre hacia los planes. Con movimiento reducido o sin
+velocidades distintas, la bruma se abre y el haz del faro barre hacia los
+planes. Nada que se mueva con el scroll lleva `filter`, máscara ni mezcla en
+vivo: traban los celulares. Con movimiento reducido o sin
 animaciones por scroll, la escena queda fija. La interfaz es plana y usa
 sombras solo para despegar lo que se toca.
 
-El mundo pintado sigue debajo de la portada en dos lugares, con los mismos
-planos y sin movimiento: la bruma deshace el azul de Planes en el mármol de
-"Cómo trabajamos", y Contacto empieza en el horizonte del mar y se oscurece
-hasta Azul noche, el fondo del pie. Todo texto sobre el mar lleva encima la
-capa azul que le asegura 4.5:1, también sobre la cresta de una ola.
+Planes es una sola noche que amanece, con recortes de las fotos del faro y sin
+movimiento: arriba el agua oscura con los planes principales, luego el cielo
+que aclara con Argos y los extras, y al final el día con las ideas de diseño y
+el horizonte. La luz solo sube: después de amanecer no se vuelve al azul plano.
+Cada tramo trae su propio fondo, así el contraste no depende del alto de la
+página.
+
+Debajo de Planes el día sigue su curso, con las mismas fotos y sin movimiento: es
+de día en "Cómo trabajamos" y en los trabajos, atardece al llegar a Contacto y es
+de noche en el pie, con el faro encendido como en la portada. Las secciones no se
+cortan con una línea: cada una empieza en el color en que termina la anterior.
+Todo texto sobre el mar lleva encima la capa azul que le asegura 4.5:1, también
+sobre la cresta de una ola.
 
 ### Shadow Vocabulary
 - **Sombra pequeña** (`0 1px 2px rgb(11 34 54 / 0.12)`): filetes que
   necesitan un poco de peso.
 - **Sombra media** (`0 8px 22px -8px rgb(11 34 54 / 0.32)`): paneles que
-  flotan, como el selector de WhatsApp.
+  flotan, como el menú del celular.
 - **Sombra del botón** (`0 10px 24px -10px rgb(138 106 43 / 0.6)`): el botón
   dorado; en hover sube 1 px y la sombra crece. Sobre campo oscuro va en azul
   noche (`0 10px 24px -10px rgb(11 34 54 / 0.7)`, más grande en hover): la
@@ -265,8 +282,8 @@ secciones no apilan tarjetas con sombra para fingir capas.
 Piedra y filete: radios de 2 a 4 px (botones a 3 px), bordes de 1 px y
 nunca pastillas ni esquinas muy redondas. Las formas propias de la marca son
 la greca (meandro griego como filete sobre Planes y Cómo trabajamos; en
-Contacto el filete es el horizonte), la columna dórica como ícono y tres filas
-de olas de filete sobre el pie, las mismas del logo.
+Contacto el filete es el horizonte) y la columna dórica como ícono. Las olas de
+filete quedan solo dentro del logo.
 
 ## Components
 
@@ -279,10 +296,11 @@ de olas de filete sobre el pie, las mismas del logo.
 - **Secondary (Filete):** transparente con borde del color del texto;
   en hover, un velo del 8 % de ese color.
 
-### Selector de WhatsApp
-Un botón que abre un panel "¿Con quién quieres hablar?" con dos enlaces, uno
-para Juan y otro para Miguel. En escritorio el panel se ancla al botón; en
-el celular, o sin anclaje en el navegador, sube como hoja desde abajo.
+### Enlace de WhatsApp
+Un botón que es un enlace: abre directo el chat de Pharos con el saludo ya
+escrito, que cambia con el plan. Va en oro en la portada y en Contacto, y en
+filete en los planes. En Contacto lleva debajo el teléfono y el correo, en dos
+filas alineadas.
 
 ### Navigation
 Logo (marca más "PHAROS DEV", con "DEV" en Bronce) a la izquierda y cuatro
@@ -292,26 +310,76 @@ enlace el panel se cierra.
 
 ### Escena multiplano
 El componente que define el sistema. Cinco planos con transparencia, en
-versión horizontal y vertical, más el halo de la linterna y un solo haz de
-luz dibujados en código. El punto de la linterna está en tokens (77.6 % y
-31.2 % del plano en horizontal; 76.8 % y 50.5 % en vertical) y todo lo que
-gira o crece lo hace desde ese punto.
+versión horizontal y vertical, más el halo de la linterna, dibujado en
+código, y un solo haz de luz, que es una imagen ya suavizada. El punto de la
+linterna está en tokens (77.6 % y 31.2 % del plano en horizontal; 76.8 % y
+50.5 % en vertical) y todo lo que gira o crece lo hace desde ese punto.
+
+### Portada realista
+La misma costa, con el mismo encuadre, en fotografía. Se funde sobre la pintada
+cuando ya cargó la página, y nunca la reemplaza: con ahorro de datos, conexión
+lenta, un equipo que no puede o menos movimiento, la pintada es la portada. Son
+dos fotos, una de día y otra de noche, y la cámara va de una a la otra. En
+reposo solo se mueve el agua. Al bajar se va el texto, la cámara se acerca al
+faro, cae la noche y el haz cruza el mar hasta el azul de Planes. El resto de la
+página sigue con recortes de las mismas fotos. "Pausar el agua" va abajo a la
+izquierda, en todo el recorrido, sobre Azul noche con
+transparencia; en vertical es solo el icono, con área táctil de 44 px. No usa Oro
+luz, que es de la linterna y de WhatsApp.
 
 ### Plano suelto
 Un plano de la escena recortado a su franja útil, para una sección de abajo.
 Es decorativo (`alt` vacío), se carga al acercarse y la sección que lo usa le
-da el lugar. No se pone el mar dos veces seguidas: por eso el pie lleva las
-olas de filete y no otro horizonte.
+da el lugar. Lo usa el horizonte del amanecer.
+
+### Ventanas de los pasos
+Los cuatro pasos de "Cómo trabajamos" llevan cada uno una ventana de 2:3, todas
+iguales, que cortan una sola vista de la costa de día: islas, bahía, mar y, en
+"Publicamos", el faro. Desde 72rem van las cuatro lado a lado, como entre las
+columnas de un templo; por debajo, la ventana va a la izquierda de su texto. Son
+decorativas.
+
+### Formulario
+Una hoja de mármol sobre el mar del atardecer, con filete Oro Pharos arriba:
+fondo firme, campos blancos con borde Pizarra y texto Azul Egeo. La confirmación
+usa la misma hoja. Los errores van en Tinta de error, con borde de 2 px en el
+campo o la casilla.
 
 ### Captura de trabajo
 La imagen de cada proyecto en "Lo que hemos construido": 16:10, con filete
 Mármol línea, radio de 4 px y sin sombra. Un sitio web va con su captura tal
 cual; una app, con dos pantallas rectas sobre Azul Egeo que salen por el borde
-de abajo, sin dibujar el teléfono. Siempre con datos de prueba.
+de abajo, sin dibujar el teléfono. Siempre con datos de prueba. Los
+trabajos van en dos columnas iguales, todos con el mismo orden (imagen, nombre,
+qué es, texto y botones) y cada parte a la misma altura que la de al lado.
+
+### Muestra del plan
+Lo que se recibe, encima del nombre de cada plan principal: un escenario de
+584:400 (350:262 en el celular) con una foto del faro de fondo y, encima, la
+página de muestra o un dibujo en HTML de la tienda, el chat, los pedidos o el
+tablero. Todas miden lo mismo. Lo inventado se rotula debajo con "Ejemplo
+de…" y sus cuentas cuadran; la de un plan sin construir habla en futuro. Es una
+ilustración: se describe en texto, nada recibe el foco y sus precios no van a
+los buscadores. Carga cuando está a media pantalla de verse. Argos y los extras
+van sin muestra, porque pesan menos que los planes principales.
+
+### Precio
+Montserrat 600, entre 2.125 y 2.5rem, con "desde" y "/mes" a 1.0625rem. El
+concepto va debajo.
+
+### Ideas de diseño
+Páginas dibujadas que no se construyeron, después de todos los planes y sobre
+el cielo del amanecer, con texto Azul Egeo y Pizarra: el título del negocio
+arriba y sus dos ideas debajo, del mismo tamaño y alineadas, con la retícula de
+los trabajos. En el celular va la captura de celular. Se distinguen de los
+trabajos porque no llevan enlace: llevan debajo la barra "Ampliar" (nunca
+encima, para no tapar el diseño), que abre la página completa en una ventana
+Azul noche. La imagen completa solo se descarga al abrirla.
 
 ### Pie
-Olas de filete sobre Azul noche, logo en una tinta, los dos WhatsApp, Neiva, los enlaces
-a los documentos legales y el enlace a la SIC.
+La costa de noche con el faro encendido, que se deshace en Azul noche antes de los
+enlaces; logo en una tinta, el WhatsApp y el correo de Pharos, Neiva, los
+enlaces a los documentos legales y el enlace a la SIC.
 
 ## Do's and Don'ts
 

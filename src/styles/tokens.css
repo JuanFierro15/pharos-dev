@@ -25,6 +25,7 @@
   --tinta: var(--azul-egeo);
   --tinta-suave: var(--pizarra);
   --tinta-oro-claro: var(--bronce);        /* dorado legible sobre claro */
+  --tinta-error: #8f2d1c;                  /* errores del formulario, sobre claro */
   --tinta-sobre-oscuro: var(--marmol);
   --tinta-suave-sobre-oscuro: var(--marmol-tenue);
   --tinta-oro-oscuro: var(--oro-luz);      /* dorado legible sobre azul */

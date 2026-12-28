@@ -187,6 +187,7 @@ test('F1. El formulario tiene los campos, etiquetas, opciones y las tres casilla
       opciones: [
         { valor: 'faro', texto: 'Faro' },
         { valor: 'agora', texto: 'Ágora' },
+        { valor: 'kairos', texto: 'Kairós (próximamente)' },
         { valor: 'hermes', texto: 'Hermes' },
         { valor: 'dedalo', texto: 'Dédalo' },
         { valor: 'atenea', texto: 'Atenea' },
@@ -256,13 +257,16 @@ test('F2. Cada casilla tiene su texto exacto, su enlace propio y el aviso de pri
   await expect(aviso.locator('h3')).toHaveText('Aviso de privacidad');
   await expect(aviso).toContainText('somos los responsables de los datos que escribes aquí');
   await expect(aviso).toContainText('Superintendencia de Industria y Comercio');
-  const enlacesAviso = aviso.locator('a');
+  const correo = aviso.getByRole('link', { name: 'pharosdevsas@gmail.com', exact: true });
+  await expect(correo).toHaveAttribute('href', 'mailto:pharosdevsas@gmail.com');
+  await expect(correo).not.toHaveAttribute('target');
+  const enlacesAviso = aviso.locator('a:not([href^="mailto:"])');
   await expect(enlacesAviso).toHaveCount(1);
   await expect(enlacesAviso).toHaveAttribute('href', '/legal/datos-personales');
   await expect(enlacesAviso).toHaveAttribute('target', '_blank');
   await expect(enlacesAviso).toHaveAttribute('rel', 'noopener');
 
-  const todos = page.locator('#contacto .formulario a');
+  const todos = page.locator('#contacto .formulario a:not([href^="mailto:"])');
   await expect(todos).toHaveCount(4);
   for (let indice = 0; indice < 4; indice += 1) {
     await expect(todos.nth(indice)).toHaveAttribute('target', '_blank');
@@ -314,7 +318,7 @@ test('F3. Abrir los enlaces en otra pestaña carga el documento y conserva lo es
       ruta: '/legal/datos-personales/',
     },
     {
-      locator: page.locator('#contacto .formulario__aviso a'),
+      locator: page.locator('#contacto .formulario__aviso a:not([href^="mailto:"])'),
       titulo: 'Política de tratamiento de datos personales y privacidad',
       ruta: '/legal/datos-personales',
     },
@@ -1553,7 +1557,7 @@ test('F34. Los enlaces del aviso de privacidad dicen a los lectores de pantalla 
   page,
 }) => {
   await abrir(page);
-  const enlaces = page.locator('#contacto .formulario__aviso a');
+  const enlaces = page.locator('#contacto .formulario__aviso a:not([href^="mailto:"])');
   const total = await enlaces.count();
   expect(total).toBeGreaterThan(0);
   for (let i = 0; i < total; i += 1) {

@@ -15,7 +15,7 @@ trabajos (proyectos universitarios), contacto con formulario y pie.
 
 Dueños de pymes y emprendedores, con o sin presencia digital, casi siempre en
 el celular. Primera idea que deben llevarse: "mi negocio se verá propio".
-Acción principal: escribir por WhatsApp a Juan o a Miguel; el formulario
+Acción principal: escribir al WhatsApp de Pharos; el formulario
 queda en contacto. Debe evitar verse como plantilla genérica o como agencia
 corporativa.
 
@@ -34,8 +34,8 @@ plano más cercano, greca fina como filete, olas pintadas en el agua y
 columnas como íconos.
 
 STORY: El visitante entiende qué hace Pharos y que su negocio puede verse
-propio; lo cree porque los precios están a la vista y porque habla con Juan o
-Miguel, que son quienes construyen; escribe por WhatsApp.
+propio; lo cree porque los precios están a la vista y porque habla con
+quienes construyen; escribe por WhatsApp.
 
 FIRST VIEWPORT: Escena a sangre en cinco planos: cielo, islas lejanas, bruma,
 mar con olas y el acantilado con el faro a la derecha, a unos dos tercios del
