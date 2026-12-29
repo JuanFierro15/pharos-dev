@@ -309,8 +309,8 @@ php pharos-servidor/titular.php vencidas
 - **Esperan, por un caso abierto:** primero se cierra el caso, como en
   [Atender una consulta o un reclamo](#atender-una-consulta-o-un-reclamo).
 - **Esperan, por un reclamo sin plazo de la misma persona:** tampoco se borran, hasta que los
-  reclamos tengan plazo: coméntalo con la otra persona. No suprimas el reclamo para poder
-  borrarlas.
+  reclamos tengan plazo: coméntalo con la otra persona, y con el abogado si hace falta un plazo.
+  No suprimas el reclamo para poder borrarlas.
 - **Reclamos sin plazo, no se borran:** coméntalo con la otra persona, y con el abogado si
   hace falta un plazo.
 - **Pruebas de autorización que ya se pueden borrar:** sigue con el paso 6.
