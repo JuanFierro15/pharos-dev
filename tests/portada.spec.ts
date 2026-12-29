@@ -300,6 +300,43 @@ test('PR6. Quien ya bajó no ve el cambio; aparece cuando vuelve arriba', async 
 });
 
 for (const [caso, tamano] of [['computador', COMPUTADOR], ['celular', CELULAR]] as const) {
+  test(`PR22. En ${caso}, tocar un enlace justo cuando iba a entrar lleva a la sección, y entra al volver arriba`, async ({ page }) => {
+    await preparar(page, { retener: true });
+    await page.setViewportSize(tamano);
+    await page.goto('/');
+    await page.waitForFunction(() => 'soltar' in window);
+    // El clic cae al medir el equipo: lo que sigue es mostrar la portada, y la
+    // página todavía no ha empezado a moverse.
+    await page.evaluate(() => {
+      const leer = WebGL2RenderingContext.prototype.readPixels;
+      WebGL2RenderingContext.prototype.readPixels = () => {
+        WebGL2RenderingContext.prototype.readPixels = leer;
+        document.querySelector<HTMLAnchorElement>('.portada__planes')!.click();
+        document.documentElement.dataset.tocado = String(window.scrollY);
+      };
+      (window as unknown as { soltar: () => void }).soltar();
+    });
+    /** A cuánto quedan los planes del borde de arriba, con la página ya quieta. */
+    const lejos = () =>
+      page.locator('#planes').evaluate(async (e) => {
+        const antes = window.scrollY;
+        await new Promise((r) => setTimeout(r, 200));
+        return window.scrollY === antes ? Math.abs(e.getBoundingClientRect().top) : Infinity;
+      });
+    await expect(page.locator('html')).toHaveAttribute('data-tocado', '0');
+    await expect.poll(lejos, 'el salto termina en los planes').toBeLessThan(40);
+    await estado(page, 'cargando');
+
+    // Al volver arriba entra, y el mismo enlace sigue llevando a los planes.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await estado(page, 'real');
+    await page.locator('.portada__planes').click();
+    await expect.poll(lejos, 'también con la realista').toBeLessThan(40);
+    await estado(page, 'real');
+  });
+}
+
+for (const [caso, tamano] of [['computador', COMPUTADOR], ['celular', CELULAR]] as const) {
   test(`PR7. En ${caso} cae la noche al bajar, el texto se va y todo vuelve al subir`, async ({ page }) => {
     await preparar(page);
     await page.setViewportSize(tamano);

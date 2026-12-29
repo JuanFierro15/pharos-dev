@@ -17,6 +17,19 @@ async function bajarAlFinalDeLaEscena(page: Page) {
   await page.waitForTimeout(300);
 }
 
+/** Dónde está cada uno, leídos a la vez: si la página cambia de alto entre dos lecturas, no se pueden comparar. */
+const medir = (page: Page, selectores: string[]) =>
+  page.evaluate(
+    (lista) =>
+      lista.map((selector) => {
+        const nodos = document.querySelectorAll(selector);
+        const { x, y, width, height } = nodos[0]?.getBoundingClientRect() ?? new DOMRect();
+        if (nodos.length !== 1 || !width || !height) throw new Error(`${selector}: hay ${nodos.length}, o no se ve`);
+        return { x, y, width, height };
+      }),
+    selectores,
+  );
+
 test('P1. El botón de la portada abre directo el WhatsApp de Pharos', async ({ page }) => {
   await page.goto('/');
   const boton = page.getByRole('link', { name: 'Escríbenos por WhatsApp' }).first();
@@ -200,28 +213,30 @@ for (const ancho of [768, 1024, 1440]) {
   test(`P11. A ${ancho} px los planes de un grupo van lado a lado e iguales, debajo del título`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
-    const caja = async (s: string) => (await page.locator(s).boundingBox())!;
     for (const [primero, segundo] of [['faro', 'agora'], ['kairos', 'hermes'], ['dedalo', 'atenea']]) {
-      const a = await caja(`[data-plan="${primero}"]`);
-      const b = await caja(`[data-plan="${segundo}"]`);
+      const [a, b] = await medir(page, [`[data-plan="${primero}"]`, `[data-plan="${segundo}"]`]);
       expect(Math.abs(a.y - b.y), `${primero} y ${segundo} en la misma fila`).toBeLessThanOrEqual(2);
       expect(b.x, `${segundo} a la derecha de ${primero}`).toBeGreaterThanOrEqual(a.x + a.width);
       expect(Math.abs(a.width - b.width), `${primero} y ${segundo} del mismo ancho`).toBeLessThan(1);
       for (const parte of ['.escenario', '.plan__nombre', '.plan__precio:first-child .plan__valor', '.boton']) {
-        const izquierda = await caja(`[data-plan="${primero}"] ${parte}`);
-        const derecha = await caja(`[data-plan="${segundo}"] ${parte}`);
+        const [izquierda, derecha] = await medir(page, [
+          `[data-plan="${primero}"] ${parte}`,
+          `[data-plan="${segundo}"] ${parte}`,
+        ]);
         expect(
           Math.abs(izquierda.y - derecha.y),
           `${parte} de ${primero} y ${segundo} a la misma altura`,
         ).toBeLessThan(1);
       }
     }
-    const titulo = await caja('#grupo-clientes');
-    const faro = await caja('[data-plan="faro"]');
+    const [titulo, faro, argos, extras] = await medir(page, [
+      '#grupo-clientes',
+      '[data-plan="faro"]',
+      '[data-plan="argos"]',
+      '#extras',
+    ]);
     expect(faro.y).toBeGreaterThanOrEqual(titulo.y + titulo.height);
     expect(Math.abs(faro.x - titulo.x), 'el plan arranca donde el título').toBeLessThanOrEqual(1);
-    const argos = await caja('[data-plan="argos"]');
-    const extras = await caja('#extras');
     expect(extras.x, 'extras al lado de Argos').toBeGreaterThanOrEqual(argos.x + argos.width);
     expect(Math.abs(extras.y - argos.y)).toBeLessThanOrEqual(2);
   });
@@ -231,8 +246,7 @@ for (const ancho of [360, 390, 767]) {
   test(`P12. A ${ancho} px los planes de un grupo van uno debajo del otro`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     await page.goto('/');
-    const faro = (await page.locator('[data-plan="faro"]').boundingBox())!;
-    const agora = (await page.locator('[data-plan="agora"]').boundingBox())!;
+    const [faro, agora] = await medir(page, ['[data-plan="faro"]', '[data-plan="agora"]']);
     expect(agora.y).toBeGreaterThanOrEqual(faro.y + faro.height);
   });
 }

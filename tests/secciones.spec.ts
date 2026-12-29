@@ -386,21 +386,21 @@ test('S8c. A 832 px, si un nombre ocupa dos renglones, los dos trabajos de la fi
 }) => {
   await page.setViewportSize({ width: 832, height: 900 });
   await page.goto('/');
-  const alturas = (indice: number) =>
-    page
-      .locator('#trabajos article')
-      .nth(indice)
-      .evaluate((nodo) =>
+  // Desde la sección y no desde la página, que crece cuando entra la portada realista.
+  const alturas = () =>
+    page.locator('#trabajos').evaluate((seccion) =>
+      [...seccion.querySelectorAll('article')].slice(0, 2).map((nodo) =>
         ['h3', '.trabajo__texto', '.boton'].map((parte) =>
-          Math.round(nodo.querySelector(parte)!.getBoundingClientRect().y + scrollY),
+          Math.round(nodo.querySelector(parte)!.getBoundingClientRect().y - seccion.getBoundingClientRect().y),
         ),
-      );
-  const antes = await alturas(1);
+      ),
+    );
+  const [, antes] = await alturas();
   await page
     .locator('#trabajos h3')
     .first()
     .evaluate((titulo) => (titulo.textContent = 'Barbería Bahareque de los Andaquíes'));
-  const [izquierda, derecha] = [await alturas(0), await alturas(1)];
+  const [izquierda, derecha] = await alturas();
   expect(derecha[1], 'el nombre largo sí ocupa dos renglones').toBeGreaterThan(antes[1] + 10);
   expect(izquierda).toEqual(derecha);
 });
