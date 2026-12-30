@@ -1839,7 +1839,7 @@ test('34. El front matter va en líneas "campo: valor" y borrador es true o fals
       },
       {
         nombre: 'línea de comentario',
-        cambiar: (texto) => texto.replace(/^borrador: false$/m, 'borrador: false\n# revisado: abogada'),
+        cambiar: (texto) => texto.replace(/^borrador: false$/m, 'borrador: false\n# revisado: abogado'),
         regex: /no es "campo: valor" en una sola línea/,
       },
       {

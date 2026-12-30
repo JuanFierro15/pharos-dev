@@ -84,8 +84,10 @@ Planes con precio de lanzamiento en COP. Ágora, Hermes, Dédalo y Atenea se mue
   Decreto 1377, Ley 2300).
 - Sitio estático en Astro. Demo en Cloudflare Pages con `noindex`; el sitio
   final irá en hosting pago con dominio propio.
-- **Sin decidir todavía:** dirección de notificaciones, RUT/NIT y si los
-  precios llevan IVA. No se inventan en la página.
+- **Sin decidir todavía:** dirección de notificaciones y RUT/NIT. No se
+  inventan en la página.
+- Los precios publicados son el precio total, con los impuestos incluidos: lo
+  dicen los términos.
 
 ## Brand Commitments
 

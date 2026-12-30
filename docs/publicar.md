@@ -39,6 +39,10 @@ contraseñas. Nunca en el repositorio, en una issue ni en un chat.
       `src/content/legal/`, `borrador: false`, sin marcas `[[…]]` y con la
       `vigencia` en la fecha de publicación o antes. Mientras falte uno, el
       paquete no se arma.
+- [ ] El hosting tiene un contrato de tratamiento de datos, está aceptado y guardaron una copia
+      con su fecha. Como pide la sección 7 de la política, lo obliga a tratar los datos según la
+      ley y esa política, a protegerlos y a guardar confidencialidad. Si no lo ofrece, no se
+      publica ahí.
 - [ ] El saludo automático de WhatsApp Business (**Herramientas para la empresa → Mensaje de
       bienvenida**) lleva el aviso de datos. La política dice que está ahí:
 
@@ -46,8 +50,10 @@ contraseñas. Nunca en el repositorio, en una issue ni en un chat.
       > lo que nos cuentes para responderte y cotizar. Puedes conocer, corregir o borrar tus datos.
       > Política: https://<dominio>/legal/datos-personales
 
-      Es el mismo texto del aviso de la página (`avisoDatos`, en `src/lib/contacto.ts`): si
-      cambia uno, cambia el otro. Escríbele desde otro teléfono para ver que llega.
+      Escríbele desde otro teléfono para ver que llega. Anota el texto, el día y la versión de la
+      política en la pestaña **Avisos** de
+      [el registro aparte](operacion.md#el-registro-aparte), ahora y cada vez que cambien: sin
+      eso no se sabe qué aviso vio cada persona.
 - [ ] Ese cambio está en `main` con el CI en verde.
 - [ ] Docker Desktop abierto en tu computador.
 

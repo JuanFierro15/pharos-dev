@@ -808,6 +808,40 @@ final class ConservarTest extends TestCase
         );
     }
 
+    /** Un caso sin radicado puede ser de cualquiera: la guía no deja abrirlo por un reclamo de servicio. */
+    public function testUnReclamoDeServicioSoloFrenaElBorradoDeEsaPersona(): void
+    {
+        $guia = str_replace("\r\n", "\n", (string) file_get_contents(__DIR__ . '/../../docs/operacion.md'));
+        $this->assertSame(1, preg_match('/^## Una queja o un reclamo sobre un servicio\n.*?(?=^## )/msu', $guia, $seccion));
+        preg_match_all('/^ *```bash\n *(.*?)\n *```$/ms', $seccion[0], $bloques);
+        $this->assertCount(2, $bloques[1]);
+        [$abrir, $cerrar] = $bloques[1];
+        $this->pruebaVencida(self::P);
+        $vencidas = 'php pharos-servidor/titular.php vencidas';
+        $libres = "Se pueden borrar, después de mirarlas:\n";
+        $this->assertSame(1, preg_match('/```sql\n(SELECT c\.id AS caso.*?)```/s', $guia, $sinCerrar));
+        $abiertos = static fn (): array => array_map(
+            strval(...),
+            array_column(Soporte::pdoAdmin()->query($sinCerrar[1])->fetchAll(), 'caso'),
+        );
+
+        $this->assertSame(1, preg_match('/registrado con el número (\d+)\./', $this->comandoDeLaGuia($abrir), $caso));
+
+        $lista = $this->comandoDeLaGuia($vencidas);
+        $this->assertStringContainsString($libres . self::B, $lista);
+        $this->assertStringNotContainsString($libres . self::A, $lista);
+        $this->assertStringContainsString("Pruebas de autorización que ya se pueden borrar:\n" . self::P, $lista);
+        $borrarA = $this->correr(['borrar-vencida', self::A, '--atendio', 'Juan', '--plazo', '3']);
+        $this->assertSame(5, $borrarA['codigo']);
+        // El reclamo cuenta como contacto: el plazo de esa persona empieza de nuevo.
+        $this->assertStringContainsString(self::A . ' no ha vencido. Último contacto: 2026-06-14.', $borrarA['salida'] . $borrarA['error']);
+        $this->assertSame([$caso[1]], $abiertos());
+
+        $this->comandoDeLaGuia(str_replace('<número>', $caso[1], $cerrar));
+
+        $this->assertSame([], $abiertos());
+    }
+
     public function testElComandoDeLaGuiaParaCorregirFunciona(): void
     {
         $guia = str_replace("\r\n", "\n", (string) file_get_contents(__DIR__ . '/../../docs/operacion.md'));

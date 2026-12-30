@@ -38,7 +38,7 @@ src/content/legal/
   - `vigencia`: fecha `AAAA-MM-DD` desde la que rige (también es la ruta de
     la versión). La vigencia crece con la versión: si `vN` tiene número mayor
     que `vM`, su vigencia es posterior.
-  - `borrador`: `true` mientras no la apruebe Juan y la revise la abogada.
+  - `borrador`: `true` mientras no la apruebe Juan y la revise el abogado.
 - `vigencia`, `version`, `documento` y `borrador` se escriben **sin comillas
   ni comentarios `#`**, y `borrador` es `true` o `false` en minúsculas. Cada
   campo va en una sola línea `campo: valor`, sin sangría, sin líneas de
@@ -46,7 +46,7 @@ src/content/legal/
   detiene.
 - **Marcas:**
   - `[[PENDIENTE: …]]`: un dato que falta y que la ley pide (cédula o NIT,
-    dirección, IVA). La demo puede mostrarlas; el sitio final no.
+    dirección). La demo puede mostrarlas; el sitio final no.
   - `[[EJEMPLO: …]]`: una condición comercial propuesta, para que Juan la
     confirme o la corrija en un borrador.
   - El freno es `npm run build:final`: falla si alguna versión que se va a
@@ -65,5 +65,5 @@ src/content/legal/
 - Las cédulas no se publican en la demo: van solo en el sitio final.
 
 No es asesoría jurídica: los textos se redactaron con el marco de
-`planificacion/etapas/1-piloto-pharos/revision/marco-legal.md` y una abogada
+`planificacion/etapas/1-piloto-pharos/revision/marco-legal.md` y un abogado
 los revisa antes del sitio final.
