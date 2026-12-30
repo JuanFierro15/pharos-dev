@@ -292,6 +292,39 @@ WHERE c.radicado IS NULL
 ORDER BY c.id;
 ```
 
+## Una queja o un reclamo sobre un servicio
+
+Los términos (sección 15) dan un número de radicado por cualquier canal y 15 días hábiles para
+responder. El formulario lo da solo. Si llega por WhatsApp o por correo:
+
+1. **Anótalo el mismo día,** sin datos personales. Cambia el canal y lo que pide:
+
+   ```bash
+   php pharos-servidor/titular.php evento reclamo --canal whatsapp --atendio "Nombre de quien atiende" --detalle "Abierto: reclamo de un servicio, pide que corrijamos una falla"
+   ```
+
+2. **Responde con ese número,** que es su radicado, y con el día y la hora en que llegó el
+   mensaje:
+
+   > Recibimos tu reclamo. Tu número de radicado es [número], del [día] a las [hora]. Te
+   > respondemos en máximo 15 días hábiles, y puedes preguntar por él con ese número.
+
+3. **Síguelo y ciérralo** como los demás: sale en la consulta de cada día hasta que anotes
+   `Cerrado, caso <número>: …` con lo que se respondió.
+
+Si además pide algo sobre sus datos, eso va como un caso aparte, con los pasos de arriba.
+
+## Antes de enviar una promoción
+
+La política (sección 3) lo promete:
+
+1. Solo a quien marcó la casilla de publicidad y no pidió la baja.
+2. Consulta esos números, antes de cada envío, en el Registro de Números Excluidos de la
+   Comisión de Regulación de Comunicaciones. A quien esté inscrito no se le escribe, aunque haya
+   marcado la casilla, salvo que nos haya autorizado otra vez después de inscribirse.
+3. Máximo una vez por semana: de lunes a viernes de 7:00 a. m. a 7:00 p. m. y los sábados de
+   8:00 a. m. a 3:00 p. m. Nunca los domingos ni los festivos.
+
 ## Una vez al mes: borrar lo que venció
 
 La sección 8 de la política dice cuántos años se guarda una solicitud desde el último
