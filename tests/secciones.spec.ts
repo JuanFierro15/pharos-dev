@@ -508,7 +508,9 @@ test('S9. Contacto lleva el botón de WhatsApp, el teléfono, el correo y el for
   await expect(datos).toHaveText(['316 122 3409', 'pharosdevsas@gmail.com']);
   await expect(datos.nth(0)).toHaveAttribute('href', 'tel:+573161223409');
   await expect(datos.nth(1)).toHaveAttribute('href', 'mailto:pharosdevsas@gmail.com');
-  await expect(cabeza.getByRole('link')).toHaveCount(3);
+  // Los tres para escribir y el de la política, en el aviso de datos.
+  await expect(cabeza.getByRole('link')).toHaveCount(4);
+  await expect(cabeza.getByRole('link').last()).toHaveAttribute('href', '/legal/datos-personales');
 
   const formulario = contacto.locator('div[data-seccion="formulario"]');
   await expect(formulario).toHaveCount(1);
@@ -627,6 +629,11 @@ test('S14. Con Tab se llega a los siete botones de plan en orden', async ({ page
   for (const [indice, id] of ids.entries()) {
     if (indice > 0) await page.keyboard.press('Tab');
     expect(await planEnfocado(), `foco en ${id}`).toBe(id);
+    // Al terminar cada grupo, el enlace de su aviso de datos.
+    if (['agora', 'hermes', 'atenea', 'argos'].includes(id)) {
+      await page.keyboard.press('Tab');
+      await expect(page.locator(`.grupo:has([data-plan="${id}"]) .aviso-datos a`)).toBeFocused();
+    }
   }
 
   // Las cuatro ideas de diseño van después de todos los planes.
@@ -730,7 +737,7 @@ for (const ancho of [1024, 1440]) {
       const [titulo, form, directos, aviso] = [
         '#titulo-contacto',
         'form',
-        '.contacto__datos',
+        '.contacto__aviso',
         '.formulario__aviso',
       ].map(caja);
       return {

@@ -1,6 +1,7 @@
 import { test, expect, type Locator } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { avisoDatos } from '../src/lib/contacto.ts';
 
 // El único contacto de la página es el de Pharos Dev: ni números ni nombres de
 // quienes lo atienden, salvo los nombres donde la ley pide decir quién responde.
@@ -160,4 +161,61 @@ test('CO4. Sin JavaScript, los botones de WhatsApp abren el chat', async ({ brow
   } finally {
     await contexto.close();
   }
+});
+
+// La política (sección 4) dice que quien va a escribir por WhatsApp o por correo
+// ve antes el aviso de datos. Cada grupo de enlaces lleva uno, y uno solo.
+const GRUPOS = '.escena, .grupo, .contacto__cabeza, .pie__columna';
+const ESCRIBIR = 'a[href^="https://wa.me/"], a[href^="mailto:"]';
+
+for (const [ancho, alto] of [[360, 640], [390, 844], [820, 1180], [1366, 768]]) {
+  test(`CO5. A ${ancho}x${alto} y sin JavaScript, cada enlace para escribir tiene su aviso de datos`, async ({ browser }) => {
+    const contexto = await browser.newContext({ javaScriptEnabled: false, viewport: { width: ancho, height: alto } });
+    try {
+      const page = await contexto.newPage();
+      for (const ruta of ['/', '/legal/datos-personales']) {
+        await page.goto(ruta);
+        const enlaces = await page.locator(ESCRIBIR).evaluateAll(
+          (nodos, grupos) =>
+            nodos
+              // El aviso de privacidad y los documentos legales ya informan por sí mismos.
+              .filter((a) => !a.closest('.formulario__aviso, .legal-articulo'))
+              .map((a) => ({
+                enlace: `${a.textContent!.trim()} (${a.getAttribute('href')!.slice(0, 20)})`,
+                avisos: a.closest(grupos)?.querySelectorAll('.aviso-datos').length ?? 0,
+              })),
+          GRUPOS,
+        );
+        // Portada, siete planes, Contacto (botón y correo) y pie (WhatsApp y correo).
+        expect(enlaces, ruta).toHaveLength(ruta === '/' ? 12 : 2);
+        expect(enlaces.filter(({ avisos }) => avisos !== 1), `sin su aviso en ${ruta}`).toEqual([]);
+
+        const avisos = page.locator('.aviso-datos');
+        await expect(avisos).toHaveCount(ruta === '/' ? 7 : 1);
+        for (const aviso of await avisos.all()) {
+          await expect(aviso).toHaveText(
+            'Al escribirnos, usaremos tu nombre, tu número y lo que nos cuentes para responderte y cotizar. Puedes conocer, corregir o borrar tus datos. Política: tratamiento de datos personales.',
+          );
+          await expect(aviso.locator('a')).toHaveAttribute('href', '/legal/datos-personales');
+          await cabeEntero(aviso, ancho, 'aviso de datos');
+        }
+      }
+    } finally {
+      await contexto.close();
+    }
+  });
+}
+
+for (const [ancho, alto] of [[360, 640], [390, 664], [390, 844], [412, 785], [820, 1180], [1366, 768], [1440, 900]]) {
+  test(`CO6. A ${ancho}x${alto} el aviso de la portada se ve en la misma pantalla que el botón`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto('/');
+    await expect(page.locator('.portada__acciones .boton--oro')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.portada__aviso .aviso-datos')).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test('CO7. El saludo automático de la guía dice lo mismo que el aviso de la página', () => {
+  const guia = readFileSync('docs/publicar.md', 'utf8').replace(/\s*\n\s*>\s*/g, ' ');
+  expect(guia).toContain(`${avisoDatos.texto} Política: https://<dominio>${avisoDatos.politica}`);
 });

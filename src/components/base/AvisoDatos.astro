@@ -1,0 +1,26 @@
+---
+// Aviso corto de datos personales: quien escribe por WhatsApp o por correo lo
+// ve antes de hacerlo, junto al enlace. Va una vez por grupo de enlaces, y la
+// política (sección 4) dice que está aquí.
+import { avisoDatos } from '../../lib/contacto';
+---
+
+<p class="aviso-datos">
+  {avisoDatos.texto} Política: <a href={avisoDatos.politica}>{avisoDatos.enlace}</a>.
+</p>
+
+<style>
+  .aviso-datos {
+    max-width: var(--medida-texto);
+    font-size: var(--texto-xs);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .aviso-datos a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+</style>

@@ -39,6 +39,15 @@ contraseñas. Nunca en el repositorio, en una issue ni en un chat.
       `src/content/legal/`, `borrador: false`, sin marcas `[[…]]` y con la
       `vigencia` en la fecha de publicación o antes. Mientras falte uno, el
       paquete no se arma.
+- [ ] El saludo automático de WhatsApp Business (**Herramientas para la empresa → Mensaje de
+      bienvenida**) lleva el aviso de datos. La política dice que está ahí:
+
+      > Hola, gracias por escribirle a Pharos Dev. Al escribirnos, usaremos tu nombre, tu número y
+      > lo que nos cuentes para responderte y cotizar. Puedes conocer, corregir o borrar tus datos.
+      > Política: https://<dominio>/legal/datos-personales
+
+      Es el mismo texto del aviso de la página (`avisoDatos`, en `src/lib/contacto.ts`): si
+      cambia uno, cambia el otro. Escríbele desde otro teléfono para ver que llega.
 - [ ] Ese cambio está en `main` con el CI en verde.
 - [ ] Docker Desktop abierto en tu computador.
 

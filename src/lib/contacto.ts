@@ -7,6 +7,18 @@ export const whatsapp = {
 export const correo = 'pharosdevsas@gmail.com';
 
 /**
+ * Lo que se le informa a quien va a escribir por WhatsApp o por correo. El
+ * mismo texto va en el saludo automático de WhatsApp (docs/publicar.md): si
+ * cambia aquí, cambia allá.
+ */
+export const avisoDatos = {
+  texto:
+    'Al escribirnos, usaremos tu nombre, tu número y lo que nos cuentes para responderte y cotizar. Puedes conocer, corregir o borrar tus datos.',
+  enlace: 'tratamiento de datos personales',
+  politica: '/legal/datos-personales',
+} as const;
+
+/**
  * Enlace de WhatsApp con un saludo ya escrito, que el visitante puede cambiar.
  * Con `cupo`, el plan todavía no se vende y el saludo pide un cupo.
  */

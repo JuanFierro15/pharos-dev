@@ -302,6 +302,14 @@ escrito, que cambia con el plan. Va en oro en la portada y en Contacto, y en
 filete en los planes. En Contacto lleva debajo el teléfono y el correo, en dos
 filas alineadas.
 
+### Aviso de datos
+Lo que se le informa a quien va a escribir por WhatsApp o por correo, en
+`texto-xs`, con el enlace a la política. Va una vez por grupo de enlaces: en la
+portada, al final de cada grupo de planes, en Contacto y en el pie. Todo enlace
+nuevo para escribir necesita uno al lado. En la portada nunca tapa el faro: lleva
+fondo de mármol, como "Ver planes"; en un celular alto va a la izquierda de la
+linterna, sin fondo, y en uno bajo, al pie de la pantalla, sobre el mar.
+
 ### Navigation
 Logo (marca más "PHAROS DEV", con "DEV" en Bronce) a la izquierda y cuatro
 enlaces en Montserrat a la derecha, sobre su propio cel en el primer

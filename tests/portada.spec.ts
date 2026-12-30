@@ -495,6 +495,14 @@ for (const [ancho, alto] of [[320, 640], [390, 844], [1366, 768]] as const) {
     expect(pausa.height).toBeGreaterThanOrEqual(44);
     const texto = (await page.locator('.portada__acciones').boundingBox())!;
     expect(pausa.y).toBeGreaterThanOrEqual(texto.y + texto.height);
+    // El aviso puede quedar al lado del botón, pero nunca debajo de él.
+    const aviso = (await page.locator('.portada__aviso .aviso-datos').boundingBox())!;
+    const separados =
+      pausa.y >= aviso.y + aviso.height ||
+      pausa.y + pausa.height <= aviso.y ||
+      pausa.x >= aviso.x + aviso.width ||
+      pausa.x + pausa.width <= aviso.x;
+    expect(separados, 'la pausa no tapa el aviso de datos').toBe(true);
     expect(pausa.y + pausa.height).toBeLessThanOrEqual(alto);
     const resultado = await new AxeBuilder({ page }).include('.escena').analyze();
     expect(resultado.violations).toEqual([]);
