@@ -308,7 +308,9 @@ Lo que se le informa a quien va a escribir por WhatsApp o por correo, en
 portada, al final de cada grupo de planes, en Contacto y en el pie. Todo enlace
 nuevo para escribir necesita uno al lado. En la portada nunca tapa el faro: lleva
 fondo de mármol, como "Ver planes"; en un celular alto va a la izquierda de la
-linterna, sin fondo, y en uno bajo, al pie de la pantalla, sobre el mar.
+linterna, sin fondo, y en uno más bajo, al pie de la pantalla, sobre el mar. En una
+pantalla horizontal baja, el botón de pausa pasa a la derecha para no taparlo. El
+foco rodea solo las palabras del enlace, no su área para el dedo.
 
 ### Navigation
 Logo (marca más "PHAROS DEV", con "DEV" en Bronce) a la izquierda y cuatro

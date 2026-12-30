@@ -6,7 +6,7 @@ import { avisoDatos } from '../../lib/contacto';
 ---
 
 <p class="aviso-datos">
-  {avisoDatos.texto} Política: <a href={avisoDatos.politica}>{avisoDatos.enlace}</a>.
+  {avisoDatos.texto} Política: <a href={avisoDatos.politica}><span>{avisoDatos.enlace}</span></a>.
 </p>
 
 <style>
@@ -25,5 +25,18 @@ import { avisoDatos } from '../../lib/contacto';
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 0.2em;
+  }
+
+  /* El foco rodea las palabras, no el relleno: así no cruza el renglón de
+     arriba ni se corta en el borde de la portada. El color es el de cada fondo. */
+  .aviso-datos a:focus-visible {
+    outline-style: none;
+  }
+
+  .aviso-datos a:focus-visible span {
+    outline: 2px solid;
+    outline-color: inherit;
+    outline-offset: 1px;
+    border-radius: var(--radio-sm);
   }
 </style>

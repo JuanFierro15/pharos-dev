@@ -173,7 +173,12 @@ for (const [ancho, alto] of [[360, 640], [390, 844], [820, 1180], [1366, 768]]) 
     const contexto = await browser.newContext({ javaScriptEnabled: false, viewport: { width: ancho, height: alto } });
     try {
       const page = await contexto.newPage();
-      for (const ruta of ['/', '/legal/datos-personales']) {
+      // Todas las páginas que se publican, también las que se agreguen después.
+      const rutas = paginas()
+        .filter(({ html }) => /wa\.me|mailto:/.test(html))
+        .map(({ ruta }) => `/${ruta.replace(/index\.html$/, '')}`);
+      expect(rutas).toEqual(expect.arrayContaining(['/', '/legal/terminos/', '/legal/datos-personales/', '/legal/datos-personales/2026-12-19/']));
+      for (const ruta of rutas) {
         await page.goto(ruta);
         const enlaces = await page.locator(ESCRIBIR).evaluateAll(
           (nodos, grupos) =>
@@ -187,17 +192,19 @@ for (const [ancho, alto] of [[360, 640], [390, 844], [820, 1180], [1366, 768]]) 
           GRUPOS,
         );
         // Portada, siete planes, Contacto (botón y correo) y pie (WhatsApp y correo).
-        expect(enlaces, ruta).toHaveLength(ruta === '/' ? 12 : 2);
+        if (ruta === '/') expect(enlaces).toHaveLength(12);
+        expect(enlaces.length, ruta).toBeGreaterThan(0);
         expect(enlaces.filter(({ avisos }) => avisos !== 1), `sin su aviso en ${ruta}`).toEqual([]);
 
         const avisos = page.locator('.aviso-datos');
-        await expect(avisos).toHaveCount(ruta === '/' ? 7 : 1);
+        if (ruta === '/') await expect(avisos).toHaveCount(7);
         for (const aviso of await avisos.all()) {
           await expect(aviso).toHaveText(
             'Al escribirnos, usaremos tu nombre, tu número y lo que nos cuentes para responderte y cotizar. Puedes conocer, corregir o borrar tus datos. Política: tratamiento de datos personales.',
           );
           await expect(aviso.locator('a')).toHaveAttribute('href', '/legal/datos-personales');
           await cabeEntero(aviso, ancho, 'aviso de datos');
+          expect((await aviso.locator('a').boundingBox())!.height, 'alto para el dedo').toBeGreaterThanOrEqual(44);
         }
       }
     } finally {
@@ -206,12 +213,52 @@ for (const [ancho, alto] of [[360, 640], [390, 844], [820, 1180], [1366, 768]]) 
   });
 }
 
-for (const [ancho, alto] of [[360, 640], [390, 664], [390, 844], [412, 785], [820, 1180], [1366, 768], [1440, 900]]) {
+for (const [ancho, alto] of [
+  [320, 640], [360, 640], [360, 770], [360, 800], [390, 664], [390, 844], [412, 785], [820, 1180],
+  [1024, 600], [1280, 600], [1366, 768], [1440, 900],
+]) {
   test(`CO6. A ${ancho}x${alto} el aviso de la portada se ve en la misma pantalla que el botón`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: alto });
     await page.goto('/');
     await expect(page.locator('.portada__acciones .boton--oro')).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.portada__aviso .aviso-datos')).toBeInViewport({ ratio: 1 });
+  });
+}
+
+// En un celular bajo el aviso va sobre el mar oscuro: ahí el bronce no se ve.
+for (const [ancho, alto, color] of [
+  [320, 640, 'rgb(242, 200, 107)'],
+  [360, 640, 'rgb(242, 200, 107)'],
+  [390, 664, 'rgb(242, 200, 107)'],
+  [360, 832, 'rgb(242, 200, 107)'],
+  [360, 833, 'rgb(138, 106, 43)'],
+  [1024, 600, 'rgb(138, 106, 43)'],
+] as const) {
+  test(`CO8. A ${ancho}x${alto} el foco del aviso de la portada se ve entero y no cruza el renglón de arriba`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto('/');
+    await page.locator('.portada__planes').focus();
+    await page.keyboard.press('Tab');
+    const enlace = page.locator('.portada__aviso a');
+    await expect(enlace).toBeFocused();
+    await expect(enlace).toHaveCSS('outline-style', 'none');
+    const palabras = enlace.locator('span');
+    await expect(palabras).toHaveCSS('outline-style', 'solid');
+    await expect(palabras).toHaveCSS('outline-color', color);
+    const medidas = await palabras.evaluate((e) => {
+      const { outlineOffset, outlineWidth } = getComputedStyle(e);
+      const borde = parseFloat(outlineOffset) + parseFloat(outlineWidth);
+      const cajas = [...e.getClientRects()];
+      return {
+        abajo: Math.max(...cajas.map((c) => c.bottom)) + borde,
+        alto: cajas[0]!.height + 2 * borde,
+        renglon: parseFloat(getComputedStyle(e).lineHeight),
+        marco: document.querySelector('.escena__marco')!.getBoundingClientRect().bottom,
+      };
+    });
+    expect(medidas.abajo, 'no se corta abajo').toBeLessThanOrEqual(medidas.marco);
+    // Con el relleno del enlace medía 44 px o más: dos renglones.
+    expect(medidas.alto).toBeLessThan(1.25 * medidas.renglon);
   });
 }
 

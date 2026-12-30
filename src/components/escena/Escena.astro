@@ -386,9 +386,9 @@ const faro = await plano('faro', hFaro, vFaro);
     }
   }
 
-  /* En uno bajo ese cielo no alcanza: va al pie de la misma pantalla, sobre el
-     mar oscuro. */
-  @media (max-width: 30rem) and (max-height: 48rem) {
+  /* En uno más bajo ese cielo no alcanza: va al pie de la misma pantalla, sobre
+     el mar oscuro. */
+  @media (max-width: 30rem) and (max-height: 52rem) {
     .escena__cel--texto {
       align-self: stretch;
       display: grid;
@@ -407,9 +407,21 @@ const faro = await plano('faro', hFaro, vFaro);
       background: linear-gradient(rgb(17 47 72 / 0), rgb(17 47 72 / 0.82) var(--espacio-6));
     }
 
+    .portada__aviso :global(a:focus-visible) {
+      outline-color: var(--oro-luz);
+    }
+
     /* Deja libre el botón de pausa de la portada realista. */
     .escena[data-portada='real'] .portada__aviso {
       padding-inline-start: calc(var(--margen-lateral) + 2.75rem);
+    }
+  }
+
+  /* El más angosto: sin esto, el final del aviso se sale de la pantalla. */
+  @media (max-width: 22rem) and (max-height: 52rem) {
+    .portada__aviso {
+      padding-block-start: var(--espacio-4);
+      background: linear-gradient(rgb(17 47 72 / 0), rgb(17 47 72 / 0.82) var(--espacio-4));
     }
   }
 
@@ -552,6 +564,15 @@ const faro = await plano('faro', hFaro, vFaro);
 
   .escena[data-portada='real'] .escena__pausa:hover {
     background: var(--azul-noche);
+  }
+
+  /* En una pantalla horizontal baja el aviso llega hasta abajo: la pausa va al
+     otro lado. */
+  @media (min-aspect-ratio: 6/5) and (max-height: 50rem) {
+    .escena[data-portada='real'] .escena__pausa {
+      left: auto;
+      right: var(--margen-lateral);
+    }
   }
 
   /* Celular: solo el icono, para no competir con el botón de WhatsApp. El área
