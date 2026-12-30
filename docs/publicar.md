@@ -50,9 +50,9 @@ contraseñas. Nunca en el repositorio, en una issue ni en un chat.
       > lo que nos cuentes para responderte y cotizar. Puedes conocer, corregir o borrar tus datos.
       > Política: https://<dominio>/legal/datos-personales
 
-      Escríbele desde otro teléfono para ver que llega. Anota el texto, el día y la versión de la
-      política en la pestaña **Avisos** de
-      [el registro aparte](operacion.md#el-registro-aparte), ahora y cada vez que cambien: sin
+      Escríbele desde otro teléfono para ver que llega. Anota el texto del saludo y el del aviso
+      de la página, el día y la versión de la política en la pestaña **Avisos** de
+      [el registro aparte](operacion.md#el-registro-aparte), ahora y cada vez que cambie algo: sin
       eso no se sabe qué aviso vio cada persona.
 - [ ] Ese cambio está en `main` con el CI en verde.
 - [ ] Docker Desktop abierto en tu computador.
