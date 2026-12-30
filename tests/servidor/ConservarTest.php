@@ -818,7 +818,6 @@ final class ConservarTest extends TestCase
         [$abrir, $cerrar] = $bloques[1];
         $this->pruebaVencida(self::P);
         $vencidas = 'php pharos-servidor/titular.php vencidas';
-        $libres = "Se pueden borrar, después de mirarlas:\n";
         $this->assertSame(1, preg_match('/```sql\n(SELECT c\.id AS caso.*?)```/s', $guia, $sinCerrar));
         $abiertos = static fn (): array => array_map(
             strval(...),
@@ -828,8 +827,9 @@ final class ConservarTest extends TestCase
         $this->assertSame(1, preg_match('/registrado con el número (\d+)\./', $this->comandoDeLaGuia($abrir), $caso));
 
         $lista = $this->comandoDeLaGuia($vencidas);
-        $this->assertStringContainsString($libres . self::B, $lista);
-        $this->assertStringNotContainsString($libres . self::A, $lista);
+        $this->assertSame(1, preg_match('/^Se pueden borrar, después de mirarlas:\n((?:PH-[^\n]*\n)+)/mu', $lista, $libres));
+        preg_match_all('/^PH-\d{8}-\d{4}/m', $libres[1], $radicados);
+        $this->assertSame([self::B], $radicados[0]);
         $this->assertStringContainsString("Pruebas de autorización que ya se pueden borrar:\n" . self::P, $lista);
         $borrarA = $this->correr(['borrar-vencida', self::A, '--atendio', 'Juan', '--plazo', '3']);
         $this->assertSame(5, $borrarA['codigo']);
