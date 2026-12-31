@@ -41,7 +41,7 @@ const env = {
   BASE_DATOS_REGISTRO: '--skip-log-bin',
 };
 for (const clave of Object.keys(env)) {
-  if (/^(?:SITIO_|LEGAL_ORIGEN_|FORMULARIO_ORIGEN_)/i.test(clave)) delete env[clave];
+  if (/^(?:SITIO_|LEGAL_|FORMULARIO_ORIGEN_)/i.test(clave)) delete env[clave];
 }
 
 let actual = null;

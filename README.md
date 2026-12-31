@@ -29,6 +29,7 @@ Landing de Pharos Dev en [Astro](https://astro.build), creada desde la plantilla
 | `SITIO_URL` | Variable obligatoria para compilar el sitio final: si falta o está vacía, `astro build` falla con un error. La demo (`SITIO_DEMO=1`) y las pruebas (`SITIO_PRUEBAS=1`) no la necesitan. Origen público del sitio (solo esquema y dominio); se usa en `canonical`, `og:url`, `og:image` y `robots.txt`. Debe ser un origen `http` o `https` sin ruta, sin `?` ni `#`; se acepta una sola barra final. Ejemplos válidos: `https://cliente.com` y `https://cliente.com/`. Ejemplos inválidos: `https://cliente.com/inicio`, `https://cliente.com?x=1`, `https://cliente.com/#arriba` y `ftp://cliente.com`. | `https://ejemplo.com`: sin aviso al compilar la demo o las pruebas; con aviso en `astro dev`, `astro check` y `astro preview` |
 | `SITIO_DEMO` | Si vale exactamente `1`, activa el modo demo: todas las páginas llevan `noindex, nofollow` y `robots.txt` permite el rastreo para que el buscador lea el `noindex`. Cualquier otro valor lo desactiva; si el valor no es vacío, `0` ni `1`, el build advierte y sigue sin modo demo. | Desactivado |
 | `SITIO_PRUEBAS` | Solo para pruebas: si vale exactamente `1`, inyecta la ruta `/prueba-jsonld` y compila en `dist-pruebas/` en vez de `dist/`. Nunca lo definas en producción; sin esa variable el build no incluye esa página. | Desactivado |
+| `LEGAL_CEDULA_JUAN`, `LEGAL_CEDULA_MIGUEL` y `LEGAL_DIRECCION` | Las cédulas y la dirección de los textos legales. Son datos personales: nunca van en el repositorio, una issue ni un PR. Cómo se ponen, se comprueban y se quitan está en [docs/datos-legales.md](docs/datos-legales.md). | Sale «Pendiente» |
 
 ## Conectar la demo a Cloudflare Pages
 
@@ -38,6 +39,7 @@ En Cloudflare Pages crea el proyecto conectado al repositorio del cliente con es
 - Carpeta de salida: `dist`
 - Variable de entorno: `NODE_VERSION=24`
 - Variable de entorno: `SITIO_DEMO=1`
+- Solo en *Production*: las tres variables `LEGAL_…`, como dice [docs/datos-legales.md](docs/datos-legales.md)
 - Variable de entorno: `SITIO_URL` con el origen de la demo en Cloudflare Pages (por ejemplo, `https://cliente.pages.dev`, sin ruta)
 
 En Cloudflare Pages las variables de entorno se definen aparte para *Production* y para *Preview*: configura `SITIO_URL` y `SITIO_DEMO` en cada entorno según corresponda (por ejemplo, el dominio final en *Production* y la URL de la demo con `SITIO_DEMO=1` en *Preview*). Revisa las dos secciones antes de desplegar.

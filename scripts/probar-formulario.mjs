@@ -145,7 +145,7 @@ async function ejecutar() {
     delete env.SITIO_PRUEBA_SEO;
     for (const clave of Object.keys(env)) {
       const mayusculas = clave.toUpperCase();
-      if (mayusculas === 'LEGAL_ORIGEN_PRUEBAS' || mayusculas === 'FORMULARIO_ORIGEN_PRUEBAS') {
+      if (mayusculas.startsWith('LEGAL_') || mayusculas === 'FORMULARIO_ORIGEN_PRUEBAS') {
         delete env[clave];
       }
     }
