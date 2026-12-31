@@ -171,6 +171,11 @@ test('S3. Los ocho planes y los extras muestran sus textos y precios exactos', a
   await expect(nostos).toContainText(
     'El precio incluye la tarjeta con el diseño de tu negocio, sin límite de clientes. Si ya tienes Kairós, son $15.000 al mes.',
   );
+  const demoNostos = nostos.getByRole('link', { name: 'Probar la demo completa' });
+  await expect(demoNostos).toBeVisible();
+  await expect(demoNostos).toHaveAttribute('href', 'https://nostos-demo.pharosdev.workers.dev');
+  await expect(demoNostos).toHaveAttribute('target', '_blank');
+  await expect(demoNostos).toHaveAttribute('rel', 'noopener');
 
   const hermes = bloquePlan(page, 'Hermes');
   await expect(hermes).toHaveCount(1);
@@ -640,9 +645,11 @@ test('S14. Con Tab se llega a los ocho botones de plan en orden', async ({ page 
 
   for (const [indice, id] of ids.entries()) {
     if (indice > 0) await page.keyboard.press('Tab');
+    // Antes de los botones de Nostos va su tarjeta de prueba: selector, botón y los dos enlaces del crédito.
+    if (id === 'nostos') for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
     expect(await planEnfocado(), `foco en ${id}`).toBe(id);
-    // El que tiene demostración lleva un segundo botón.
-    if (id === 'kairos') {
+    // Los que tienen demostración llevan un segundo botón.
+    if (['nostos', 'kairos'].includes(id)) {
       await page.keyboard.press('Tab');
       await expect(page.locator(`[data-plan="${id}"] .plan__accion a:not([href*="wa.me"])`)).toBeFocused();
     }

@@ -12,9 +12,9 @@ const MUESTRAS = [
   { plan: 'dedalo', pie: 'Ejemplo de un sistema de pedidos' },
   { plan: 'atenea', pie: 'Ejemplo de un tablero, con datos inventados' },
 ];
-/** Las muestras, el mar de Planes y el de Contacto. */
-const CON_ESPERA = MUESTRAS.length + 2;
-const AL_ACERCARSE = /agua|amanecer|fondo-(noche|roca|alba)|tienda-|bahareque|paso-\d|atardecer|\/noche/;
+/** Las muestras, la tarjeta de Nostos, el mar de Planes y el de Contacto. */
+const CON_ESPERA = MUESTRAS.length + 3;
+const AL_ACERCARSE = /agua|amanecer|fondo-(noche|roca|alba)|tienda-|bahareque|paso-\d|atardecer|\/escenas\/|\/noche/;
 const DEL_CIERRE = ['paso-1', 'paso-2', 'paso-3', 'paso-4', 'atardecer', '/noche'];
 
 const pesos = (texto: string) => Number(texto.replace(/\D/g, ''));

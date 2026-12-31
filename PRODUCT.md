@@ -71,7 +71,8 @@ Planes con precio de lanzamiento en COP. Ágora, Hermes, Dédalo y Atenea se mue
 | Extras | Menú digital con QR; sección adicional | $150.000; $50.000 |
 
 - **El diseño incluido en Nostos** es el logo, el color, el premio y una de las animaciones que ya existen. Una animación en 3D hecha para un negocio se acuerda y se cobra aparte.
-- **Kairós y Nostos** no tienen pago inicial ni prueba gratis. Un barbero o estilista nuevo se paga desde el mes
+- **Kairós y Nostos** no tienen pago inicial ni prueba gratis; cada uno tiene su
+  demostración pública. Un barbero o estilista nuevo se paga desde el mes
   siguiente, y los mensajes que cobre Meta van aparte y solo si el negocio los
   acepta antes. Los dos dan 7 días de gracia. Al cancelar el año de Nostos se
   devuelven por partes iguales los meses que falten.

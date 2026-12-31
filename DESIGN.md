@@ -372,6 +372,18 @@ ilustración: se describe en texto, nada recibe el foco y sus precios no van a
 los buscadores. Carga cuando está a media pantalla de verse. Argos y los extras
 van sin muestra, porque pesan menos que los planes principales.
 
+### Tarjeta de Nostos
+El segundo grupo de Planes no lleva muestra: se prueba. El mar se apaga hasta
+el color del garaje (`#0A171C`) a todo el ancho, y la moto o el carro se
+deshacen en él, sin marco. Encima se apoya una tarjeta de mármol con filete Oro
+Pharos: selector, estado, cuatro sellos y el regalo, y un botón Azul Egeo; Oro
+luz sigue siendo solo de la linterna y del WhatsApp principal. Al acercarse carga
+una foto; el código y las capas, con el primer sello; el video, al completar la
+tarjeta. El dedo solo bloquea el desplazamiento mientras lava. Sin scripts
+quedan la foto, el precio y los enlaces. El crédito del modelo va siempre
+visible debajo, porque su licencia lo exige. La escena sale compilada del
+repositorio de Nostos con `npm run escenas`: no se edita aquí.
+
 ### Precio
 Montserrat 600, entre 2.125 y 2.5rem, con "desde" y "/mes" a 1.0625rem. El
 concepto va debajo.

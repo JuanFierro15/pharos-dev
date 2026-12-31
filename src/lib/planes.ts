@@ -1,3 +1,5 @@
+import { demoNostos } from './nostos/demo.ts';
+
 /**
  * Planes y extras de Pharos Dev, con los textos y precios aprobados. El
  * asistente de WhatsApp guarda una copia: si cambias algo aquí, publícalo allá
@@ -113,6 +115,7 @@ export const gruposPlanes: readonly GrupoPlanes[] = [
           { concepto: 'Por local, sin pago inicial', desde: false, mensual: 29900 },
           { concepto: 'Si pagas el año completo', desde: false, anual: 299000 },
         ],
+        demo: demoNostos,
         nota: 'El precio incluye la tarjeta con el diseño de tu negocio, sin límite de clientes. Si ya tienes Kairós, son $15.000 al mes.',
       },
     ],

@@ -35,6 +35,7 @@ const EXTENSIONES_PUBLICAS = new Set([
   '.ico',
   '.jpg',
   '.js',
+  '.mp4',
   '.png',
   '.svg',
   '.txt',
