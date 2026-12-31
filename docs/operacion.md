@@ -707,14 +707,14 @@ una versión nueva. Las reglas completas de los archivos están en
    Después suprime esa solicitud, con ese mismo radicado.
 6. **Si cambiaste la política de datos,** agrega ese mismo día una fila en la pestaña **Avisos**: el
    texto del saludo de WhatsApp y el del aviso de la página, la versión, su fecha de vigencia, el
-   commit publicado y desde qué día. Guarda junto a la hoja una copia del `.md`, descargada de
-   `/legal/datos-personales/v<n>.md` en el sitio. Los dos avisos enlazan siempre la vigente, así que
-   el enlace no cambia. No borres la fila ni la copia anteriores: dicen qué política vio quien
+   commit de `main` que se publicó y desde qué día. Guarda junto a la hoja una copia del `.md`,
+   descargada de `/legal/datos-personales/v<n>.md` en el sitio. Los dos avisos enlazan siempre la
+   vigente, así que el enlace no cambia. No borres la fila ni la copia anteriores: dicen qué política vio quien
    escribió antes.
 
-**Si corriges un borrador que ya está publicado,** no hay versión nueva: cambia el texto en su mismo
-archivo, pon la `vigencia` del día en que se publica y haz también el paso 6. La versión sigue siendo
-la misma, y solo la fecha, el commit y la copia dicen qué texto leyó cada persona.
+**Si corriges un borrador que ya está publicado en la demo,** no hay versión nueva: cambia el texto
+en su mismo archivo, pon la `vigencia` del día en que se publica y haz también el paso 6. La versión
+sigue siendo la misma, y solo la fecha, el commit y la copia dicen qué texto leyó cada persona.
 
 Quien tenía la página abierta desde antes verá, al enviar, «Actualizamos los
 documentos legales. Recarga la página para leer la versión vigente y vuelve a
