@@ -324,7 +324,7 @@ pestañas:
 | Pestaña | Qué lleva |
 | --- | --- |
 | **Reclamos** | número (`PH-…` si llegó por el formulario; si no, `PQR-…`), día y hora en que llegó, canal, quién atiende, qué pide, cuándo vence, qué se respondió y qué día. Sin nombre ni teléfono: el radicado se busca en el chat o en el correo |
-| **Avisos** | el texto del saludo automático y el del aviso de la página, la versión de la política que enlazaban y desde qué día |
+| **Avisos** | el texto del saludo automático y el del aviso de la página, la versión de la política que enlazaban, su fecha de vigencia, el commit publicado y desde qué día. Junto a la hoja se guarda una copia del `.md` de ese día |
 | **Pruebas** | de cada chat o correo borrado: el número o el correo, día y hora del primer mensaje, la versión del aviso, qué día se borró y hasta cuándo se guarda esta fila |
 
 ## Una queja o un reclamo sobre un servicio
@@ -604,8 +604,8 @@ Entrégala solo después de revisar el caso entre las dos (paso 2).
 - **Si el chat o el correo sigue guardado,** es su primer mensaje, con el día y la hora.
 - **Si ya se borró,** es su fila en la pestaña **Pruebas**, buscada por el número o el correo.
 
-Entrégala con el texto del aviso de ese día, que está en la pestaña **Avisos**, y el `.md` de la
-versión de la política que enlazaba.
+Entrégala con el texto del aviso de ese día, que está en la pestaña **Avisos**, y la copia del
+`.md` de la política que se guardó con esa fila.
 
 **Si llenó el formulario,** por radicado:
 
@@ -706,9 +706,15 @@ una versión nueva. Las reglas completas de los archivos están en
 
    Después suprime esa solicitud, con ese mismo radicado.
 6. **Si cambiaste la política de datos,** agrega ese mismo día una fila en la pestaña **Avisos**: el
-   texto del saludo de WhatsApp y el del aviso de la página, la versión nueva y desde qué día. Los
-   dos enlazan siempre la vigente, así que el enlace no cambia. No borres la fila anterior: dice
-   qué política vio quien escribió antes.
+   texto del saludo de WhatsApp y el del aviso de la página, la versión, su fecha de vigencia, el
+   commit publicado y desde qué día. Guarda junto a la hoja una copia del `.md`, descargada de
+   `/legal/datos-personales/v<n>.md` en el sitio. Los dos avisos enlazan siempre la vigente, así que
+   el enlace no cambia. No borres la fila ni la copia anteriores: dicen qué política vio quien
+   escribió antes.
+
+**Si corriges un borrador que ya está publicado,** no hay versión nueva: cambia el texto en su mismo
+archivo, pon la `vigencia` del día en que se publica y haz también el paso 6. La versión sigue siendo
+la misma, y solo la fecha, el commit y la copia dicen qué texto leyó cada persona.
 
 Quien tenía la página abierta desde antes verá, al enviar, «Actualizamos los
 documentos legales. Recarga la página para leer la versión vigente y vuelve a

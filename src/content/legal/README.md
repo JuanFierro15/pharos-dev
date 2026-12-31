@@ -22,6 +22,11 @@ src/content/legal/
   hasta que se apruebe: la demo no registra aceptaciones. No se deja atrás
   como versión anterior, porque el sitio final publica también las anteriores
   y el freno las revisa todas.
+- **Un borrador que se corrige estando publicado cambia su `vigencia` ese mismo
+  día,** aunque siga en la versión 1: hay personas que lo leen desde los avisos
+  de WhatsApp. Se pone el día en que se publica. Si es una fecha futura, el
+  documento queda sin versión vigente y el build se detiene. La dirección con la
+  fecha anterior deja de existir: no se enlaza desde ninguna parte.
 - La versión vigente es la de número mayor cuya `vigencia` ya llegó.
   `borrador: true` marca que esa versión todavía no está aprobada.
 - **Nombres de archivo:** en el origen legal solo se permiten
