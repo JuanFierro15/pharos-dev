@@ -219,7 +219,9 @@ const licencia = 'https://creativecommons.org/licenses/by/4.0/deed.es';
       if (!viva) {
         const codigo = await import('../../lib/nostos/escenas.js');
         if (mia !== vez) return;
-        viva = codigo[escena]({ ...puesto }, sellos, TOTAL);
+        // Si la pista se esconde con el foco puesto, el foco pasa al botón.
+        const alEsconder = () => boton.focus({ preventScroll: true });
+        viva = codigo[escena]({ ...puesto, alEsconder }, sellos, TOTAL);
       }
       const paso = viva.sellar();
       pinta(`Sello puesto. Ahora se lava ${NOMBRES[escena]}.`, sellos + 1);
@@ -245,8 +247,6 @@ const licencia = 'https://creativecommons.org/licenses/by/4.0/deed.es';
   }
 
   boton.addEventListener('click', () => void pone());
-  // Con el teclado, la pista se esconde al usarla: el foco pasa al botón.
-  puesto.pista.addEventListener('click', (evento) => evento.detail === 0 && boton.focus());
   // Antes de empezar, tocar la foto también pone el sello.
   puesto.caja.addEventListener('click', () => !viva && void pone());
 

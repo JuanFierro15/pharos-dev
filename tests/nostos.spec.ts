@@ -198,6 +198,7 @@ test.describe('en el celular', () => {
 });
 
 test('N6. Con el teclado se pone el sello, se conserva el foco y se cambia de escena', async ({ page }) => {
+  test.slow();
   await page.goto('/');
   await acercarse(page);
   await boton(page).focus();
@@ -212,6 +213,13 @@ test('N6. Con el teclado se pone el sello, se conserva el foco y se cambia de es
   await page.keyboard.press('Enter');
   await expect(boton(page)).toBeFocused();
   await expect(estado(page)).toHaveText(EN_DOS.replace('2', '3'), { timeout: 15_000 });
+  // Y si se queda ahí sin tocar nada, cuando la escena termina sola.
+  await expect(boton(page)).toHaveAttribute('aria-disabled', 'false');
+  await page.keyboard.press('Enter');
+  await expect(pista).toHaveClass(/\bver\b/, { timeout: 15_000 });
+  await pista.focus();
+  await expect(estado(page)).toHaveText(AL_COMPLETAR, { timeout: 15_000 });
+  await expect(boton(page)).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(opcion(page, 'Moto')).toBeFocused();
   await page.keyboard.press('ArrowRight');

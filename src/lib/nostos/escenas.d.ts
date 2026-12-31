@@ -6,6 +6,8 @@ export interface Puesto {
   particulas: HTMLCanvasElement;
   video: HTMLVideoElement;
   pista: HTMLButtonElement;
+  /** La pista se escondió con el foco puesto. */
+  alEsconder?: () => void;
 }
 export interface EscenaViva {
   /** Deja la foto en ese número de sellos, sin animación. */

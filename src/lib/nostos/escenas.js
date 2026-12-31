@@ -1,4 +1,4 @@
-// Generado con «npm run escenas» desde Nostos 42f1b8c. No se edita.
+// Generado con «npm run escenas» desde Nostos 2bf245d. No se edita.
 var e = 1e3 / 60, t = 49152, n = 1.75, r = (e, t, n) => {
 	let r = Math.min(1, Math.max(0, (n - e) / (t - e)));
 	return r * r * (3 - 2 * r);
@@ -373,12 +373,12 @@ var _ = class {
 			jabon: 0,
 			lleno: 0,
 			brillo: -1
-		}), this.limpiaMalla(), this.p.caja.classList.remove("activa"), this.muestraPremio(), this.p.video.pause(), this.p.video.classList.remove("ver"), this.pista(!1), this.fija(), this.alCambiar(!1), this.alSumar?.(), this.pide();
+		}), this.limpiaMalla(), this.p.caja.classList.remove("activa"), this.muestraPremio(), this.pista(!1), this.fija(), this.alCambiar(!1), this.alSumar?.(), this.pide();
 	}
 	interrumpe() {
 		this.vez++, this.fase = "reposo", this.guion = this.toco = !1, clearTimeout(this.paciencia);
 		for (let e of this.animaciones.values()) e.ok();
-		this.animaciones.clear();
+		this.animaciones.clear(), this.p.video.pause(), this.p.video.classList.remove("ver");
 	}
 	espera(e) {
 		clearTimeout(this.paciencia), this.paciencia = setTimeout(() => this.solo(), e);
@@ -397,22 +397,24 @@ var _ = class {
 		return this.vez === e && this.fase === "llega" && (this.fase = "espera", this.reloj = 0, this.ant = null, this.p.caja.classList.add("activa"), this.pista(!0), this.espera(4200), this.pide()), await t, this.vez === e;
 	}
 	async celebrar() {
-		let { video: e } = this.p;
-		if (this.fase = "premio", this.listo && (this.u.foco = this.metaFoco = 0, this.meta = [0, 0], await this.brilla(900)), this.fase = "reposo", this.k < this.total || this.fin.signal.aborted) return;
+		if (this.fin.signal.aborted) return;
+		let { video: e } = this.p, { vez: t } = this;
+		if (this.fase = "premio", this.listo && (this.u.foco = this.metaFoco = 0, this.meta = [0, 0], await this.brilla(900)), this.vez !== t || (this.fase = "reposo", this.k < this.total)) return;
 		this.p.foto.src = c(this.escena);
-		let t = () => {
-			this.muestraPremio(), this.listo && this.k >= this.total && this.alPremiar();
+		let n = () => {
+			this.vez === t && (this.muestraPremio(), this.listo && this.k >= this.total && this.alPremiar());
 		};
-		if (!this.listo || !e.src || this.calma) return void t();
+		if (!this.listo || !e.src || this.calma) return void n();
 		try {
-			if (e.currentTime = 0, await Promise.race([e.play(), new Promise((e, t) => setTimeout(t, 2500))]), this.k < this.total) return;
+			if (e.currentTime = 0, await Promise.race([e.play(), new Promise((e, t) => setTimeout(t, 2500))]), this.vez !== t) return;
 			e.classList.add("ver");
-			let n = setTimeout(t, (Number.isFinite(e.duration) ? e.duration : 2) * 1e3 + 900);
+			let r = setTimeout(n, (Number.isFinite(e.duration) ? e.duration : 2) * 1e3 + 900);
 			e.onended = () => {
-				clearTimeout(n), t();
+				clearTimeout(r), n();
 			};
 		} catch {
-			e.pause(), t();
+			if (this.vez !== t) return;
+			e.pause(), n();
 		}
 	}
 	quitar() {
@@ -593,7 +595,7 @@ var _ = class {
 		return this.zona.length ? e / this.zona.length : 1;
 	}
 	pista(e) {
-		this.p.pista.classList.toggle("ver", e), this.p.pista.tabIndex = e ? 0 : -1;
+		this.p.pista.classList.toggle("ver", e), this.p.pista.tabIndex = e ? 0 : -1, !e && document.activeElement === this.p.pista && this.p.alEsconder?.();
 	}
 	toca(e, t) {
 		this.listo && this.w && (this.dedo = this.aFoto(e, t), this.calma || (this.meta = [(e / this.w - .5) * -.03, (t / this.h - .5) * -.014]), this.fase === "reposo" && (this.metaFoco = 1), this.fase === "espera" && (this.abajo || this.guion) && (this.toco = !0, this.guion || this.pista(!1), clearTimeout(this.paciencia), this.descubre(e, t)), this.pide());
