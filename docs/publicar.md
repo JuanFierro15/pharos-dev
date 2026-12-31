@@ -37,8 +37,9 @@ contraseñas. Nunca en el repositorio, en una issue ni en un chat.
       usuarios de base de datos, SSH y correo.
 - [ ] Los textos legales están aprobados: en cada archivo de
       `src/content/legal/`, `borrador: false`, sin marcas `[[…]]` y con la
-      `vigencia` en la fecha de publicación o antes. Mientras falte uno, el
-      paquete no se arma.
+      `vigencia` en la fecha de publicación o antes. Las únicas marcas que se quedan son las de
+      las cédulas y la dirección: tengan a la mano esos datos, que se ponen al armar el paquete.
+      Mientras falte algo, el paquete no se arma.
 - [ ] El hosting tiene un contrato de tratamiento de datos, está aceptado y guardaron una copia
       con su fecha. Como pide la sección 7 de la política, lo obliga a tratar los datos según la
       ley y esa política, a protegerlos y a guardar confidencialidad. Si no lo ofrece, no se
@@ -50,10 +51,12 @@ contraseñas. Nunca en el repositorio, en una issue ni en un chat.
       > lo que nos cuentes para responderte y cotizar. Puedes conocer, corregir o borrar tus datos.
       > Política: https://<dominio>/legal/datos-personales
 
-      Escríbele desde otro teléfono para ver que llega. Anota el texto del saludo y el del aviso
-      de la página, el día y la versión de la política en la pestaña **Avisos** de
-      [el registro aparte](operacion.md#el-registro-aparte), ahora y cada vez que cambie algo: sin
-      eso no se sabe qué aviso vio cada persona.
+      Escríbele desde otro teléfono para ver que llega. **Apenas publiques, no antes,** anota en la
+      pestaña **Avisos** de [el registro aparte](operacion.md#el-registro-aparte) el día, el texto
+      del saludo y el del aviso de la página, y la versión, la vigencia y el commit de la política.
+      El commit es el de `main` con que armaste el paquete. Guarda junto a la hoja una copia del
+      `.md`, descargada de `/legal/datos-personales/v<n>.md` en el sitio. Hazlo cada vez que cambie
+      algo: sin eso no se sabe qué aviso vio cada persona.
 - [ ] Ese cambio está en `main` con el CI en verde.
 - [ ] Docker Desktop abierto en tu computador.
 
@@ -174,8 +177,15 @@ los disparadores que protegen el registro de autorizaciones.
    git pull
    npm ci
    $env:SITIO_URL = "https://<dominio>"
+   $env:LEGAL_CEDULA_JUAN = Read-Host "Cédula de Juan"
+   $env:LEGAL_CEDULA_MIGUEL = Read-Host "Cédula de Miguel"
+   $env:LEGAL_DIRECCION = Read-Host "Dirección"
    npm run paquete
    ```
+
+   Pega primero las cuatro primeras líneas y después las otras una por una: cada `Read-Host` espera
+   su dato. Cómo se escriben y qué borrar al final está en
+   [datos-legales.md](datos-legales.md#en-el-sitio-final).
 
    Debe terminar en `Paquete listo: paquete/<paquete>`. Si se detiene, el
    mensaje dice qué falta y no queda ningún paquete a medias.
@@ -393,6 +403,17 @@ No borres la demo hasta que pasen todas.
 
 - [ ] **La página se ve bien** en el celular y en el computador, y los enlaces
   del pie abren los cuatro documentos.
+
+- [ ] **Las cédulas y la dirección salen** en los textos legales. En tu computador, responde `SÍ` o `NO`
+  sin mostrarlas:
+
+  ```powershell
+  node scripts/comprobar-datos-legales.mjs https://<dominio>
+  ```
+
+- [ ] **La fila de la pestaña Avisos está anotada** y la copia del `.md` está guardada, como pide el
+  punto del saludo en [Antes de ese día](#antes-de-ese-día). La copia lleva las cédulas y la
+  dirección: va solo en la carpeta privada.
 
 Al terminar: cierra la issue #16 con las dos salidas, y borra el proyecto de la
 demo en Cloudflare Pages y la carpeta `anterior-…` de la carpeta de inicio, que dejó la extracción.
