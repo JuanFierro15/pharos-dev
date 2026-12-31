@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import { completarDatosLegales, datosLegalesQueFaltan } from '../src/lib/datos-legales.ts';
 
 function fallar(mensaje) {
   process.stderr.write(`${mensaje}\n`);
@@ -310,13 +311,19 @@ for (const nombreCarpeta of entradas) {
     if (borradorTexto !== 'true' && borradorTexto !== 'false') {
       fallar(`El campo borrador de ${rutaArchivo} debe ser true o false`);
     }
-    const normalizado = contenido.replace(/\r\n/g, '\n');
+    let normalizado;
+    try {
+      normalizado = completarDatosLegales(contenido.replace(/\r\n/g, '\n'));
+    } catch (error) {
+      fallar(error.message);
+    }
     const huella = createHash('sha256').update(normalizado, 'utf8').digest('hex');
     versiones.push({
       numero: version,
       vigencia,
       borrador: borradorTexto === 'true',
       huella,
+      faltan: datosLegalesQueFaltan(normalizado),
     });
   }
 
@@ -329,6 +336,11 @@ for (const nombreCarpeta of entradas) {
   }
   vigentesFecha.sort((a, b) => b.numero - a.numero);
   const elegida = vigentesFecha[0];
+  if (elegida.faltan.length > 0) {
+    process.stderr.write(
+      `Aviso: ${nombreCarpeta} v${elegida.numero} todavía dice «Pendiente»; falta ${elegida.faltan.join(', ')}. La huella solo sirve para un sitio compilado igual.\n`,
+    );
+  }
   documentos[nombreCarpeta] = {
     version: elegida.numero,
     vigencia: elegida.vigencia,

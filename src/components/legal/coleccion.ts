@@ -1,6 +1,7 @@
 import { getCollection } from 'astro:content';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { completarDatosLegales } from '../../lib/datos-legales.ts';
 import {
   DOCUMENTOS,
   normalizarSaltos,
@@ -30,7 +31,7 @@ async function cargar(): Promise<Map<DocumentoLegal, EntradaLegal[]>> {
     const rutaAbsoluta = path.isAbsolute(filePath)
       ? filePath
       : path.resolve(process.cwd(), filePath);
-    const contenido = normalizarSaltos(readFileSync(rutaAbsoluta, 'utf8'));
+    const contenido = completarDatosLegales(normalizarSaltos(readFileSync(rutaAbsoluta, 'utf8')));
     const renderizado = (entrada as unknown as { rendered?: { html?: string } }).rendered;
     if (typeof renderizado?.html !== 'string') {
       throw new Error(`No se pudo leer el HTML renderizado de ${filePath}.`);
@@ -44,7 +45,8 @@ async function cargar(): Promise<Map<DocumentoLegal, EntradaLegal[]>> {
       borrador: entrada.data.borrador,
       archivo: filePath.split(path.sep).join('/'),
       contenido,
-      html: renderizado.html,
+      // La caché de Astro guarda este HTML: ahí queda la marca, no el dato.
+      html: completarDatosLegales(renderizado.html),
     };
   });
 
