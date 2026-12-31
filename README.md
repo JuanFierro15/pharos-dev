@@ -68,6 +68,7 @@ La directiva `form-action 'self'` bloquea los formularios que envían a otro dom
 Las opciones de «¿Qué te interesa?» y los textos de las casillas viven en `src/lib/formulario.json`, en `servicios` y `casillas`. El selector de la página y el servidor salen de ese archivo.
 
 - Un plan o extra nuevo se agrega en `src/lib/formulario.json` y en `src/lib/planes.ts`, con el mismo id y el mismo nombre (el id nuevo también va en el tipo `id` de `Plan` o `Extra`); para quitarlo, bórralo de los dos. `pqr` y `datos-personales` son fijos y no van en el archivo.
+- El mismo día actualiza y publica también el asistente de WhatsApp: guarda su propia copia de `src/lib/planes.ts` y, si no se cambia, sigue diciendo los precios de antes.
 - Después sube una versión nueva del sitio ([docs/publicar.md](docs/publicar.md#subir-una-versión-nueva)).
 - En el servidor, `config.php` necesita `prefijo_radicado` (`PH`). No lo cambies después de publicar.
 
