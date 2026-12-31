@@ -1,0 +1,42 @@
+---
+// Aviso corto de datos personales: quien escribe por WhatsApp o por correo lo
+// ve antes de hacerlo, junto al enlace. Va una vez por grupo de enlaces, y la
+// política (sección 4) dice que está aquí.
+import { avisoDatos } from '../../lib/contacto';
+---
+
+<p class="aviso-datos">
+  {avisoDatos.texto} Política: <a href={avisoDatos.politica}><span>{avisoDatos.enlace}</span></a>.
+</p>
+
+<style>
+  .aviso-datos {
+    max-width: var(--medida-texto);
+    font-size: var(--texto-xs);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  /* El relleno da 44 px al dedo sin separar los renglones. */
+  .aviso-datos a {
+    display: inline;
+    padding-block: 0.9rem;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* El foco rodea las palabras, no el relleno: así no cruza el renglón de
+     arriba ni se corta en el borde de la portada. El color es el de cada fondo. */
+  .aviso-datos a:focus-visible {
+    outline-style: none;
+  }
+
+  .aviso-datos a:focus-visible span {
+    outline: 2px solid;
+    outline-color: inherit;
+    outline-offset: 1px;
+    border-radius: var(--radio-sm);
+  }
+</style>

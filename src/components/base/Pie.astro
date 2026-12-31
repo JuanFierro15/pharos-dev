@@ -4,6 +4,7 @@
 import { Image, Picture } from 'astro:assets';
 import noche from '../../assets/cierre/noche.webp';
 import logoMono from '../../assets/marca/pharos-dev-logo-mono.png';
+import AvisoDatos from './AvisoDatos.astro';
 import { correo, enlaceWhatsApp, whatsapp } from '../../lib/contacto';
 
 const legales = [
@@ -41,6 +42,7 @@ const anio = new Date().getFullYear();
         </li>
         <li><a href={`mailto:${correo}`}>{correo}</a></li>
       </ul>
+      <div class="pie__aviso"><AvisoDatos /></div>
       <p class="pie__lugar">Desde Neiva (Huila), para toda Colombia y el exterior.</p>
     </div>
 
@@ -129,6 +131,17 @@ const anio = new Date().getFullYear();
 
   .pie__numero {
     font-variant-numeric: tabular-nums;
+  }
+
+  .pie__aviso {
+    margin-block-start: var(--espacio-3);
+  }
+
+  /* Dentro del aviso, el enlace va en el renglón, no como los de la lista. */
+  .pie__aviso :global(a) {
+    display: inline;
+    padding-block: 0.9rem;
+    color: inherit;
   }
 
   .pie__lugar {

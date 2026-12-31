@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { medirContraste } from './ayudas/contraste.ts';
 
 // La portada realista (issue #56): cuándo se muestra, qué pasa si falla y que
 // nunca estorbe el texto, los botones ni lo que hay más abajo.
@@ -457,8 +458,11 @@ for (const [ancho, alto] of [
           return [r!, g!, b!, a! / 255] as const;
         };
         const visibles = [...document.querySelectorAll<HTMLElement>(
-          '.portada__lema, .portada__propuesta, .portada__planes, .navegacion a, .menu-boton, .marca__nombre',
-        )].filter((e) => e.offsetWidth > 0);
+          '.portada__lema, .portada__propuesta, .portada__planes, .portada__aviso, .navegacion a, .menu-boton, .marca__nombre',
+        )]
+          .filter((e) => e.offsetWidth > 0)
+          // Al pie de un celular, el aviso lleva un degradado: lo mide PR23.
+          .filter((e) => !(e.matches('.portada__aviso') && getComputedStyle(e).backgroundImage !== 'none'));
         return visibles.map((e) => {
           const estilo = getComputedStyle(e);
           const color = lum(leer(estilo.color).slice(0, 3));
@@ -485,7 +489,9 @@ for (const [ancho, alto] of [
   });
 }
 
-for (const [ancho, alto] of [[320, 640], [390, 844], [1366, 768]] as const) {
+for (const [ancho, alto] of [
+  [320, 640], [360, 770], [390, 844], [1024, 576], [1024, 600], [1280, 600], [1280, 680], [1366, 768], [1366, 801],
+] as const) {
   test(`PR12. A ${ancho}x${alto} la pausa no tapa el texto ni los botones, y es accesible`, async ({ page }) => {
     await preparar(page);
     await page.setViewportSize({ width: ancho, height: alto });
@@ -495,9 +501,33 @@ for (const [ancho, alto] of [[320, 640], [390, 844], [1366, 768]] as const) {
     expect(pausa.height).toBeGreaterThanOrEqual(44);
     const texto = (await page.locator('.portada__acciones').boundingBox())!;
     expect(pausa.y).toBeGreaterThanOrEqual(texto.y + texto.height);
+    // El aviso puede quedar al lado del botón, pero nunca debajo de él.
+    const aviso = (await page.locator('.portada__aviso .aviso-datos').boundingBox())!;
+    const separados =
+      pausa.y >= aviso.y + aviso.height ||
+      pausa.y + pausa.height <= aviso.y ||
+      pausa.x >= aviso.x + aviso.width ||
+      pausa.x + pausa.width <= aviso.x;
+    expect(separados, 'la pausa no tapa el aviso de datos').toBe(true);
+    expect(aviso.y + aviso.height, 'el aviso no se corta abajo').toBeLessThanOrEqual(alto);
     expect(pausa.y + pausa.height).toBeLessThanOrEqual(alto);
     const resultado = await new AxeBuilder({ page }).include('.escena').analyze();
     expect(resultado.violations).toEqual([]);
+  });
+}
+
+// El degradado se mide en la captura: no es un color de fondo que se pueda leer.
+for (const [ancho, alto] of [[320, 640], [360, 640], [360, 770], [390, 664], [412, 785]] as const) {
+  test(`PR23. A ${ancho}x${alto} el aviso al pie contrasta con la foto`, async ({ page }) => {
+    await preparar(page);
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto('/');
+    await estado(page, 'real');
+    await page.waitForTimeout(1600);
+    const { renglones, flojos } = await medirContraste(page, ['.portada__aviso'], true);
+    await estado(page, 'real');
+    expect(renglones).toBeGreaterThanOrEqual(4);
+    expect(flojos).toEqual([]);
   });
 }
 

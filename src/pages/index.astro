@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Encabezado from '../components/escena/Encabezado.astro';
 import Escena from '../components/escena/Escena.astro';
 import Greca from '../components/base/Greca.astro';
+import AvisoDatos from '../components/base/AvisoDatos.astro';
 import EnlaceWhatsApp from '../components/base/EnlaceWhatsApp.astro';
 import Pie from '../components/base/Pie.astro';
 import Planes from '../components/secciones/Planes.astro';
@@ -87,6 +88,7 @@ const descripcion =
             <EnlaceWhatsApp />
           </div>
           <Contacto />
+          <div class="contacto__aviso"><AvisoDatos /></div>
         </div>
         <div class="seccion__contenido" data-seccion="formulario">
           <Formulario />
@@ -196,6 +198,10 @@ const descripcion =
   .contacto__cuerpo {
     max-width: var(--ancho-max);
     margin-inline: auto;
+  }
+
+  .contacto__aviso {
+    color: var(--tinta-suave-sobre-oscuro);
   }
 
   .contacto__luz {
