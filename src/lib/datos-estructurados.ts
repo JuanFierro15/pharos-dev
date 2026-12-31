@@ -23,6 +23,15 @@ function especificacionesPrecio(precio: PrecioPlan): Record<string, unknown>[] {
     });
   }
 
+  if (precio.anual !== undefined) {
+    especificaciones.push({
+      '@type': 'UnitPriceSpecification',
+      ...(precio.desde ? { minPrice: precio.anual } : { price: precio.anual }),
+      priceCurrency: 'COP',
+      referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'ANN' },
+    });
+  }
+
   return especificaciones;
 }
 
@@ -32,7 +41,6 @@ export function negocioJsonLd(sitio: URL, descripcion: string): Record<string, u
   for (const grupo of gruposPlanes) {
     for (const plan of grupo.planes) {
       // Google solo recibe lo que ya se puede contratar.
-      if (plan.proximamente) continue;
       for (const precio of plan.precios) {
         const nombre = precio.concepto ? `${plan.nombre}: ${precio.concepto}` : plan.nombre;
         ofertas.push({

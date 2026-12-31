@@ -1,4 +1,8 @@
-/** Planes y extras de Pharos Dev, con los textos y precios aprobados. */
+/**
+ * Planes y extras de Pharos Dev, con los textos y precios aprobados. El
+ * asistente de WhatsApp guarda una copia: si cambias algo aquí, publícalo allá
+ * el mismo día.
+ */
 export interface PrecioPlan {
   concepto?: string;
   /** true cuando el precio es "desde" (un mínimo). */
@@ -7,18 +11,20 @@ export interface PrecioPlan {
   unico?: number;
   /** Pago mensual, en pesos colombianos. */
   mensual?: number;
+  /** Pago por un año completo, en pesos colombianos. */
+  anual?: number;
 }
 
 export interface Plan {
-  id: 'faro' | 'agora' | 'kairos' | 'hermes' | 'dedalo' | 'atenea' | 'argos';
+  id: 'faro' | 'agora' | 'nostos' | 'kairos' | 'hermes' | 'dedalo' | 'atenea' | 'argos';
   nombre: string;
   descripcion?: string;
   precios: readonly PrecioPlan[];
   nota?: string;
   /** Aviso que no puede pasar desapercibido: `fuerte` va en negrita. */
   aviso?: { fuerte: string; texto: string };
-  /** Anunciado pero sin construir: se pide cupo y no se ofrece a los buscadores. */
-  proximamente?: true;
+  /** Dirección de su demostración pública, si la tiene. */
+  demo?: string;
 }
 
 export interface GrupoPlanes {
@@ -37,7 +43,7 @@ function formatearMonto(monto: number): string {
   return `$${String(monto).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
 }
 
-function validarMonto(monto: number | undefined, campo: 'unico' | 'mensual', precio: PrecioPlan): void {
+function validarMonto(monto: number | undefined, campo: 'unico' | 'mensual' | 'anual', precio: PrecioPlan): void {
   if (monto === undefined) {
     return;
   }
@@ -50,13 +56,14 @@ function validarMonto(monto: number | undefined, campo: 'unico' | 'mensual', pre
 }
 
 export function formatearPrecio(precio: PrecioPlan): string {
-  const { desde, unico, mensual, concepto } = precio;
-  if (unico === undefined && mensual === undefined) {
+  const { desde, unico, mensual, anual, concepto } = precio;
+  if (unico === undefined && mensual === undefined && anual === undefined) {
     const detalle = concepto ? ` en "${concepto}"` : '';
-    throw new Error(`Precio inválido${detalle}: debe tener "unico" o "mensual".`);
+    throw new Error(`Precio inválido${detalle}: debe tener "unico", "mensual" o "anual".`);
   }
   validarMonto(unico, 'unico', precio);
   validarMonto(mensual, 'mensual', precio);
+  validarMonto(anual, 'anual', precio);
 
   const partes: string[] = [];
   if (unico !== undefined) {
@@ -64,6 +71,9 @@ export function formatearPrecio(precio: PrecioPlan): string {
   }
   if (mensual !== undefined) {
     partes.push(`${formatearMonto(mensual)}/mes`);
+  }
+  if (anual !== undefined) {
+    partes.push(`${formatearMonto(anual)}/año`);
   }
   return `${desde ? 'desde ' : ''}${partes.join(' + ')}`;
 }
@@ -91,22 +101,37 @@ export const gruposPlanes: readonly GrupoPlanes[] = [
     ],
   },
   {
+    id: 'fidelizacion',
+    titulo: 'Haz que tus clientes vuelvan',
+    planes: [
+      {
+        id: 'nostos',
+        nombre: 'Nostos',
+        descripcion:
+          'Tarjeta de sellos en una página web para lavaderos, barberías, cafés y tiendas. Tus clientes no instalan nada.',
+        precios: [
+          { concepto: 'Por local, sin pago inicial', desde: false, mensual: 29900 },
+          { concepto: 'Si pagas el año completo', desde: false, anual: 299000 },
+        ],
+        nota: 'Sin límite de clientes. Si ya tienes Kairós, son $15.000 al mes de más en lugar de $29.900.',
+      },
+    ],
+  },
+  {
     id: 'whatsapp',
     titulo: 'Ahorra tiempo con respuestas automáticas por WhatsApp',
     planes: [
       {
         id: 'kairos',
         nombre: 'Kairós',
-        descripcion: 'Citas y agendamiento por WhatsApp para barberías y salones de belleza.',
+        descripcion:
+          'Citas por WhatsApp para barberías y salones de belleza. Tu cliente escribe, escoge su hora y la cita queda en tu agenda.',
         precios: [
           { concepto: 'Con hasta 2 barberos o estilistas', desde: false, mensual: 50000 },
           { concepto: 'Por cada barbero o estilista adicional', desde: false, mensual: 20000 },
         ],
-        aviso: {
-          fuerte: 'Todavía no está disponible.',
-          texto: 'Pedir cupo no cuesta nada ni te obliga a contratarlo.',
-        },
-        proximamente: true,
+        nota: 'Sin pago inicial. Lo que Meta cobre por mensajes va aparte, y solo si lo aceptas antes.',
+        demo: 'https://kairos-demo.pharosdev.workers.dev',
       },
       {
         id: 'hermes',
@@ -115,7 +140,7 @@ export const gruposPlanes: readonly GrupoPlanes[] = [
         precios: [
           { concepto: 'WhatsApp Business y agendamiento', desde: true, unico: 150000 },
           {
-            concepto: 'Chatbot con agenda y recordatorios, que responde 24/7',
+            concepto: 'Chatbot con agenda, que responde 24/7',
             desde: true,
             mensual: 60000,
           },

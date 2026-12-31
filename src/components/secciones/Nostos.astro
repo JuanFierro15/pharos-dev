@@ -1,0 +1,153 @@
+---
+// Nostos, la tarjeta de sellos: a un lado, para qué sirve; al otro, cuánto cuesta.
+import AvisoDatos from '../base/AvisoDatos.astro';
+import EnlaceWhatsApp from '../base/EnlaceWhatsApp.astro';
+import Precio from '../base/Precio.astro';
+import type { GrupoPlanes } from '../../lib/planes';
+
+interface Props {
+  grupo: GrupoPlanes;
+}
+const { grupo } = Astro.props;
+const [plan] = grupo.planes;
+---
+
+<section class="nostos grupo" aria-labelledby={`grupo-${grupo.id}`}>
+  <div class="nostos__texto">
+    <h2 id={`grupo-${grupo.id}`} class="nostos__titulo">{grupo.titulo}</h2>
+    <p class="nostos__idea">
+      En cada visita pones un sello desde tu celular. Tu cliente lo descubre con el dedo, ve cuánto
+      le falta para el premio y tiene un motivo para volver.
+    </p>
+  </div>
+
+  <article class="nostos__plan" data-plan={plan.id}>
+    <h3 class="nostos__nombre">{plan.nombre}</h3>
+    <p class="nostos__descripcion">{plan.descripcion}</p>
+    <ul class="nostos__precios">
+      {
+        plan.precios.map((precio) => (
+          <li class="plan__precio">
+            <Precio precio={{ ...precio, concepto: precio.concepto ?? plan.nombre }} />
+            <span class="nostos__concepto">{precio.concepto}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="nostos__nota">{plan.nota}</p>
+    <div class="nostos__acciones plan__accion">
+      <EnlaceWhatsApp plan={plan.nombre} variante="filete" texto={`Pedir el plan ${plan.nombre}`} />
+    </div>
+    <div class="nostos__aviso"><AvisoDatos /></div>
+  </article>
+</section>
+
+<style>
+  /* Un garaje de noche entre los planes: el mar se apaga a todo el ancho. */
+  .nostos {
+    --garaje: #0a171c;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: var(--espacio-7);
+    width: 100%;
+    max-width: var(--ancho-max);
+    margin-inline: auto;
+    padding-block: var(--espacio-9);
+  }
+
+  .nostos::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    left: 50%;
+    width: 100vw;
+    translate: -50% 0;
+    background: linear-gradient(
+      rgb(10 23 28 / 0),
+      var(--garaje) 9rem calc(100% - 9rem),
+      rgb(10 23 28 / 0)
+    );
+  }
+
+  .nostos__texto,
+  .nostos__plan {
+    display: grid;
+    align-content: start;
+    gap: var(--espacio-4);
+  }
+
+  .nostos__titulo {
+    max-width: 14ch;
+    font-size: var(--texto-3xl);
+    color: var(--marmol);
+    text-wrap: balance;
+  }
+
+  .nostos__idea {
+    max-width: 40ch;
+    font-size: var(--texto-lg);
+    font-weight: 500;
+    line-height: 1.55;
+    color: var(--marmol);
+    text-wrap: pretty;
+  }
+
+  .nostos__nombre {
+    font-family: var(--fuente-titulos);
+    font-size: var(--texto-2xl);
+    color: var(--marmol);
+  }
+
+  .nostos__descripcion,
+  .nostos__concepto,
+  .nostos__nota,
+  .nostos__aviso {
+    max-width: 52ch;
+    color: var(--tinta-suave-sobre-oscuro);
+  }
+
+  .nostos__concepto,
+  .nostos__nota {
+    font-size: var(--texto-sm);
+    line-height: 1.5;
+  }
+
+  .nostos__precios {
+    --tam-monto: clamp(2.125rem, 1.8rem + 1.2vw, 2.5rem);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-4) var(--espacio-6);
+    list-style: none;
+    padding: 0;
+  }
+
+  .nostos__precios li {
+    display: grid;
+    gap: var(--espacio-1);
+  }
+
+  .nostos__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-3);
+    margin-block-start: var(--espacio-3);
+  }
+
+  .nostos__aviso {
+    margin-block-start: var(--espacio-3);
+  }
+
+  @media (max-width: 63.99rem) {
+    .nostos__acciones :global(.boton) {
+      flex: 1 1 100%;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .nostos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -56,23 +56,26 @@ Lo que la página puede afirmar, porque es cierto:
 
 ## Capabilities and Constraints
 
-Planes con precio de lanzamiento en COP. Ágora, Hermes, Dédalo y Atenea se muestran como "desde"; Faro, Kairós, Argos y los extras, con precio fijo:
+Planes con precio de lanzamiento en COP. Ágora, Hermes, Dédalo y Atenea se muestran como "desde"; Faro, Nostos, Kairós, Argos y los extras, con precio fijo:
 
 | Plan | Qué incluye | Precio |
 |---|---|---|
 | Faro | Landing page, perfil de Google Maps optimizado y SEO local básico, con dominio y hosting el primer año | $400.000 |
 | Ágora | Tienda en línea | desde $1.200.000, más el plan de la plataforma, que paga el cliente |
-| Kairós (próximamente) | Citas y agendamiento por WhatsApp para barberías y salones de belleza | $50.000/mes con hasta 2 barberos o estilistas; $20.000/mes por cada uno adicional |
-| Hermes | WhatsApp Business y agendamiento; chatbot con agenda y recordatorios | desde $150.000; chatbot desde $60.000/mes, con el montaje cotizado según el negocio |
+| Nostos | Tarjeta de sellos en una página web, sin límite de clientes | $29.900/mes por local; $299.000/año; con Kairós, $15.000/mes de más en lugar de $29.900 |
+| Kairós | Citas y agendamiento por WhatsApp para barberías y salones de belleza | $50.000/mes con hasta 2 barberos o estilistas; $20.000/mes por cada uno adicional |
+| Hermes | WhatsApp Business y agendamiento; chatbot con agenda | desde $150.000; chatbot desde $60.000/mes, con el montaje cotizado según el negocio |
 | Dédalo | Apps y sistemas a la medida (pedidos, inventario, reservas) | desde $1.800.000 |
 | Atenea | Tableros de datos e informes | desde $400.000 |
 | Argos | Mantenimiento y hosting | $35.000/mes |
 | Extras | Menú digital con QR; sección adicional | $150.000; $50.000 |
 
-- **Kairós no está construido.** Se anuncia como «Próximamente» y solo se pide
-  cupo: no se cobra ni se contrata, no va en los datos para Google, y antes de
-  abrirlo hay que publicar una versión nueva de los términos con sus
-  condiciones.
+- **Kairós y Nostos** no tienen pago inicial ni prueba gratis. Un barbero o estilista nuevo se paga desde el mes
+  siguiente, y los mensajes que cobre Meta van aparte y solo si el negocio los
+  acepta antes. Los dos dan 7 días de gracia. Al cancelar el año de Nostos se
+  devuelven por partes iguales los meses que falten.
+- La página no promete recordatorios de citas ni pagos por el chat: ningún
+  plan los tiene hoy.
 - El chatbot de Hermes no tiene precio fijo: se evalúa con cada cliente según
   sus citas y mensajes, y la página lo dice con énfasis.
 - Aclaración visible obligatoria: no se garantiza el primer lugar en Google;
@@ -106,8 +109,8 @@ Marca incompleta que se conserva y se amplía:
   Montserrat; greca fina como separador, rayos dorados en la portada y
   columnas como íconos; mucho espacio en blanco; nada de estatuas ni
   texturas de mármol pesadas.
-- Los planes llevan nombres de la mitología griega (Faro, Ágora, Kairós,
-  Hermes, Dédalo, Atenea, Argos).
+- Los planes llevan nombres de la mitología griega (Faro, Ágora, Nostos,
+  Kairós, Hermes, Dédalo, Atenea, Argos).
 - Voz: cercana y en tuteo, español de Colombia.
 
 ## Evidence on Hand

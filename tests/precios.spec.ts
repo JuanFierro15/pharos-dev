@@ -32,6 +32,9 @@ const DOCUMENTOS: Record<string, Record<Plan['id'], Escribir>> = {
     agora: (nombre, [precio]) => [
       [nombre, `${precio}, más el plan de la plataforma de la tienda, que pagas tú directamente`],
     ],
+    nostos: (nombre, [mes, anual]) => [
+      [nombre, `${mes} por local, o ${anual}; si ya tienes Kairós, $15.000 al mes de más en lugar de $29.900`],
+    ],
     kairos: (nombre, [base, adicional]) => [
       [nombre, `${base} con hasta 2 barberos o estilistas, y ${adicional} por cada uno adicional`],
     ],
@@ -47,6 +50,9 @@ const DOCUMENTOS: Record<string, Record<Plan['id'], Escribir>> = {
     faro: soloPrecio,
     agora: (nombre, [precio]) => [
       [nombre, `${precio}, más el plan de la plataforma, que paga el cliente`],
+    ],
+    nostos: (nombre, [mes, anual]) => [
+      [nombre, `${mes} por local; ${anual}; con Kairós, $15.000/mes de más en lugar de $29.900`],
     ],
     kairos: (nombre, [base, adicional]) => [
       [nombre, `${base} con hasta 2 barberos o estilistas; ${adicional} por cada uno adicional`],
@@ -64,13 +70,13 @@ const DOCUMENTOS: Record<string, Record<Plan['id'], Escribir>> = {
 function filasEsperadas(documento: string): Fila[] {
   // Los términos escriben el mes completo; PRODUCT.md, como la página.
   const escribir = (precio: string) =>
-    documento === 'PRODUCT.md' ? precio : precio.replace('/mes', ' al mes');
+    documento === 'PRODUCT.md' ? precio : precio.replace('/mes', ' al mes').replace('/año', ' al año');
   return [
     ...gruposPlanes
       .flatMap((grupo) => grupo.planes)
       .flatMap((plan) =>
         DOCUMENTOS[documento][plan.id](
-          `${plan.nombre}${plan.proximamente ? ' (próximamente)' : ''}`,
+          plan.nombre,
           plan.precios.map((precio) => escribir(formatearPrecio(precio))),
         ),
       ),
@@ -86,16 +92,16 @@ for (const documento of Object.keys(DOCUMENTOS)) {
 
 test('PR2. Las filas de los términos se leen completas, con su nombre y su precio', () => {
   const filas = filasDe(leer('src/content/legal/terminos/v1.md'));
-  expect(filas).toHaveLength(9);
-  expect(filas[2]).toEqual([
-    'Kairós (próximamente)',
+  expect(filas).toHaveLength(10);
+  expect(filas[3]).toEqual([
+    'Kairós',
     '$50.000 al mes con hasta 2 barberos o estilistas, y $20.000 al mes por cada uno adicional',
   ]);
-  expect(filas[4]).toEqual([
+  expect(filas[5]).toEqual([
     'Hermes con chatbot',
     'desde $60.000 al mes; el montaje se cotiza según tu negocio',
   ]);
-  expect(filas[8]).toEqual(['Extras', '$150.000; $50.000']);
+  expect(filas[9]).toEqual(['Extras', '$150.000; $50.000']);
 });
 
 for (const [cambio, antes, despues] of [
@@ -110,23 +116,31 @@ for (const [cambio, antes, despues] of [
   ['con una cifra sin signo', 'el montaje se cotiza según tu negocio |', 'montaje de 490.000 pesos |'],
   ['sin una fila', '| Argos |', '| Otro |'],
   ['con una fila repetida', '| Hermes | WhatsApp', '| Hermes | Chatbot | desde $490.000 |\n| Hermes | WhatsApp'],
-  ['con Kairós sin «(próximamente)»', '| Kairós (próximamente) |', '| Kairós |'],
-  ['con otro plan «(próximamente)»', '| Faro |', '| Faro (próximamente) |'],
+  ['con otro precio del año', '$299.000 al año;', '$290.000 al año;'],
+  ['con un plan «(próximamente)»', '| Kairós |', '| Kairós (próximamente) |'],
 ]) {
   test(`PR3. Los términos ${cambio} ya no coinciden con la página`, () => {
     const documento = 'src/content/legal/terminos/v1.md';
     const texto = leer(documento);
     expect(texto.split(antes)).toHaveLength(2);
     const filas = filasDe(texto.replace(antes, () => despues));
-    expect(filas.length).toBeGreaterThanOrEqual(9);
+    expect(filas.length).toBeGreaterThanOrEqual(10);
     expect(filas).not.toEqual(filasEsperadas(documento));
   });
 }
 
-test('PR4. Solo el plan que falta por construir está marcado como próximo', () => {
-  const proximos = gruposPlanes
-    .flatMap((grupo) => grupo.planes)
-    .filter((plan) => plan.proximamente)
-    .map((plan) => plan.id);
-  expect(proximos).toEqual(['kairos']);
+test('PR4. El precio con Kairós es el mismo en la página y en los documentos', () => {
+  const frase = /\$15\.000(?: al |\/)mes de más en lugar de \$29\.900/;
+  const nostos = gruposPlanes.flatMap((grupo) => grupo.planes).find((plan) => plan.id === 'nostos');
+  expect(nostos?.nota).toMatch(frase);
+  for (const documento of Object.keys(DOCUMENTOS)) expect(leer(documento)).toMatch(frase);
+});
+
+test('PR5. Nada promete ya recordatorios ni un plan que no se vende', () => {
+  const textos = [
+    JSON.stringify(gruposPlanes),
+    leer('src/content/legal/terminos/v1.md'),
+    leer('src/lib/formulario.json'),
+  ].join('\n');
+  expect(textos).not.toMatch(/recordatorio|próximamente|pedir cupo/i);
 });

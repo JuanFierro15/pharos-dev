@@ -151,7 +151,7 @@ test('CO4. Sin JavaScript, los botones de WhatsApp abren el chat', async ({ brow
     const page = await contexto.newPage();
     await page.goto('/');
     const botones = page.locator('main a.boton[href^="https://wa.me/"]');
-    await expect(botones).toHaveCount(9);
+    await expect(botones).toHaveCount(10);
     for (const boton of [botones.first(), botones.nth(1), botones.last()]) {
       const [nueva] = await Promise.all([contexto.waitForEvent('page'), boton.click()]);
       await nueva.waitForLoadState();
@@ -191,13 +191,13 @@ for (const [ancho, alto] of [[360, 640], [390, 844], [820, 1180], [1366, 768]]) 
               })),
           GRUPOS,
         );
-        // Portada, siete planes, Contacto (botón y correo) y pie (WhatsApp y correo).
-        if (ruta === '/') expect(enlaces).toHaveLength(12);
+        // Portada, ocho planes, Contacto (botón y correo) y pie (WhatsApp y correo).
+        if (ruta === '/') expect(enlaces).toHaveLength(13);
         expect(enlaces.length, ruta).toBeGreaterThan(0);
         expect(enlaces.filter(({ avisos }) => avisos !== 1), `sin su aviso en ${ruta}`).toEqual([]);
 
         const avisos = page.locator('.aviso-datos');
-        if (ruta === '/') await expect(avisos).toHaveCount(7);
+        if (ruta === '/') await expect(avisos).toHaveCount(8);
         for (const aviso of await avisos.all()) {
           await expect(aviso).toHaveText(
             'Al escribirnos, usaremos tu nombre, tu número y lo que nos cuentes para responderte y cotizar. Puedes conocer, corregir o borrar tus datos. Política: tratamiento de datos personales.',

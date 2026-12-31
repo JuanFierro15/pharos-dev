@@ -5,7 +5,7 @@ import { formatearPrecio } from '../src/lib/planes.ts';
 // Pruebas del SEO local: JSON-LD del negocio, descripción, íconos y formato de precios.
 
 const DESCRIPCION =
-  'Páginas web, perfil de Google Maps, WhatsApp con agenda y sistemas a la medida para negocios en Neiva y toda Colombia. Precios a la vista desde $150.000.';
+  'Páginas web, Google Maps, citas por WhatsApp, tarjeta de sellos y sistemas a la medida para negocios en Neiva y toda Colombia. Con el precio a la vista.';
 
 const JSON_LD_ESPERADO = {
   '@context': 'https://schema.org',
@@ -46,6 +46,66 @@ const JSON_LD_ESPERADO = {
     },
     {
       '@type': 'Offer',
+      name: 'Nostos: Por local, sin pago inicial',
+      description:
+        'Tarjeta de sellos en una página web para lavaderos, barberías, cafés y tiendas. Tus clientes no instalan nada.',
+      itemOffered: { '@type': 'Service', name: 'Nostos: Por local, sin pago inicial' },
+      priceSpecification: [
+        {
+          '@type': 'UnitPriceSpecification',
+          price: 29900,
+          priceCurrency: 'COP',
+          referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' },
+        },
+      ],
+    },
+    {
+      '@type': 'Offer',
+      name: 'Nostos: Si pagas el año completo',
+      description:
+        'Tarjeta de sellos en una página web para lavaderos, barberías, cafés y tiendas. Tus clientes no instalan nada.',
+      itemOffered: { '@type': 'Service', name: 'Nostos: Si pagas el año completo' },
+      priceSpecification: [
+        {
+          '@type': 'UnitPriceSpecification',
+          price: 299000,
+          priceCurrency: 'COP',
+          referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'ANN' },
+        },
+      ],
+    },
+    {
+      '@type': 'Offer',
+      name: 'Kairós: Con hasta 2 barberos o estilistas',
+      description:
+        'Citas por WhatsApp para barberías y salones de belleza. Tu cliente escribe, escoge su hora y la cita queda en tu agenda.',
+      itemOffered: { '@type': 'Service', name: 'Kairós: Con hasta 2 barberos o estilistas' },
+      priceSpecification: [
+        {
+          '@type': 'UnitPriceSpecification',
+          price: 50000,
+          priceCurrency: 'COP',
+          referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' },
+        },
+      ],
+    },
+    {
+      '@type': 'Offer',
+      name: 'Kairós: Por cada barbero o estilista adicional',
+      description:
+        'Citas por WhatsApp para barberías y salones de belleza. Tu cliente escribe, escoge su hora y la cita queda en tu agenda.',
+      itemOffered: { '@type': 'Service', name: 'Kairós: Por cada barbero o estilista adicional' },
+      priceSpecification: [
+        {
+          '@type': 'UnitPriceSpecification',
+          price: 20000,
+          priceCurrency: 'COP',
+          referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' },
+        },
+      ],
+    },
+    {
+      '@type': 'Offer',
       name: 'Hermes: WhatsApp Business y agendamiento',
       description: 'WhatsApp con agenda o chatbot para restaurantes, tiendas y otros negocios.',
       itemOffered: { '@type': 'Service', name: 'Hermes: WhatsApp Business y agendamiento' },
@@ -55,11 +115,11 @@ const JSON_LD_ESPERADO = {
     },
     {
       '@type': 'Offer',
-      name: 'Hermes: Chatbot con agenda y recordatorios, que responde 24/7',
+      name: 'Hermes: Chatbot con agenda, que responde 24/7',
       description: 'WhatsApp con agenda o chatbot para restaurantes, tiendas y otros negocios.',
       itemOffered: {
         '@type': 'Service',
-        name: 'Hermes: Chatbot con agenda y recordatorios, que responde 24/7',
+        name: 'Hermes: Chatbot con agenda, que responde 24/7',
       },
       priceSpecification: [
         {
@@ -132,7 +192,7 @@ function capturarError(fn: () => unknown): Error {
   return capturado as Error;
 }
 
-test('P1. El inicio tiene un solo JSON-LD con el negocio local y las nueve ofertas', async ({
+test('P1. El inicio tiene un solo JSON-LD con el negocio local y las trece ofertas', async ({
   page,
 }) => {
   await page.goto('/');
@@ -217,6 +277,7 @@ test('P5. formatearPrecio da el texto exacto de cada combinación de precio', ()
   expect(formatearPrecio({ desde: false, unico: 400000 })).toBe('$400.000');
   expect(formatearPrecio({ desde: true, unico: 1200000 })).toBe('desde $1.200.000');
   expect(formatearPrecio({ desde: false, mensual: 35000 })).toBe('$35.000/mes');
+  expect(formatearPrecio({ desde: false, anual: 299000 })).toBe('$299.000/año');
   expect(formatearPrecio({ desde: true, unico: 490000, mensual: 120000 })).toBe(
     'desde $490.000 + $120.000/mes',
   );
@@ -228,7 +289,7 @@ test('P5. formatearPrecio da el texto exacto de cada combinación de precio', ()
 
 test('P6. formatearPrecio lanza Error ante montos inválidos o ausentes y nombra el concepto', () => {
   const sinMontos = capturarError(() => formatearPrecio({ desde: false }));
-  expect(sinMontos.message).toContain('debe tener "unico" o "mensual"');
+  expect(sinMontos.message).toContain('debe tener "unico", "mensual" o "anual"');
 
   const sinMontosConConcepto = capturarError(() =>
     formatearPrecio({ desde: true, concepto: 'WhatsApp Business y agendamiento' }),
@@ -238,11 +299,11 @@ test('P6. formatearPrecio lanza Error ante montos inválidos o ausentes y nombra
   const negativo = capturarError(() =>
     formatearPrecio({
       desde: false,
-      concepto: 'Chatbot con agenda y recordatorios, que responde 24/7',
+      concepto: 'Chatbot con agenda, que responde 24/7',
       unico: -1,
     }),
   );
-  expect(negativo.message).toContain('Chatbot con agenda y recordatorios, que responde 24/7');
+  expect(negativo.message).toContain('Chatbot con agenda, que responde 24/7');
   expect(negativo.message).toContain('unico');
   expect(negativo.message).toContain('-1');
 

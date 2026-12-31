@@ -367,7 +367,7 @@ Lo que se recibe, encima del nombre de cada plan principal: un escenario de
 584:400 (350:262 en el celular) con una foto del faro de fondo y, encima, la
 página de muestra o un dibujo en HTML de la tienda, el chat, los pedidos o el
 tablero. Todas miden lo mismo. Lo inventado se rotula debajo con "Ejemplo
-de…" y sus cuentas cuadran; la de un plan sin construir habla en futuro. Es una
+de…" y sus cuentas cuadran. Es una
 ilustración: se describe en texto, nada recibe el foco y sus precios no van a
 los buscadores. Carga cuando está a media pantalla de verse. Argos y los extras
 van sin muestra, porque pesan menos que los planes principales.

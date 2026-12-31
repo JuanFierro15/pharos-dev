@@ -7,7 +7,7 @@ import { medirContraste } from './ayudas/contraste.ts';
 const MUESTRAS = [
   { plan: 'faro', pie: 'Barbería Bahareque, nuestro sitio de muestra' },
   { plan: 'agora', pie: 'Ejemplo de una tienda, con productos inventados' },
-  { plan: 'kairos', pie: 'Ejemplo de cómo se pedirá una cita' },
+  { plan: 'kairos', pie: 'Ejemplo de una cita pedida con Kairós' },
   { plan: 'hermes', pie: 'Ejemplo de una conversación con el chatbot' },
   { plan: 'dedalo', pie: 'Ejemplo de un sistema de pedidos' },
   { plan: 'atenea', pie: 'Ejemplo de un tablero, con datos inventados' },
@@ -58,7 +58,10 @@ test('M2. En las muestras nada recibe el foco y sus precios inventados no salen 
 test('M7. En los chats, que son el celular del cliente, lo suyo va a la derecha', async ({ page }) => {
   await page.goto('/');
   await recorrer(page);
-  for (const plan of ['kairos', 'hermes']) {
+  for (const [plan, orden] of [
+    ['kairos', ['derecha', 'izquierda', 'izquierda']],
+    ['hermes', ['derecha', 'izquierda', 'derecha', 'izquierda']],
+  ] as const) {
     const lados = await page.locator(`[data-plan="${plan}"] .charla__mensajes`).evaluate((chat) => {
       const caja = chat.getBoundingClientRect();
       return [...chat.children].map((globo) => {
@@ -66,7 +69,7 @@ test('M7. En los chats, que son el celular del cliente, lo suyo va a la derecha'
         return left - caja.left > caja.right - right ? 'derecha' : 'izquierda';
       });
     });
-    expect(lados, plan).toEqual(['derecha', 'izquierda', 'derecha', 'izquierda']);
+    expect(lados, plan).toEqual(orden);
   }
 });
 
