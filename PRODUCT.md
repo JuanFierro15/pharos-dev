@@ -62,7 +62,7 @@ Planes con precio de lanzamiento en COP. Ágora, Hermes, Dédalo y Atenea se mue
 |---|---|---|
 | Faro | Landing page, perfil de Google Maps optimizado y SEO local básico, con dominio y hosting el primer año | $400.000 |
 | Ágora | Tienda en línea | desde $1.200.000, más el plan de la plataforma, que paga el cliente |
-| Nostos | Tarjeta de sellos en una página web, sin límite de clientes | $29.900/mes por local; $299.000/año; con Kairós, $15.000/mes de más en lugar de $29.900 |
+| Nostos | Tarjeta de sellos en una página web, sin límite de clientes | $29.900/mes por local; $299.000/año; con Kairós, $15.000/mes |
 | Kairós | Citas y agendamiento por WhatsApp para barberías y salones de belleza | $50.000/mes con hasta 2 barberos o estilistas; $20.000/mes por cada uno adicional |
 | Hermes | WhatsApp Business y agendamiento; chatbot con agenda | desde $150.000; chatbot desde $60.000/mes, con el montaje cotizado según el negocio |
 | Dédalo | Apps y sistemas a la medida (pedidos, inventario, reservas) | desde $1.800.000 |

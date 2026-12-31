@@ -113,7 +113,7 @@ export const gruposPlanes: readonly GrupoPlanes[] = [
           { concepto: 'Por local, sin pago inicial', desde: false, mensual: 29900 },
           { concepto: 'Si pagas el año completo', desde: false, anual: 299000 },
         ],
-        nota: 'Sin límite de clientes. Si ya tienes Kairós, son $15.000 al mes de más en lugar de $29.900.',
+        nota: 'Sin límite de clientes. Si ya tienes Kairós, son $15.000 al mes.',
       },
     ],
   },

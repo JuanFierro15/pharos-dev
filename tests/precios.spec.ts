@@ -33,7 +33,7 @@ const DOCUMENTOS: Record<string, Record<Plan['id'], Escribir>> = {
       [nombre, `${precio}, más el plan de la plataforma de la tienda, que pagas tú directamente`],
     ],
     nostos: (nombre, [mes, anual]) => [
-      [nombre, `${mes} por local, o ${anual}; si ya tienes Kairós, $15.000 al mes de más en lugar de $29.900`],
+      [nombre, `${mes} por local, o ${anual}; si ya tienes Kairós, $15.000 al mes`],
     ],
     kairos: (nombre, [base, adicional]) => [
       [nombre, `${base} con hasta 2 barberos o estilistas, y ${adicional} por cada uno adicional`],
@@ -52,7 +52,7 @@ const DOCUMENTOS: Record<string, Record<Plan['id'], Escribir>> = {
       [nombre, `${precio}, más el plan de la plataforma, que paga el cliente`],
     ],
     nostos: (nombre, [mes, anual]) => [
-      [nombre, `${mes} por local; ${anual}; con Kairós, $15.000/mes de más en lugar de $29.900`],
+      [nombre, `${mes} por local; ${anual}; con Kairós, $15.000/mes`],
     ],
     kairos: (nombre, [base, adicional]) => [
       [nombre, `${base} con hasta 2 barberos o estilistas; ${adicional} por cada uno adicional`],
@@ -130,7 +130,7 @@ for (const [cambio, antes, despues] of [
 }
 
 test('PR4. El precio con Kairós es el mismo en la página y en los documentos', () => {
-  const frase = /\$15\.000(?: al |\/)mes de más en lugar de \$29\.900/;
+  const frase = /Kairós,(?: son)? \$15\.000(?: al |\/)mes/;
   const nostos = gruposPlanes.flatMap((grupo) => grupo.planes).find((plan) => plan.id === 'nostos');
   expect(nostos?.nota).toMatch(frase);
   for (const documento of Object.keys(DOCUMENTOS)) expect(leer(documento)).toMatch(frase);

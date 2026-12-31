@@ -164,7 +164,7 @@ test('S3. Los ocho planes y los extras muestran sus textos y precios exactos', a
     /^\s*\$299\.000\/año\s*Si pagas el año completo\s*$/,
   ]);
   await expect(nostos).toContainText(
-    'Sin límite de clientes. Si ya tienes Kairós, son $15.000 al mes de más en lugar de $29.900.',
+    'Sin límite de clientes. Si ya tienes Kairós, son $15.000 al mes.',
   );
 
   const hermes = bloquePlan(page, 'Hermes');
