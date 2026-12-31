@@ -24,6 +24,13 @@ const [carpeta] = process.argv.slice(2);
 if (!carpeta) throw new Error('Falta la carpeta de Nostos: npm run escenas -- <carpeta>');
 const nostos = path.resolve(carpeta);
 const commit = execFileSync('git', ['-C', nostos, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+// El encabezado nombra ese commit: con cambios sin confirmar, sería otro código.
+const cambios = execFileSync(
+  'git',
+  ['-C', nostos, 'status', '--porcelain', '--', 'src/pagina/escenas', 'public/escenas'],
+  { encoding: 'utf8' },
+).trimEnd();
+if (cambios) throw new Error(`En Nostos hay cambios sin confirmar:\n${cambios}`);
 const deEscena = (escena) => path.join(nostos, 'src', 'pagina', 'escenas', `${escena}.ts`);
 const pedidos = ESCENAS.flatMap((escena) => [
   deEscena(escena),

@@ -12,6 +12,17 @@ const FOTOS = ['1-4', '1-2', '3-4', 'premio'];
 export const fotoDe = (escena: NombreEscena, sellos: number) =>
   `/escenas/${escena}/${FOTOS[sellos - 1]}.webp`;
 
+const VEHICULOS = { moto: 'Una moto deportiva', carro: 'Una camioneta' };
+const LAVADAS = [
+  'cubierta de barro, con la primera parte ya lavada',
+  'con barro, lavada hasta la mitad',
+  'casi limpia, con barro en la última parte',
+  'limpia y brillante',
+];
+/** Lo que se ve en la foto, para quien usa lector de pantalla. */
+export const descripcionDe = (escena: NombreEscena, sellos: number) =>
+  `${VEHICULOS[escena]} ${LAVADAS[sellos - 1]}.`;
+
 /** Los modelos llevan licencia CC BY: el crédito, con sus enlaces, es obligatorio. */
 export const escenas: Record<
   NombreEscena,

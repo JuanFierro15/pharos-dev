@@ -8,6 +8,7 @@ import Precio from '../base/Precio.astro';
 import type { GrupoPlanes } from '../../lib/planes';
 import {
   AL_EMPEZAR,
+  descripcionDe,
   escenas,
   fotoDe,
   TOTAL,
@@ -45,7 +46,7 @@ const licencia = 'https://creativecommons.org/licenses/by/4.0/deed.es';
       <img
         data-foto
         src={fotoDe(primera, AL_EMPEZAR)}
-        alt="Una moto deportiva cubierta de barro, con la primera parte ya lavada."
+        alt={descripcionDe(primera, AL_EMPEZAR)}
         width="960"
         height="1280"
         loading="lazy"
@@ -129,7 +130,7 @@ const licencia = 'https://creativecommons.org/licenses/by/4.0/deed.es';
 </section>
 
 <script>
-  import { AL_EMPEZAR, fotoDe, TOTAL, type NombreEscena } from '../../lib/nostos/demo';
+  import { AL_EMPEZAR, descripcionDe, fotoDe, TOTAL, type NombreEscena } from '../../lib/nostos/demo';
   import type { EscenaViva } from '../../lib/nostos/escenas.js';
 
   const raiz = document.querySelector<HTMLElement>('[data-nostos]')!;
@@ -145,6 +146,15 @@ const licencia = 'https://creativecommons.org/licenses/by/4.0/deed.es';
   // La escena lo pide apenas carga, y con un toque reciente load() se salta el
   // preload="none". Sin él, el video llega solo al completar la tarjeta.
   puesto.video.load = () => {};
+  // Sin red queda la última foto que llegó, no una rota. La copia la mantiene en
+  // memoria, para no volver a pedirla.
+  const llego = new Image();
+  const guarda = () => (llego.src = puesto.foto.src);
+  if (puesto.foto.complete && puesto.foto.naturalWidth) guarda();
+  puesto.foto.addEventListener('load', guarda);
+  puesto.foto.addEventListener('error', () => {
+    if (llego.src && puesto.foto.src !== llego.src) puesto.foto.src = llego.src;
+  });
   const boton = una<HTMLButtonElement>('boton');
   const estado = una('estado');
   const casillas = raiz.querySelectorAll('.nostos__sellos li');
@@ -165,6 +175,7 @@ const licencia = 'https://creativecommons.org/licenses/by/4.0/deed.es';
   /** `puestos` va por delante de `sellos` mientras el último se está lavando. */
   function pinta(texto: string, puestos = sellos) {
     casillas.forEach((casilla, i) => casilla.classList.toggle('puesto', i < TOTAL ? i < puestos : gano()));
+    puesto.foto.alt = descripcionDe(escena, sellos);
     estado.textContent = texto;
     boton.textContent = gano() ? 'Empezar otra tarjeta' : 'Poner un sello';
     boton.setAttribute('aria-disabled', String(ocupada));
@@ -234,6 +245,8 @@ const licencia = 'https://creativecommons.org/licenses/by/4.0/deed.es';
   }
 
   boton.addEventListener('click', () => void pone());
+  // Con el teclado, la pista se esconde al usarla: el foco pasa al botón.
+  puesto.pista.addEventListener('click', (evento) => evento.detail === 0 && boton.focus());
   // Antes de empezar, tocar la foto también pone el sello.
   puesto.caja.addEventListener('click', () => !viva && void pone());
 
@@ -248,10 +261,6 @@ const licencia = 'https://creativecommons.org/licenses/by/4.0/deed.es';
       sellos = AL_EMPEZAR;
       raiz.dataset.escena = escena;
       puesto.foto.src = fotoDe(escena, sellos);
-      puesto.foto.alt =
-        escena === 'moto'
-          ? 'Una moto deportiva cubierta de barro, con la primera parte ya lavada.'
-          : 'Una camioneta cubierta de barro, con la primera parte ya lavada.';
       for (const credito of raiz.querySelectorAll<HTMLElement>('[data-credito]')) {
         credito.hidden = credito.dataset.credito !== escena;
       }

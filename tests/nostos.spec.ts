@@ -28,8 +28,11 @@ async function lavar(page: Page, texto: string) {
   await expect(boton(page)).toHaveAttribute('aria-disabled', 'false', { timeout: 15_000 });
 }
 
-async function lavarTodo(page: Page) {
-  for (const texto of [EN_DOS, EN_DOS.replace('2', '3'), AL_COMPLETAR]) await lavar(page, texto);
+async function lavarTodo(page: Page, { esperarPremio = true } = {}) {
+  for (const texto of [EN_DOS, EN_DOS.replace('2', '3')]) await lavar(page, texto);
+  if (esperarPremio) return lavar(page, AL_COMPLETAR);
+  await boton(page).click();
+  await expect(estado(page)).toHaveText(AL_COMPLETAR, { timeout: 15_000 });
 }
 
 test.describe('en el celular', () => {
@@ -55,12 +58,18 @@ test.describe('en el celular', () => {
       await expect(page.locator('[data-credito]:visible')).toHaveCount(1);
       await expect(page.locator(`[data-credito="${id}"] a`)).toHaveCount(2);
 
+      const foto = page.locator('[data-foto]');
+      const vehiculo = { Moto: 'Una moto deportiva', Carro: 'Una camioneta' }[escena];
+      await expect(foto).toHaveAttribute('alt', `${vehiculo} cubierta de barro, con la primera parte ya lavada.`);
       await lavar(page, EN_DOS);
+      await expect(foto).toHaveAttribute('alt', `${vehiculo} con barro, lavada hasta la mitad.`);
       await expect(page.locator('[data-lienzo]')).toHaveClass(/\bver\b/);
       await lavar(page, EN_DOS.replace('2', '3'));
+      await expect(foto).toHaveAttribute('alt', `${vehiculo} casi limpia, con barro en la última parte.`);
       expect(pedidas.filter((ruta) => ruta.endsWith('.mp4')), 'el video, solo al completar').toEqual([]);
       await lavar(page, AL_COMPLETAR);
       await expect(puestos(page)).toHaveCount(5);
+      await expect(foto).toHaveAttribute('alt', `${vehiculo} limpia y brillante.`);
       await expect.poll(() => pedidas.some((ruta) => ruta === `/escenas/${id}/premio.mp4`)).toBe(true);
 
       // Otra tarjeta desde el principio, sin volver a cargar.
@@ -133,6 +142,18 @@ test.describe('en el celular', () => {
     await expect(page.locator('[data-foto]')).toHaveAttribute('src', '/escenas/moto/1-2.webp');
   });
 
+  test('N11. Si se cae la red, la tarjeta avanza con la última foto que llegó', async ({ page }) => {
+    await page.goto('/');
+    await acercarse(page);
+    const foto = page.locator('[data-foto]');
+    const seVe = () => foto.evaluate((nodo: HTMLImageElement) => nodo.complete && nodo.naturalWidth > 0);
+    await expect.poll(seVe).toBe(true);
+    await page.context().setOffline(true);
+    await lavar(page, EN_DOS);
+    await expect(foto).toHaveAttribute('src', /\/escenas\/moto\/1-4\.webp$/);
+    await expect.poll(seVe).toBe(true);
+  });
+
   test('N5. Cambiar de escena a mitad del lavado empieza otra tarjeta, y un doble toque pone un solo sello', async ({
     page,
   }) => {
@@ -149,6 +170,31 @@ test.describe('en el celular', () => {
     await expect(puestos(page)).toHaveCount(2);
     await expect(estado(page)).toHaveText(EN_DOS);
   });
+
+  test('N10. Cambiar de escena durante el video del premio no tapa el lavado nuevo', async ({ page }) => {
+    test.slow();
+    // En un equipo lento el video no arranca y queda la foto. Aquí arranca siempre.
+    await page.addInitScript(() => {
+      HTMLMediaElement.prototype.play = () => Promise.resolve();
+    });
+    await page.goto('/');
+    await acercarse(page);
+    await lavarTodo(page, { esperarPremio: false });
+    await expect(page.locator('[data-video]')).toHaveClass(/\bver\b/, { timeout: 15_000 });
+    await opcion(page, 'Carro').check();
+    await boton(page).click();
+    // Desde aquí la caja es del carro: la escena de la moto ya se cerró.
+    await caja(page).evaluate((nodo) => {
+      new MutationObserver(() => {
+        if (nodo.classList.contains('con-premio')) nodo.setAttribute('data-tapada', '');
+      }).observe(nodo, { attributeFilter: ['class'] });
+    });
+    // El temporizador de la moto vence antes de 3 s.
+    await page.waitForTimeout(4000);
+    await expect(caja(page)).not.toHaveAttribute('data-tapada');
+    await expect(estado(page)).toHaveText(EN_DOS, { timeout: 15_000 });
+    await expect(caja(page)).not.toHaveClass(/con-premio/);
+  });
 });
 
 test('N6. Con el teclado se pone el sello, se conserva el foco y se cambia de escena', async ({ page }) => {
@@ -158,6 +204,14 @@ test('N6. Con el teclado se pone el sello, se conserva el foco y se cambia de es
   await page.keyboard.press('Enter');
   await expect(estado(page)).toHaveText(EN_DOS, { timeout: 15_000 });
   await expect(boton(page)).toBeFocused();
+  // También si se enjuaga con el teclado, aunque ese botón se esconda.
+  await page.keyboard.press('Enter');
+  const pista = page.locator('[data-pista]');
+  await expect(pista).toHaveClass(/\bver\b/, { timeout: 15_000 });
+  await pista.focus();
+  await page.keyboard.press('Enter');
+  await expect(boton(page)).toBeFocused();
+  await expect(estado(page)).toHaveText(EN_DOS.replace('2', '3'), { timeout: 15_000 });
   await page.keyboard.press('Shift+Tab');
   await expect(opcion(page, 'Moto')).toBeFocused();
   await page.keyboard.press('ArrowRight');
