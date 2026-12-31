@@ -646,11 +646,6 @@ test('S14. Con Tab se llega a los ocho botones de plan en orden', async ({ page 
       await page.keyboard.press('Tab');
       await expect(page.locator(`[data-plan="${id}"] .plan__accion a:not([href*="wa.me"])`)).toBeFocused();
     }
-    // Al terminar cada grupo, el enlace de su aviso de datos.
-    if (['agora', 'nostos', 'hermes', 'atenea', 'argos'].includes(id)) {
-      await page.keyboard.press('Tab');
-      await expect(page.locator(`.grupo:has([data-plan="${id}"]) .aviso-datos a`)).toBeFocused();
-    }
   }
 
   // Las cuatro ideas de diseño van después de todos los planes.

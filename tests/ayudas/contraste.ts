@@ -5,10 +5,8 @@ import sharp from 'sharp';
  * Compara cada renglón de texto de esas zonas con el píxel menos favorable de lo
  * que tiene detrás. Devuelve cuántos renglones midió y los que no llegan a su
  * mínimo (4.5:1, o 3:1 en letra grande). Las imágenes ya deben estar cargadas.
- * Con `soloPantalla` captura lo visible: la página completa cambia el tamaño de la
- * ventana, y con eso la portada realista vuelve a la pintada.
  */
-export async function medirContraste(page: Page, selectores: string[], soloPantalla = false) {
+export async function medirContraste(page: Page, selectores: string[]) {
   // Se anota dónde va cada renglón y su color, se esconde el texto y se
   // compara con cada píxel que queda detrás.
   const renglones = await page.evaluate((zonas) => {
@@ -41,7 +39,7 @@ export async function medirContraste(page: Page, selectores: string[], soloPanta
     return lista;
   }, selectores);
 
-  const { data, info } = await sharp(await page.screenshot({ fullPage: !soloPantalla }))
+  const { data, info } = await sharp(await page.screenshot({ fullPage: true }))
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
