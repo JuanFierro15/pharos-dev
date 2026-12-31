@@ -304,12 +304,9 @@ filas alineadas.
 
 ### Aviso de datos
 Lo que se le informa a quien va a escribir por WhatsApp o por correo, en
-`texto-xs`, con el enlace a la política. Va una vez por grupo de enlaces: en la
-portada, al final de cada grupo de planes, en Contacto y en el pie. Todo enlace
-nuevo para escribir necesita uno al lado. En la portada nunca tapa el faro: lleva
-fondo de mármol, como "Ver planes"; en un celular alto va a la izquierda de la
-linterna, sin fondo, y en uno más bajo, al pie de la pantalla, sobre el mar. El
-foco rodea solo las palabras del enlace, no su área para el dedo.
+`texto-xs`, con el enlace a la política. Va una sola vez en todo el sitio: en
+Contacto, debajo del teléfono y el correo. Repetido junto a cada botón saturaba
+la página. El foco rodea solo las palabras del enlace, no su área para el dedo.
 
 ### Navigation
 Logo (marca más "PHAROS DEV", con "DEV" en Bronce) a la izquierda y cuatro
@@ -332,8 +329,8 @@ dos fotos, una de día y otra de noche, y la cámara va de una a la otra. En
 reposo solo se mueve el agua. Al bajar se va el texto, la cámara se acerca al
 faro, cae la noche y el haz cruza el mar hasta el azul de Planes. El resto de la
 página sigue con recortes de las mismas fotos. "Pausar el agua" va abajo a la
-izquierda (a la derecha si la pantalla horizontal mide 50rem de alto o menos), en
-todo el recorrido, sobre Azul noche con transparencia; en vertical es solo el icono, con área táctil de 44 px. No usa Oro
+izquierda, en todo el recorrido, sobre Azul noche con
+transparencia; en vertical es solo el icono, con área táctil de 44 px. No usa Oro
 luz, que es de la linterna y de WhatsApp.
 
 ### Plano suelto
