@@ -177,7 +177,9 @@ for (const [ancho, alto] of [[360, 640], [390, 844], [820, 1180], [1366, 768]]) 
       const rutas = paginas()
         .filter(({ html }) => /wa\.me|mailto:/.test(html))
         .map(({ ruta }) => `/${ruta.replace(/index\.html$/, '')}`);
-      expect(rutas).toEqual(expect.arrayContaining(['/', '/legal/terminos/', '/legal/datos-personales/', '/legal/datos-personales/2026-12-19/']));
+      expect(rutas).toEqual(expect.arrayContaining(['/', '/legal/terminos/', '/legal/datos-personales/']));
+      // También la página de esa versión, que va con su fecha.
+      expect(rutas.filter((ruta) => /^\/legal\/datos-personales\/\d{4}-\d{2}-\d{2}\/$/.test(ruta))).not.toEqual([]);
       for (const ruta of rutas) {
         await page.goto(ruta);
         const enlaces = await page.locator(ESCRIBIR).evaluateAll(

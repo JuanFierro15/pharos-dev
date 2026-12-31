@@ -300,23 +300,24 @@ test('da la huella escrita a mano para v2.md con LF y con CRLF', () => {
   );
 });
 
-test('con el origen real y la fecha 2026-12-19 da los cinco documentos en versión 1', () => {
+test('con el origen real da los cinco documentos en versión 1, cada uno con la vigencia de su archivo', () => {
   const dir = temporal();
   const salida = path.join(dir, 'real.json');
-  const resultado = correr(['--fecha', '2026-12-19', '--salida', salida]);
+  const vigencia = (documento: string) =>
+    /^vigencia: (\d{4}-\d{2}-\d{2})\r?$/m.exec(
+      readFileSync(path.join(raiz, 'src', 'content', 'legal', documento, 'v1.md'), 'utf8'),
+    )![1];
+  const documentos = ['aviso-privacidad', 'cookies', 'datos-personales', 'reembolso', 'terminos'];
+  // Un borrador corregido cambia su vigencia: se mira el día en que ya rigen todos.
+  const fecha = documentos.map(vigencia).sort().at(-1)!;
+  const resultado = correr(['--fecha', fecha, '--salida', salida]);
   expect(resultado.codigo).toBe(0);
   const datos = leerSalida(salida);
-  expect(datos.fecha).toBe('2026-12-19');
-  expect(Object.keys(datos.documentos).sort()).toEqual([
-    'aviso-privacidad',
-    'cookies',
-    'datos-personales',
-    'reembolso',
-    'terminos',
-  ]);
-  for (const documento of Object.values(datos.documentos)) {
+  expect(datos.fecha).toBe(fecha);
+  expect(Object.keys(datos.documentos).sort()).toEqual(documentos);
+  for (const [id, documento] of Object.entries(datos.documentos)) {
     expect(documento.version).toBe(1);
-    expect(documento.vigencia).toBe('2026-12-19');
+    expect(documento.vigencia).toBe(vigencia(id));
     expect(documento.borrador).toBe(true);
     expect(documento.huella).toMatch(/^[0-9a-f]{64}$/);
   }
