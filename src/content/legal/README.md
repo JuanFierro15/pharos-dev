@@ -50,8 +50,12 @@ src/content/legal/
   comentario y sin valores de varias líneas (`>` o `|`). Si no, el build se
   detiene.
 - **Marcas:**
-  - `[[PENDIENTE: …]]`: un dato que falta y que la ley pide (cédula o NIT,
-    dirección). La demo puede mostrarlas; el sitio final no.
+  - `[[PENDIENTE: …]]`: un dato que falta y que la ley pide. La demo puede
+    mostrarlas; el sitio final no.
+  - Las marcas de las dos cédulas y de la dirección se quedan en el archivo: su
+    dato se pone al compilar, y la huella es la del texto completo. No cambies
+    su texto sin cambiarlo también en `src/lib/datos-legales.ts`, y nunca
+    escribas el dato aquí. Está en `docs/datos-legales.md`.
   - `[[EJEMPLO: …]]`: una condición comercial propuesta, para que Juan la
     confirme o la corrija en un borrador.
   - El freno es `npm run build:final`: falla si alguna versión que se va a
@@ -60,14 +64,13 @@ src/content/legal/
     alguna de las dos marcas (sin distinguir mayúsculas). Las versiones con
     vigencia futura no se publican ni cuentan.
 - **La versión vigente se decide al compilar.** El día en que entra en vigor
-  una versión nueva hay que volver a compilar el sitio y regenerar
-  `servidor/privado/vigentes.json` con `node scripts/vigentes.mjs`, y subir los
-  dos juntos. Si no, el servidor rechaza los envíos con "Recarga la página: el
+  una versión nueva hay que volver a armar todo con `npm run paquete`, que
+  compila el sitio y regenera `servidor/privado/vigentes.json`, y subir los dos
+  juntos. Si no, el servidor rechaza los envíos con "Recarga la página: el
   documento cambió.".
 - **Subida en binario:** los archivos se suben en binario (cPanel con `.zip`,
   SFTP o FTP binario), nunca FTP en modo ASCII, que cambia los saltos de línea
   y la huella.
-- Las cédulas no se publican en la demo: van solo en el sitio final.
 
 No es asesoría jurídica: los textos se redactaron con el marco de
 `planificacion/etapas/1-piloto-pharos/revision/marco-legal.md` y un abogado

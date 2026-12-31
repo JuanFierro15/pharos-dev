@@ -346,10 +346,12 @@ test('11. _headers y .htaccess declaran los mismos seis encabezados de seguridad
       "default-src 'self'; object-src 'none'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
   };
 
-  const textoCloudflare = readFileSync(path.join(DIST, '_headers'), 'utf8');
+  const textoCloudflare = readFileSync(path.join(DIST, '_headers'), 'utf8')
+    .replaceAll('\r\n', '\n')
+    .replace(/^#.*\n/gm, '');
   const textoHtaccess = readFileSync(path.join(DIST, '.htaccess'), 'utf8');
-  // El primer bloque es el de todas las rutas; el de /_astro/ va después.
-  const [todas, conHuella] = textoCloudflare.split('/_astro/*\n');
+  // El primer bloque es el de todas las rutas; después van los textos legales y /_astro/.
+  const [todas, legales, conHuella] = textoCloudflare.split(/^\/(?:legal|_astro)\/\*\n/m);
   const headersCloudflare = parsearHeadersCloudflare(todas!);
   const headersHtaccess = parsearHeadersHtaccess(textoHtaccess);
 
@@ -360,6 +362,9 @@ test('11. _headers y .htaccess declaran los mismos seis encabezados de seguridad
     expect(headersCloudflare.get(nombre), `_headers: ${nombre}`).toBe(valor);
     expect(headersHtaccess.get(nombre), `.htaccess: ${nombre}`).toBe(valor);
   }
+
+  // Los .md de la demo llevan datos personales, y el noindex de la página no los cubre.
+  expect(legales!.trim()).toBe('X-Robots-Tag: noindex');
 
   // Lo que lleva huella en el nombre se guarda un año en los dos hostings.
   const unAnio = 'public, max-age=31536000, immutable';

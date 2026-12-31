@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { completarDatosLegales } from './datos-legales.ts';
 import type { ProblemaSeo } from './revision-seo.ts';
 
 export const DOCUMENTOS = [
@@ -480,7 +481,7 @@ export function leerArchivosLegales(origen: string = origenLegal()): ArchivoLega
     for (const archivoVersion of archivosVersion) {
       const rutaAbsoluta = path.join(rutaCarpeta, archivoVersion);
       if (!statSync(rutaAbsoluta).isFile()) continue;
-      const contenido = normalizarSaltos(readFileSync(rutaAbsoluta, 'utf8'));
+      const contenido = completarDatosLegales(normalizarSaltos(readFileSync(rutaAbsoluta, 'utf8')));
       const vista = rutaVisible(rutaAbsoluta);
       const front = leerMapaFrontMatter(contenido, vista);
       const version = Number(front.get('version'));
