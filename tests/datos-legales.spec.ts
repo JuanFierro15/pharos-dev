@@ -17,7 +17,12 @@ const JUAN = '1234567';
 const MIGUEL = '1.000.000.001';
 const DIRECCION = 'Calle 0 # 0-00, apto. 101 (Torre Ñ)';
 const VALORES = { LEGAL_CEDULA_JUAN: JUAN, LEGAL_CEDULA_MIGUEL: MIGUEL, LEGAL_DIRECCION: DIRECCION };
-const PUBLICADOS = ['C. C. 1.234.567', 'C. C. 1.000.000.001', DIRECCION];
+/** Con el nombre de su dueño: si se cruzan las dos cédulas, no están. */
+const PUBLICADOS = [
+  'Juan David Fierro Calderón, C. C. 1.234.567;',
+  'Miguel Ángel Medina Díaz, C. C. 1.000.000.001.',
+  `: ${DIRECCION}.`,
+];
 /** Como se escriben y como se publican: ninguno puede salir donde no va. */
 const SECRETOS = [JUAN, '1.234.567', MIGUEL, '1000000001', DIRECCION];
 
@@ -27,6 +32,13 @@ const MARCA_DIRECCION = '[[PENDIENTE: dirección en Neiva]]';
 
 const original = (documento: string, raiz = RAIZ) =>
   readFileSync(path.join(raiz, 'src', 'content', 'legal', documento, 'v1.md'), 'utf8').replace(/\r\n/g, '\n');
+
+/** El texto que se debe publicar, armado a mano y no con la función que se prueba. */
+const esperado = (texto: string) =>
+  texto
+    .replace(MARCA_JUAN, () => 'C. C. 1.234.567')
+    .replace(MARCA_MIGUEL, () => 'C. C. 1.000.000.001')
+    .replace(MARCA_DIRECCION, () => 'Calle 0 # 0-00, apto. 101 (Torre Ñ)');
 
 function correr(argumentos: string[], variables: Record<string, string> = {}, cwd = RAIZ) {
   const env: NodeJS.ProcessEnv = { ...process.env, SITIO_URL: 'https://ejemplo.com' };
@@ -96,6 +108,7 @@ test('DL1. Los dos textos llevan las tres marcas, y con los tres datos no queda 
     const completo = completarDatosLegales(texto, VALORES);
     expect(completo).not.toContain('[[');
     for (const dato of PUBLICADOS) expect(completo).toContain(dato);
+    expect(completo).toBe(esperado(texto));
     expect(completarDatosLegales(texto, {})).toBe(texto);
   }
 });
@@ -110,7 +123,7 @@ test('DL2. Si falta un dato queda su marca, y las otras marcas no se tocan', () 
 test('DL3. Un dato mal escrito se rechaza con la variable y la regla, sin mostrarlo', () => {
   const malos = {
     LEGAL_CEDULA_JUAN: ['', ' ', ' 1234567', '1234567 ', '1234567\n', '12.34.567', '1.2345.678', '12345', '12345678901', '0123456', 'CC 1234567', '1234567a', '1,234,567'],
-    LEGAL_DIRECCION: ['', '  ', ' Calle 8 # 1-20', 'Calle 8 # 1-20 ', 'Calle 8  # 1-20', 'Calle 8\n# 1-20', 'Calle 8', 'Calle ocho norte', 'Calle 8 <b>1</b>', 'Calle [8](x) 1', 'Calle *8* 1-20', 'Calle 8 & 1-20', '# Calle 8 1-20', `Calle ${'8'.repeat(120)}`],
+    LEGAL_DIRECCION: ['', '  ', ' Calle 8 # 1-20', 'Calle 8 # 1-20 ', 'Calle 8  # 1-20', 'Calle 8\n# 1-20', 'Calle 8', 'Calle ocho norte', 'Calle 8 <b>1</b>', 'Calle [8](x) 1', 'Calle *8* 1-20', 'Calle 8 & 1-20', '# Calle 8 1-20', `Calle ${'8'.repeat(115)}`],
   };
   for (const [variable, valores] of Object.entries(malos)) {
     for (const valor of valores) {
@@ -129,6 +142,11 @@ test('DL3. Un dato mal escrito se rechaza con la variable y la regla, sin mostra
   );
   for (const [valor, publicado] of [['123456', 'C. C. 123.456'], ['1000000001', 'C. C. 1.000.000.001']]) {
     expect(completarDatosLegales(MARCA_JUAN, { LEGAL_CEDULA_JUAN: valor })).toBe(publicado);
+  }
+  // De 8 a 120 caracteres: arriba se rechazan una de 7 y una de 121.
+  for (const [direccion, largo] of [['Calle 80', 8], [`Calle ${'8'.repeat(114)}`, 120]] as const) {
+    expect(direccion).toHaveLength(largo);
+    expect(completarDatosLegales(MARCA_DIRECCION, { LEGAL_DIRECCION: direccion })).toBe(direccion);
   }
   // La misma dirección, con la tilde aparte, da el mismo texto y la misma huella.
   expect(completarDatosLegales(MARCA_DIRECCION, { LEGAL_DIRECCION: DIRECCION.normalize('NFD') })).toBe(DIRECCION);
@@ -170,7 +188,7 @@ test('DL4. En main salen en las páginas y en el .md, con la misma huella, y no 
     expect(bien).toEqual({ codigo: 0, salida: 'SÍ: los datos salen en las páginas y en los archivos que se descargan.\n' });
     // Un solo archivo con «Pendiente» basta para el no.
     const md = path.join(salida, 'legal', 'terminos', 'v1.md');
-    writeFileSync(md, readFileSync(md, 'utf8').replace(PUBLICADOS[1], MARCA_MIGUEL));
+    writeFileSync(md, readFileSync(md, 'utf8').replace('C. C. 1.000.000.001', MARCA_MIGUEL));
     const mal = await conServidor(salida, comprobar);
     expect(mal).toEqual({
       codigo: 1,
@@ -245,7 +263,8 @@ test('DL7. El build final falla si falta un dato y pasa con los tres, con la hue
         original(documento).replace(/^vigencia: .*$/m, 'vigencia: 2025-01-01').replace(/^borrador: .*$/m, 'borrador: false'),
       );
     }
-    const falta = correr(['scripts/build-final.mjs'], { ...VALORES, LEGAL_CEDULA_MIGUEL: undefined } as never, sitio);
+    const { LEGAL_CEDULA_MIGUEL: _, ...sinMiguel } = VALORES;
+    const falta = correr(['scripts/build-final.mjs'], sinMiguel, sitio);
     expect(falta.codigo).toBe(1);
     sinSecretos(falta.salida, 'freno');
     for (const documento of DOCUMENTOS) {
@@ -259,7 +278,7 @@ test('DL7. El build final falla si falta un dato y pasa con los tres, con la hue
     const { documentos } = JSON.parse(readFileSync(path.join(sitio, 'servidor', 'privado', 'vigentes.json'), 'utf8'));
     for (const documento of DOCUMENTOS) {
       const md = readFileSync(path.join(sitio, 'dist', 'legal', documento, 'v1.md'), 'utf8');
-      expect(md === completarDatosLegales(original(documento, sitio), VALORES), documento).toBe(true);
+      expect(md).toBe(esperado(original(documento, sitio)));
       expect(createHash('sha256').update(md).digest('hex')).toBe(documentos[documento].huella);
     }
   } finally {

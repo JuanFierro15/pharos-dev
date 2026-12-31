@@ -85,12 +85,15 @@ dirección, como `https://<código>.pharos-dev.pages.dev`.
 
 4. Abre la dirección de una de las borradas: ya no debe cargar. En `pharos-dev.pages.dev`, la
    comprobación de arriba debe decir `NO`.
-5. En el sitio final, sube además un paquete armado sin el dato y borra los paquetes y las carpetas
-   `anterior-…` que lo tenían. Guarda antes, en la carpeta privada, los textos que alguien aceptó:
-   son la prueba.
+5. En el sitio final no basta con borrar la variable: `npm run paquete` pide el dato mientras una
+   versión publicada tenga su marca, también si es una versión anterior.
+   1. Guarda en la carpeta privada los textos completos que alguien aceptó: son la prueba.
+   2. Prepara una versión nueva sin esa marca y saca del repositorio las versiones que la tienen: así
+      dejan de publicarse.
+   3. Sube ese paquete, y borra los paquetes y las carpetas `anterior-…` que tenían el dato.
 
 Lo que otra persona o un buscador ya copió no se puede borrar. Y la ley pide que los textos digan
-quién responde: antes de dejar uno en «Pendiente» en el sitio final, consúltalo con el abogado.
+quién responde: antes de quitar uno del sitio final, consúltalo con el abogado.
 
 ## El día en que se pase a la S.A.S.
 
@@ -99,6 +102,9 @@ su NIT y su dirección. Ese día:
 
 1. Publica los textos nuevos, sin las marcas de las cédulas. Si la dirección es otra, cambia también
    esa variable.
-2. Quita las dos cédulas del todo, con los pasos de arriba.
-3. Quita las variables y las marcas que ya no se usen de `src/lib/datos-legales.ts`, solo si ninguna
-   versión publicada las necesita.
+2. En el sitio final, la versión anterior sigue publicada con las cédulas, y `npm run paquete` las
+   sigue pidiendo. Consulta con el abogado si se queda así, porque alguien la aceptó.
+   - **Si se queda,** no borres las variables ni las marcas.
+   - **Si no,** quita las dos cédulas del todo, con los pasos de arriba, y después sus variables y sus
+     marcas de `src/lib/datos-legales.ts`.
+3. En la demo, quita las dos cédulas del todo, con los pasos de arriba.

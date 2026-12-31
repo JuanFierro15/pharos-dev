@@ -13,16 +13,17 @@ async function pedir(ruta) {
   let respuesta;
   try {
     // Sin caché: justo después de publicar puede quedar la página anterior.
-    respuesta = await fetch(new URL(ruta, sitio), { headers: { 'Cache-Control': 'no-cache' } });
+    respuesta = await fetch(new URL(ruta, sitio), {
+      headers: { 'Cache-Control': 'no-cache' },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (respuesta.ok) return await respuesta.text();
   } catch {
     problemas.push(`${ruta}: no se pudo abrir`);
     return null;
   }
-  if (!respuesta.ok) {
-    problemas.push(`${ruta}: responde ${respuesta.status}`);
-    return null;
-  }
-  return respuesta.text();
+  problemas.push(`${ruta}: responde ${respuesta.status}`);
+  return null;
 }
 
 function revisar(ruta, texto) {
