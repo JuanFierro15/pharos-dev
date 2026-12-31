@@ -9,7 +9,6 @@
 // realista (portada/iniciar.ts). La pintada es la que carga siempre y la que
 // queda si la otra no se puede mostrar.
 import { getImage } from 'astro:assets';
-import AvisoDatos from '../base/AvisoDatos.astro';
 import EnlaceWhatsApp from '../base/EnlaceWhatsApp.astro';
 import hCielo from '../../assets/escena/h1-cielo.webp';
 import hIslas from '../../assets/escena/h2-islas.webp';
@@ -94,7 +93,6 @@ const faro = await plano('faro', hFaro, vFaro);
         <EnlaceWhatsApp />
         <a class="boton boton--filete portada__planes" href="#planes">Ver planes</a>
       </div>
-      <div class="portada__aviso"><AvisoDatos /></div>
     </div>
 
     <button type="button" class="escena__pausa">
@@ -244,17 +242,6 @@ const faro = await plano('faro', hFaro, vFaro);
     margin-block-start: clamp(var(--espacio-5), 4cqh, var(--espacio-7));
   }
 
-  /* Puede caer sobre el mar: lleva el mismo fondo de mármol que "Ver planes". */
-  .portada__aviso {
-    width: fit-content;
-    max-width: 32rem;
-    margin-block-start: var(--espacio-3);
-    padding: var(--espacio-2) var(--espacio-3);
-    color: var(--azul-trazo);
-    background-color: rgb(253 251 245 / 0.82);
-    border-radius: var(--radio-boton);
-  }
-
   /* Horizontal: en un portátil la costa baja un poco; en una tableta o una
      ventana muy baja, más, porque el texto ocupa más alto. El cielo se alarga
      para cubrir lo que queda libre arriba. */
@@ -366,62 +353,6 @@ const faro = await plano('faro', hFaro, vFaro);
       background: none;
       text-decoration: underline;
       text-decoration-color: var(--bronce);
-    }
-  }
-
-  /* En vertical, el aviso no pasa por encima del faro: ocupa el cielo que queda
-     a la izquierda de la linterna. */
-  @media (max-aspect-ratio: 6/5) {
-    .portada__aviso {
-      max-width: min(32rem, 100cqw - 0.28 * max(100cqw, 56.25cqh) - var(--margen-lateral) - var(--espacio-3));
-    }
-  }
-
-  /* En un celular alto cae siempre sobre el cielo y no necesita fondo. */
-  @media (max-width: 30rem) {
-    .portada__aviso {
-      margin-block-start: var(--espacio-1);
-      padding: 0;
-      background: none;
-    }
-  }
-
-  /* En uno más bajo ese cielo no alcanza: va al pie de la misma pantalla, sobre
-     el mar oscuro. */
-  @media (max-width: 30rem) and (max-height: 52rem) {
-    .escena__cel--texto {
-      align-self: stretch;
-      display: grid;
-      grid-template-rows: repeat(3, auto) 1fr;
-      padding-block-end: 0;
-    }
-
-    /* El degradado lo separa de las islas y del faro. */
-    .portada__aviso {
-      align-self: end;
-      width: auto;
-      max-width: none;
-      margin-inline: calc(-1 * var(--margen-lateral));
-      padding: var(--espacio-6) var(--margen-lateral) var(--espacio-3);
-      color: var(--marmol);
-      background: linear-gradient(rgb(17 47 72 / 0), rgb(17 47 72 / 0.82) var(--espacio-6));
-    }
-
-    .portada__aviso :global(a:focus-visible) {
-      outline-color: var(--oro-luz);
-    }
-
-    /* Deja libre el botón de pausa de la portada realista. */
-    .escena[data-portada='real'] .portada__aviso {
-      padding-inline-start: calc(var(--margen-lateral) + 2.75rem);
-    }
-  }
-
-  /* El más angosto: sin esto, el final del aviso se sale de la pantalla. */
-  @media (max-width: 22rem) and (max-height: 52rem) {
-    .portada__aviso {
-      padding-block-start: var(--espacio-4);
-      background: linear-gradient(rgb(17 47 72 / 0), rgb(17 47 72 / 0.82) var(--espacio-4));
     }
   }
 
@@ -564,15 +495,6 @@ const faro = await plano('faro', hFaro, vFaro);
 
   .escena[data-portada='real'] .escena__pausa:hover {
     background: var(--azul-noche);
-  }
-
-  /* En una pantalla horizontal baja el aviso llega hasta abajo: la pausa va al
-     otro lado. */
-  @media (min-aspect-ratio: 6/5) and (max-height: 50rem) {
-    .escena[data-portada='real'] .escena__pausa {
-      left: auto;
-      right: var(--margen-lateral);
-    }
   }
 
   /* Celular: solo el icono, para no competir con el botón de WhatsApp. El área

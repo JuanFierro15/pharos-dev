@@ -4,7 +4,6 @@
 // grupo abre el amanecer, que sigue con las ideas de diseño y llega al
 // horizonte, donde empieza "Cómo trabajamos".
 import { getImage } from 'astro:assets';
-import AvisoDatos from '../base/AvisoDatos.astro';
 import EnlaceWhatsApp from '../base/EnlaceWhatsApp.astro';
 import Precio from '../base/Precio.astro';
 import PlanoSuelto from '../escena/PlanoSuelto.astro';
@@ -86,9 +85,6 @@ const textoBoton = (plan: Plan) =>
                   </ul>
                 </div>
               )}
-            </div>
-            <div class="grupo__aviso">
-              <AvisoDatos />
             </div>
           </section>
         ))}
@@ -211,10 +207,6 @@ const textoBoton = (plan: Plan) =>
   .grupo__planes {
     display: grid;
     gap: var(--espacio-8) var(--espacio-7);
-  }
-
-  .grupo__aviso {
-    color: var(--tinta-suave-sobre-oscuro);
   }
 
   /* El espacio va en los márgenes y no en `gap`: así un plan sin nota no

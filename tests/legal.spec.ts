@@ -299,7 +299,7 @@ test('3. Desde el pie de / se llega a cada documento legal y ninguno da 404', as
   request,
 }) => {
   await page.goto('/');
-  const enlaces = page.locator('footer.pie li a[href^="/legal/"]');
+  const enlaces = page.locator('footer.pie a[href^="/legal/"]');
   await expect(enlaces).toHaveCount(4);
   const hrefs = await enlaces.evaluateAll((elementos) =>
     elementos.map((elemento) => elemento.getAttribute('href')),
@@ -318,7 +318,7 @@ test('3. Desde el pie de / se llega a cada documento legal y ninguno da 404', as
 
   for (const indice of [1, 3]) {
     await page.goto('/');
-    const enlace = page.locator('footer.pie li a[href^="/legal/"]').nth(indice);
+    const enlace = page.locator('footer.pie a[href^="/legal/"]').nth(indice);
     await expect(enlace).toHaveText(PAGINAS[indice].enlacePie);
     const esperaRespuesta = page.waitForResponse(
       (respuesta) =>

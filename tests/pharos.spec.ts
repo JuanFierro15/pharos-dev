@@ -188,7 +188,7 @@ for (const [ancho, alto] of [
     await esperarFuentes(page);
     const r = await page.evaluate(() => {
       const linterna = document.querySelector('.linterna')!.getBoundingClientRect();
-      const tapan = [...document.querySelectorAll('.portada__acciones > *, .portada__aviso, .portada__lema, .portada__propuesta')]
+      const tapan = [...document.querySelectorAll('.portada__acciones > *, .portada__lema, .portada__propuesta')]
         .filter((e) => {
           const b = e.getBoundingClientRect();
           return b.left < linterna.right && b.right > linterna.left && b.top < linterna.bottom && b.bottom > linterna.top;
