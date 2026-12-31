@@ -314,4 +314,8 @@ test('P6. formatearPrecio lanza Error ante montos inválidos o ausentes y nombra
   const noNumero = capturarError(() => formatearPrecio({ desde: false, mensual: Number.NaN }));
   expect(noNumero.message).toContain('mensual');
   expect(noNumero.message).toContain('NaN');
+
+  const anualNegativo = capturarError(() => formatearPrecio({ desde: false, anual: -299000 }));
+  expect(anualNegativo.message).toContain('anual');
+  expect(anualNegativo.message).toContain('-299000');
 });

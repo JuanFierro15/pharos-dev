@@ -156,6 +156,11 @@ test('S3. Los ocho planes y los extras muestran sus textos y precios exactos', a
   await expect(kairos.locator('.plan__nota')).toHaveText(
     'Sin pago inicial. Lo que Meta cobre por mensajes va aparte, y solo si lo aceptas antes.',
   );
+  const demoKairos = kairos.getByRole('link', { name: 'Probar la demo' });
+  await expect(demoKairos).toBeVisible();
+  await expect(demoKairos).toHaveAttribute('href', 'https://kairos-demo.pharosdev.workers.dev');
+  await expect(demoKairos).toHaveAttribute('target', '_blank');
+  await expect(demoKairos).toHaveAttribute('rel', 'noopener');
   await expect(page.locator('#planes')).not.toContainText(/próximamente|cupo/i);
 
   const nostos = bloquePlan(page, 'Nostos');
