@@ -39,6 +39,21 @@ contraseñas. Nunca en el repositorio, en una issue ni en un chat.
       `src/content/legal/`, `borrador: false`, sin marcas `[[…]]` y con la
       `vigencia` en la fecha de publicación o antes. Mientras falte uno, el
       paquete no se arma.
+- [ ] El hosting tiene un contrato de tratamiento de datos, está aceptado y guardaron una copia
+      con su fecha. Como pide la sección 7 de la política, lo obliga a tratar los datos según la
+      ley y esa política, a protegerlos y a guardar confidencialidad. Si no lo ofrece, no se
+      publica ahí.
+- [ ] El saludo automático de WhatsApp Business (**Herramientas para la empresa → Mensaje de
+      bienvenida**) lleva el aviso de datos. La política dice que está ahí:
+
+      > Hola, gracias por escribirle a Pharos Dev. Al escribirnos, usaremos tu nombre, tu número y
+      > lo que nos cuentes para responderte y cotizar. Puedes conocer, corregir o borrar tus datos.
+      > Política: https://<dominio>/legal/datos-personales
+
+      Escríbele desde otro teléfono para ver que llega. Anota el texto del saludo y el del aviso
+      de la página, el día y la versión de la política en la pestaña **Avisos** de
+      [el registro aparte](operacion.md#el-registro-aparte), ahora y cada vez que cambie algo: sin
+      eso no se sabe qué aviso vio cada persona.
 - [ ] Ese cambio está en `main` con el CI en verde.
 - [ ] Docker Desktop abierto en tu computador.
 
@@ -200,7 +215,7 @@ nueva. Edita `config.php` y cambia:
 | `origenes` | `https://<dominio>`; si `www` también abre el sitio, agrega `https://www.<dominio>` |
 | `sal_ip` | la sal que salió arriba; no se cambia después |
 | `prefijo_radicado` | se queda en `PH`; no se cambia después |
-| `plazos_anios` | en `solicitudes`, los años que dice la sección 8 de la política de datos publicada, contados desde el último contacto (un entero de 1 a 20, sin comillas); en `reclamos`, los años para los reclamos y las solicitudes sobre datos personales, o `null` si no hay un plazo definido; en `prueba`, los años que esa sección 8 guarda la prueba de la autorización después de borrar los datos (un entero de 3 a 20: la base no la deja borrar antes de 3), o `null` si no se va a borrar |
+| `plazos_anios` | en `solicitudes`, los años que dice la sección 8 de la política de datos publicada, contados desde el último contacto (un entero de 1 a 20, sin comillas); en `reclamos`, `null` mientras la política no diga cuántos años se guardan los reclamos y las solicitudes sobre datos personales: ese plazo se consulta con el abogado, así que no copies ahí el de `solicitudes`. Con `null` no se borran por plazo, ni las otras solicitudes de quien tenga uno; defínanlo antes de que la primera solicitud cumpla su plazo; en `prueba`, los años que esa sección 8 guarda la prueba de la autorización después de borrar los datos (un entero de 3 a 20: la base no la deja borrar antes de 3), o `null` si no se va a borrar |
 | `base_datos` | nombre completo de la base, y usuario y clave de `sitio` |
 | `base_datos_admin` | la misma base, y usuario y clave de `admin` |
 | `correo` | `host`, `usuario` y `contrasena` del paso 4; `puerto` 465 y `seguridad` `smtps`; en `remitente`, la misma cuenta de `usuario` (con otra, el servidor de correo puede rechazar el aviso); en `destinatarios`, a quién le llegan los avisos |

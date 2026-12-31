@@ -90,11 +90,14 @@ atienden,** que son las responsables de los datos según la política.
    (paso 4); si lo anotaste tarde, réstale esos días. Fuera de la baja de publicidad, no
    contestes nada más por tu cuenta:
 
-   > Recibimos tu petición y te respondemos a más tardar el [fecha de `vence`]. Para cuidar
-   > los datos, necesitamos que nos escribas por WhatsApp al [número] desde el teléfono que
-   > dejaste en el formulario, con tu nombre y tu apellido. Si no puedes escribir desde ahí o
-   > pides por otra persona, dínoslo aquí mismo, con el radicado o ese teléfono. Cómo
-   > tratamos los datos: https://[dominio]/legal/datos-personales/
+   > Recibimos tu petición. Tu número de radicado es [número del caso], del [día] a las [hora],
+   > y te respondemos a más tardar el [fecha de `vence`]. Para cuidar los datos, necesitamos que
+   > nos escribas por WhatsApp al [número] desde el teléfono que dejaste en el formulario, con tu
+   > nombre y tu apellido. Si no puedes escribir desde ahí o pides por otra persona, dínoslo aquí
+   > mismo, con el radicado del formulario o ese teléfono. Cómo tratamos los datos:
+   > https://[dominio]/legal/datos-personales/
+
+   Si la petición llegó por el formulario, su radicado es el `PH-…` que ya recibió.
 
 4. **Cuéntaselo a la otra persona:** el número del caso y cuándo vence. Los datos no van por
    chat.
@@ -241,12 +244,13 @@ Al suprimir:
   contaría desde uno más viejo y se podrían borrar antes de tiempo.
 - La prueba de la autorización se conserva unos años más, sin nombre ni teléfono.
   Díselo en la respuesta, con el motivo y los años que dice la sección 8 de la política.
-- Después de responderle, borra también su conversación y su contacto en los dos
-  WhatsApp, sácalo de las dos listas de difusión y borra el correo de aviso de esa
-  solicitud en todos los buzones que lo reciben: tienen los mismos datos y el comando no
-  los toca. Si queda otra solicitud con ese teléfono, anota antes en ella las dudas de ese
-  chat, con `evento reclamo --radicado <otro>`; si queda un caso abierto, borra el chat al
-  cerrarlo.
+- Después de responderle, sácalo de las dos listas de difusión y borra lo que el comando no
+  toca, que tiene los mismos datos: su conversación y su contacto en los dos WhatsApp, los
+  correos que haya escrito por su cuenta y el correo de aviso de esa solicitud, en todos los
+  buzones que lo reciben. Antes de borrar un chat o un correo, mira si hay que
+  [guardar su prueba](#antes-de-borrar-un-chat-o-un-correo). Si queda otra solicitud con ese
+  teléfono, anota antes en ella las dudas de ese chat, con `evento reclamo --radicado <otro>`;
+  si queda un caso abierto, borra el chat al cerrarlo.
 
 Los canales son `whatsapp`, `telefono`, `correo`, `formulario` y `presencial`.
 
@@ -292,6 +296,106 @@ WHERE c.radicado IS NULL
 ORDER BY c.id;
 ```
 
+**Mira también lo que llegó por el formulario y nadie ha anotado,** por si el correo de aviso no
+llegó. Debe salir vacía. Si sale un `pqr`, sigue
+[Una queja o un reclamo sobre un servicio](#una-queja-o-un-reclamo-sobre-un-servicio); si sale un
+`datos-personales`, [Atender una consulta o un reclamo](#atender-una-consulta-o-un-reclamo). Su
+plazo corre desde `entro`, no desde hoy:
+
+```sql
+SELECT s.radicado, s.tipo,
+       DATE_SUB(s.creada_utc, INTERVAL 5 HOUR) AS entro
+FROM solicitudes s
+LEFT JOIN eventos_titular e
+  ON e.tipo NOT IN ('conservacion', 'vencimiento')
+ AND (e.radicado = s.radicado OR e.detalle LIKE CONCAT('%', s.radicado, '%'))
+WHERE s.tipo IN ('pqr', 'datos-personales')
+  AND s.estado <> 'suprimida'
+  AND e.id IS NULL
+ORDER BY s.id;
+```
+
+## El registro aparte
+
+Lo que no va en la base se anota en una hoja de cálculo con contraseña, fuera del repositorio, que
+solo abren las dos personas que atienden. Las dos trabajan sobre la misma copia. Tiene tres
+pestañas:
+
+| Pestaña | Qué lleva |
+| --- | --- |
+| **Reclamos** | número (`PH-…` si llegó por el formulario; si no, `PQR-…`), día y hora en que llegó, canal, quién atiende, qué pide, cuándo vence, qué se respondió y qué día. Sin nombre ni teléfono: el radicado se busca en el chat o en el correo |
+| **Avisos** | el texto del saludo automático y el del aviso de la página, la versión de la política que enlazaban y desde qué día |
+| **Pruebas** | de cada chat o correo borrado: el número o el correo, día y hora del primer mensaje, la versión del aviso, qué día se borró y hasta cuándo se guarda esta fila |
+
+## Una queja o un reclamo sobre un servicio
+
+Los términos (sección 15) dan un número de radicado por cualquier canal y 15 días hábiles para
+responder. Los pasos son los mismos llegue por donde llegue; solo cambia el número:
+
+| Cómo llega | Con qué empiezas | Su número |
+| --- | --- | --- |
+| Por el formulario, como «Petición, queja o reclamo» | el correo de aviso, que dice eso en el asunto | el `PH-…` del asunto: la persona ya lo tiene, no le des otro |
+| Por WhatsApp, por correo, por teléfono o en persona | su mensaje | el que sigue en la pestaña **Reclamos**. Empieza cada año: `PQR-2027-001`, `PQR-2027-002`… |
+
+En los comandos, `<reclamo>` es ese número, y `<canal>`, por donde llegó: `formulario`, `whatsapp`,
+`correo`, `telefono` o `presencial`.
+
+1. **Anótalo el mismo día** en la pestaña **Reclamos**, con su número.
+2. **Si no llegó por el formulario, responde con ese número:**
+
+   > Recibimos tu reclamo. Tu número de radicado es PQR-2027-001, del [día] a las [hora]. Te
+   > respondemos en máximo 15 días hábiles, y puedes preguntar por él con ese número.
+
+3. **Busca su teléfono** en la base, como en [Encontrar sus solicitudes](#1-encontrar-sus-solicitudes).
+   Si llegó por el formulario, el teléfono está en el correo de aviso.
+   - **Si sale alguna solicitud,** abre además un caso que las nombre todas, para que no se borren
+     sus datos mientras el reclamo siga abierto. Si llegó por el formulario siempre sale al menos
+     una, la del reclamo:
+
+     ```bash
+     php pharos-servidor/titular.php evento reclamo --canal <canal> --atendio "Nombre de quien atiende" --detalle "Abierto: reclamo de un servicio, <reclamo>. <radicado> <radicado>"
+     ```
+
+     El número que responde es el del caso: anótalo en la misma fila.
+   - **Si no sale ninguna, no abras un caso.** Uno sin ningún radicado `PH-…` puede ser de
+     cualquiera, y frena el borrado mensual de todas las personas.
+4. **Mira esa pestaña cada día hábil,** junto con los casos sin cerrar. No borres su chat ni su
+   correo mientras el reclamo siga abierto. Si no alcanzas, avísale antes de que venza, con el
+   motivo y la fecha nueva. **Si pide el retracto o un reembolso, los plazos son más cortos:** están
+   en la sección 5 de la política de reembolso.
+5. **Al responder,** anota en la fila qué se respondió y qué día. Si abriste un caso, ciérralo:
+
+   ```bash
+   php pharos-servidor/titular.php evento reclamo --canal <canal> --atendio "Nombre de quien atiende" --detalle "Cerrado, caso <número>: se respondió <reclamo>. <radicado> <radicado>"
+   ```
+
+Si además pide algo sobre sus datos, eso va como un caso aparte, con los pasos de
+[Atender una consulta o un reclamo](#atender-una-consulta-o-un-reclamo).
+
+## Antes de borrar un chat o un correo
+
+La política (sección 8) guarda la prueba de la autorización más tiempo que la conversación. Si la
+persona llenó el formulario, esa prueba ya está en la base. **Si solo escribió por WhatsApp o por
+correo, anótala antes de borrar,** en la pestaña **Pruebas**:
+
+1. El número o el correo desde el que escribió, y el día y la hora de su primer mensaje.
+2. La versión del aviso que estaba puesta ese día: sale en la pestaña **Avisos**.
+3. El día en que borras el chat, y hasta cuándo se guarda la fila: esa fecha más los años que la
+   sección 8 da para la prueba.
+
+No copies lo que escribió. Cuando se cumpla la fecha, borra la fila.
+
+## Antes de enviar una promoción
+
+La política (sección 3) lo promete:
+
+1. Solo a quien marcó la casilla de publicidad y no pidió la baja.
+2. Consulta esos números, antes de cada envío, en el Registro de Números Excluidos de la
+   Comisión de Regulación de Comunicaciones. A quien esté inscrito no se le escribe, aunque haya
+   marcado la casilla, salvo que nos haya autorizado otra vez después de inscribirse.
+3. Máximo una vez por semana: de lunes a viernes de 7:00 a. m. a 7:00 p. m. y los sábados de
+   8:00 a. m. a 3:00 p. m. Nunca los domingos ni los festivos.
+
 ## Una vez al mes: borrar lo que venció
 
 La sección 8 de la política dice cuántos años se guarda una solicitud desde el último
@@ -311,8 +415,8 @@ php pharos-servidor/titular.php vencidas
 - **Esperan, por un reclamo sin plazo de la misma persona:** tampoco se borran, hasta que los
   reclamos tengan plazo: coméntalo con la otra persona, y con el abogado si hace falta un plazo.
   No suprimas el reclamo para poder borrarlas.
-- **Reclamos sin plazo, no se borran:** coméntalo con la otra persona, y con el abogado si
-  hace falta un plazo.
+- **Reclamos sin plazo, no se borran:** es lo esperado mientras `reclamos` esté en `null`.
+  Coméntalo con la otra persona, y con el abogado si hace falta un plazo.
 - **Pruebas de autorización que ya se pueden borrar:** sigue con el paso 6.
 - **Pruebas que esperan, por un caso abierto:** igual, primero se cierra el caso.
 
@@ -401,8 +505,9 @@ comando le pasa a la otra el radicado: el asunto del correo de aviso lo trae, y 
 teléfono.
 
 1. Si con ese teléfono no queda ninguna otra solicitud, el chat y el contacto en los dos
-   WhatsApp, también en las dos listas de difusión. No los borren si son de un cliente, o de
-   alguien que lo fue y todavía está en el plazo de un cliente de la sección 8.
+   WhatsApp, también en las dos listas de difusión, y los correos que haya escrito por su cuenta:
+   búscalos con el nombre y el teléfono del correo de aviso. No los borren si son de un cliente, o
+   de alguien que lo fue y todavía está en el plazo de un cliente de la sección 8.
 2. Al final, el correo de aviso de esa solicitud, en todos los buzones que lo reciben.
 
 La prueba de la autorización sigue guardada, sin nombre ni teléfono, hasta que venza su propio
@@ -442,12 +547,18 @@ php pharos-servidor/titular.php borrar-prueba <radicado> --atendio "Nombre y nom
 Si no es el mismo, no borres nada y corrige `prueba` en `plazos_anios`. Los 3 años son lo mínimo
 que exige la base; cuántos pone este sitio lo dice su política.
 
+**7. Miren los chats y correos de quien nunca llenó el formulario,** cada persona los suyos: no
+salen en la lista y tienen los mismos plazos de la sección 8. Los que ya vencieron se borran, con el
+contacto, después de [guardar su prueba](#antes-de-borrar-un-chat-o-un-correo). No se borran si son
+de un cliente todavía en su plazo, o si hay un caso o un reclamo abierto. Borren también las filas
+de la pestaña **Pruebas** que ya cumplieron su fecha.
+
 | Respuesta del comando | Qué hacer |
 | --- | --- |
 | `No se borró nada: …` | dice el motivo; si es la fecha, todavía no le toca. Si se conserva hasta una fecha mal escrita, [corrígela](#corregir-una-fecha-mal-escrita) |
 | `No se cambió nada: …` | la fecha ya pasó o es hoy (mira debajo de la tabla del paso 2), pasa de 20 años (usa la fecha máxima que muestra), queda lejos y hay que confirmar los años (paso 3), o ya se conserva hasta esa fecha o por más tiempo |
 | `titular: configuracion invalida: plazos_anios.solicitudes.` | falta en `config.php`: copia los años de la sección 8, sin comillas, y comprueba con `php -l pharos-servidor/config.php` |
-| `titular: configuracion invalida: plazos_anios.reclamos.` | si la política no dice cuántos años, va `null`; compruébalo igual |
+| `titular: configuracion invalida: plazos_anios.reclamos.` | va `null`, sin comillas, mientras la política no diga cuántos años se guardan los reclamos ([por qué](publicar.md#6-configphp)); compruébalo igual |
 | `titular: configuracion invalida: plazos_anios.prueba.` | copia los años que da la sección 8 para la prueba: un entero de 3 a 20, sin comillas; compruébalo igual |
 | `No se borró nada: la base todavía no deja borrar la prueba …` | vuelve a intentarlo mañana; si sigue igual, revisen la fecha del servidor: puede estar mal |
 | `… ya no tiene prueba de la autorización.` | ya se había borrado |
@@ -486,8 +597,17 @@ php pharos-servidor/titular.php conservar <radicado> --hasta <fecha buena> --cor
 
 ## Sacar la prueba de una autorización
 
-Entrégala solo después de revisar el caso entre las dos (paso 2). Por
-radicado:
+Entrégala solo después de revisar el caso entre las dos (paso 2).
+
+**Si solo escribió por WhatsApp o por correo,** su prueba no está en la base:
+
+- **Si el chat o el correo sigue guardado,** es su primer mensaje, con el día y la hora.
+- **Si ya se borró,** es su fila en la pestaña **Pruebas**, buscada por el número o el correo.
+
+Entrégala con el texto del aviso de ese día, que está en la pestaña **Avisos**, y el `.md` de la
+versión de la política que enlazaba.
+
+**Si llenó el formulario,** por radicado:
 
 ```sql
 SELECT c.radicado,
@@ -585,6 +705,10 @@ una versión nueva. Las reglas completas de los archivos están en
    ```
 
    Después suprime esa solicitud, con ese mismo radicado.
+6. **Si cambiaste la política de datos,** agrega ese mismo día una fila en la pestaña **Avisos**: el
+   texto del saludo de WhatsApp y el del aviso de la página, la versión nueva y desde qué día. Los
+   dos enlazan siempre la vigente, así que el enlace no cambia. No borres la fila anterior: dice
+   qué política vio quien escribió antes.
 
 Quien tenía la página abierta desde antes verá, al enviar, «Actualizamos los
 documentos legales. Recarga la página para leer la versión vigente y vuelve a

@@ -808,6 +808,96 @@ final class ConservarTest extends TestCase
         );
     }
 
+    /** Un caso sin radicado puede ser de cualquiera: la guía no deja abrirlo por un reclamo de servicio. */
+    public function testUnReclamoDeServicioSoloFrenaElBorradoDeEsaPersona(): void
+    {
+        $guia = str_replace("\r\n", "\n", (string) file_get_contents(__DIR__ . '/../../docs/operacion.md'));
+        $this->assertSame(1, preg_match('/^## Una queja o un reclamo sobre un servicio\n.*?(?=^## )/msu', $guia, $seccion));
+        preg_match_all('/^ *```bash\n *(.*?)\n *```$/ms', $seccion[0], $bloques);
+        $this->assertCount(2, $bloques[1]);
+        [$abrir, $cerrar] = str_replace(['<canal>', '<reclamo>'], ['correo', 'PQR-2027-001'], $bloques[1]);
+        $this->pruebaVencida(self::P);
+        $vencidas = 'php pharos-servidor/titular.php vencidas';
+        $this->assertSame(1, preg_match('/```sql\n(SELECT c\.id AS caso.*?)```/s', $guia, $sinCerrar));
+        $abiertos = static fn (): array => array_map(
+            strval(...),
+            array_column(Soporte::pdoAdmin()->query($sinCerrar[1])->fetchAll(), 'caso'),
+        );
+
+        $this->assertSame(1, preg_match('/registrado con el número (\d+)\./', $this->comandoDeLaGuia($abrir), $caso));
+
+        $lista = $this->comandoDeLaGuia($vencidas);
+        $this->assertSame(1, preg_match('/^Se pueden borrar, después de mirarlas:\n((?:PH-[^\n]*\n)+)/mu', $lista, $libres));
+        preg_match_all('/^PH-\d{8}-\d{4}/m', $libres[1], $radicados);
+        $this->assertSame([self::B], $radicados[0]);
+        $this->assertStringContainsString("Pruebas de autorización que ya se pueden borrar:\n" . self::P, $lista);
+        $borrarA = $this->correr(['borrar-vencida', self::A, '--atendio', 'Juan', '--plazo', '3']);
+        $this->assertSame(5, $borrarA['codigo']);
+        // El reclamo cuenta como contacto: el plazo de esa persona empieza de nuevo.
+        $this->assertStringContainsString(self::A . ' no ha vencido. Último contacto: 2026-06-14.', $borrarA['salida'] . $borrarA['error']);
+        $this->assertSame([$caso[1]], $abiertos());
+
+        $this->comandoDeLaGuia(str_replace('<número>', $caso[1], $cerrar));
+
+        $this->assertSame([], $abiertos());
+        $this->assertSame(
+            ['correo', 'correo'],
+            Soporte::pdoAdmin()->query('SELECT canal FROM eventos_titular ORDER BY id')->fetchAll(PDO::FETCH_COLUMN),
+        );
+    }
+
+    /** El que llega por el formulario ya trae su radicado, y su otra solicitud puede tener el teléfono en otra forma. */
+    public function testUnReclamoDelFormularioSaleSinAnotarYSuCasoFrenaLoDeEsaPersona(): void
+    {
+        $reclamo = 'PH-20260612-0001';
+        $datos = 'PH-20260613-0001';
+        $fijo = 'PH-20190101-0004';
+        $this->solicitud($fijo, '2345678');
+        $this->solicitud($reclamo, '+576082345678', 'pqr', '2026-06-12 15:00:00');
+        $this->solicitud($datos, '3000000009', 'datos-personales', '2026-06-13 15:00:00');
+        $this->solicitud('PH-20260613-0002', '3000000008', 'pqr', '2026-06-13 16:00:00');
+        Soporte::pdoAdmin()->exec("UPDATE solicitudes SET estado = 'suprimida' WHERE radicado = 'PH-20260613-0002'");
+        $guia = str_replace("\r\n", "\n", (string) file_get_contents(__DIR__ . '/../../docs/operacion.md'));
+        $this->assertSame(1, preg_match('/```sql\n(SELECT s\.radicado, s\.tipo,.*?)```/s', $guia, $consulta));
+        $sinAnotar = static fn (): array => array_column(Soporte::pdoAdmin()->query($consulta[1])->fetchAll(), 'entro', 'radicado');
+        $this->assertSame(1, preg_match('/^## Una queja o un reclamo sobre un servicio\n.*?(?=^## )/msu', $guia, $seccion));
+        preg_match_all('/^ *```bash\n *(.*?)\n *```$/ms', $seccion[0], $bloques);
+        [$abrir, $cerrar] = str_replace(
+            ['<canal>', '<reclamo>', '<radicado> <radicado>'],
+            ['formulario', $reclamo, "{$reclamo} {$fijo}"],
+            $bloques[1],
+        );
+        $libres = function (): array {
+            $lista = $this->comandoDeLaGuia('php pharos-servidor/titular.php vencidas');
+            $this->assertSame(1, preg_match('/^Se pueden borrar, después de mirarlas:\n((?:PH-[^\n]*\n)+)/mu', $lista, $grupo));
+            preg_match_all('/^PH-\d{8}-\d{4}/m', $grupo[1], $radicados);
+
+            return $radicados[0];
+        };
+
+        $this->assertSame([$reclamo => '2026-06-12 10:00:00', $datos => '2026-06-13 10:00:00'], $sinAnotar());
+        // Sin el caso, la solicitud vieja de esa persona se podría borrar.
+        $this->assertSame([self::A, self::B, $fijo], $libres());
+        // Conservar un reclamo no es anotarlo.
+        $this->comandoDeLaGuia("php pharos-servidor/titular.php conservar {$reclamo} --hasta 2027-06-14 --atendio Juan --detalle \"Hay un reclamo\"");
+        $this->assertArrayHasKey($reclamo, $sinAnotar());
+
+        $this->assertSame(1, preg_match('/registrado con el número (\d+)\./', $this->comandoDeLaGuia($abrir), $caso));
+
+        $this->assertSame([$datos => '2026-06-13 10:00:00'], $sinAnotar());
+        $this->assertSame([self::A, self::B], $libres());
+        $borrar = $this->correr(['borrar-vencida', $fijo, '--atendio', 'Juan', '--plazo', '3']);
+        $this->assertSame(5, $borrar['codigo']);
+
+        $this->comandoDeLaGuia(str_replace('<número>', $caso[1], $cerrar));
+
+        $this->assertSame([$datos => '2026-06-13 10:00:00'], $sinAnotar());
+        $this->assertSame(
+            'formulario',
+            Soporte::pdoAdmin()->query("SELECT GROUP_CONCAT(DISTINCT canal) FROM eventos_titular WHERE tipo = 'reclamo'")->fetchColumn(),
+        );
+    }
+
     public function testElComandoDeLaGuiaParaCorregirFunciona(): void
     {
         $guia = str_replace("\r\n", "\n", (string) file_get_contents(__DIR__ . '/../../docs/operacion.md'));
