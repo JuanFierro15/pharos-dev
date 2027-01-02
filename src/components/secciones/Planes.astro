@@ -1,7 +1,7 @@
 ---
 // Planes agrupados por lo que necesita el negocio, con precios a la vista. Los
-// de los tres primeros grupos llevan una muestra de lo que se recibe. El último
-// grupo abre el amanecer, que sigue con las ideas de diseño y llega al
+// de sitios, WhatsApp y sistemas llevan una muestra de lo que se recibe. El
+// último grupo abre el amanecer, que sigue con las ideas de diseño y llega al
 // horizonte, donde empieza "Cómo trabajamos".
 import { getImage } from 'astro:assets';
 import EnlaceWhatsApp from '../base/EnlaceWhatsApp.astro';
@@ -9,7 +9,8 @@ import Precio from '../base/Precio.astro';
 import PlanoSuelto from '../escena/PlanoSuelto.astro';
 import IdeasDiseno from './IdeasDiseno.astro';
 import MuestraPlan from './MuestraPlan.astro';
-import { gruposPlanes, extras, type GrupoPlanes, type Plan } from '../../lib/planes';
+import Nostos from './Nostos.astro';
+import { gruposPlanes, extras, type GrupoPlanes } from '../../lib/planes';
 import agua from '../../assets/planes/agua.webp';
 import amanecer from '../../assets/planes/amanecer.webp';
 
@@ -21,15 +22,15 @@ const tramos: { clase: string; grupos: GrupoPlanes[]; conMuestra: boolean }[] = 
   { clase: 'noche', grupos: nocturnos, conMuestra: true },
   { clase: 'alba', grupos: mantenimiento, conMuestra: false },
 ];
-const textoBoton = (plan: Plan) =>
-  plan.proximamente ? `Pedir cupo en ${plan.nombre}` : `Pedir el plan ${plan.nombre}`;
 ---
 
 <div class="planes" data-seccion="planes" style={`--agua: url(${fondoAgua.src})`}>
   {
     tramos.map(({ clase, grupos, conMuestra }) => (
       <div class={`tramo tramo--${clase}`} data-al-acercarse={conMuestra || undefined}>
-        {grupos.map((grupo) => (
+        {grupos.map((grupo) => grupo.id === 'fidelizacion' ? (
+          <Nostos grupo={grupo} />
+        ) : (
           <section class="grupo" aria-labelledby={`grupo-${grupo.id}`}>
             <h2 id={`grupo-${grupo.id}`} class="grupo__titulo">
               {grupo.titulo}
@@ -39,10 +40,7 @@ const textoBoton = (plan: Plan) =>
                 <article class:list={['plan', { 'plan--muestra': conMuestra }]} data-plan={plan.id}>
                   {conMuestra && <MuestraPlan id={plan.id} />}
                   <div class="plan__cabeza">
-                    <div class="plan__titulo">
-                      <h3 class="plan__nombre">{plan.nombre}</h3>
-                      {plan.proximamente && <p class="plan__estado">Próximamente</p>}
-                    </div>
+                    <h3 class="plan__nombre">{plan.nombre}</h3>
                     {plan.descripcion && <p class="plan__descripcion">{plan.descripcion}</p>}
                   </div>
                   <ul class="plan__precios">
@@ -65,10 +63,14 @@ const textoBoton = (plan: Plan) =>
                   <div class="plan__accion">
                     <EnlaceWhatsApp
                       plan={plan.nombre}
-                      cupo={plan.proximamente}
                       variante="filete"
-                      texto={textoBoton(plan)}
+                      texto={`Pedir el plan ${plan.nombre}`}
                     />
+                    {plan.demo && (
+                      <a class="boton boton--filete" href={plan.demo} target="_blank" rel="noopener">
+                        Probar la demo
+                      </a>
+                    )}
                   </div>
                 </article>
               ))}
@@ -135,6 +137,8 @@ const textoBoton = (plan: Plan) =>
   .planes {
     margin-inline: calc(-1 * var(--margen-lateral));
     margin-block-end: calc(-1 * var(--espacio-seccion));
+    /* El fondo de Nostos mide 100vw, que cuenta la barra de desplazamiento. */
+    overflow-x: clip;
   }
 
   .tramo {
@@ -226,17 +230,17 @@ const textoBoton = (plan: Plan) =>
     margin-block-start: var(--espacio-5);
   }
 
+  .plan__accion {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    gap: var(--espacio-3);
+  }
+
   .plan__cabeza {
     display: grid;
     align-content: start;
     gap: var(--espacio-2);
-  }
-
-  .plan__titulo {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--espacio-1) var(--espacio-3);
   }
 
   .plan__nombre,
@@ -244,12 +248,6 @@ const textoBoton = (plan: Plan) =>
     font-family: var(--fuente-titulos);
     font-size: var(--texto-2xl);
     color: var(--marmol);
-  }
-
-  .plan__estado {
-    font-size: var(--texto-sm);
-    font-weight: 600;
-    color: var(--oro-luz);
   }
 
   .plan__fuerte {

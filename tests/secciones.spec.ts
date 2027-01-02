@@ -50,7 +50,7 @@ test('S1. El título, el h1 y la propuesta de la portada cumplen la regla de SEO
   await expect(page).toHaveTitle('Páginas web y sistemas en Neiva | Pharos Dev');
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     'content',
-    'Páginas web, perfil de Google Maps, WhatsApp con agenda y sistemas a la medida para negocios en Neiva y toda Colombia. Precios a la vista desde $150.000.',
+    'Páginas web, Google Maps, citas por WhatsApp, tarjeta de sellos y sistemas a la medida para negocios en Neiva y toda Colombia. Con el precio a la vista.',
   );
 
   await expect(page.locator('h1')).toHaveCount(1);
@@ -61,7 +61,7 @@ test('S1. El título, el h1 y la propuesta de la portada cumplen la regla de SEO
 
   const propuesta = page.locator('.portada__propuesta');
   await expect(propuesta).toHaveText(
-    'Que tu negocio se vea desde lejos. Páginas web, Google Maps, WhatsApp con agenda y sistemas a la medida para tu negocio. Con el precio a la vista y hablando directo con quienes lo construyen.',
+    'Que tu negocio se vea desde lejos. Páginas web, Google Maps, citas por WhatsApp, tarjeta de sellos y sistemas a la medida. Con el precio a la vista y hablando directo con quienes lo construyen.',
   );
   await expect(propuesta).toContainText(/^Que tu negocio se vea desde lejos\./);
 });
@@ -87,6 +87,7 @@ test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exact
 
   await expect(page.locator('#planes h2')).toHaveText([
     'Atrae más clientes con tu página web y Google Maps',
+    'Haz que tus clientes vuelvan',
     'Ahorra tiempo con respuestas automáticas por WhatsApp',
     'Optimiza tu negocio con sistemas a tu medida',
     'Mantén tu página al día y suma extras',
@@ -97,6 +98,8 @@ test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exact
     'Atrae más clientes con tu página web y Google Maps',
     'Faro',
     'Ágora',
+    'Haz que tus clientes vuelvan',
+    'Nostos',
     'Ahorra tiempo con respuestas automáticas por WhatsApp',
     'Kairós',
     'Hermes',
@@ -109,10 +112,10 @@ test('S2. La cabeza de planes es un párrafo y los h2 y h3 van en el orden exact
     'Un mismo negocio, dos páginas distintas',
   ]);
 
-  await expect(page.locator('#planes article')).toHaveCount(7);
+  await expect(page.locator('#planes article')).toHaveCount(8);
 });
 
-test('S3. Los siete planes y los extras muestran sus textos y precios exactos', async ({ page }) => {
+test('S3. Los ocho planes y los extras muestran sus textos y precios exactos', async ({ page }) => {
   await page.goto('/');
 
   const faro = bloquePlan(page, 'Faro');
@@ -140,22 +143,40 @@ test('S3. Los siete planes y los extras muestran sus textos y precios exactos', 
 
   const kairos = bloquePlan(page, 'Kairós');
   await expect(kairos).toHaveCount(1);
-  await expect(kairos.locator('.plan__estado')).toHaveText('Próximamente');
-  await expect(kairos.locator('.plan__estado')).toBeVisible();
   await expect(
-    kairos.getByText('Citas y agendamiento por WhatsApp para barberías y salones de belleza.', {
-      exact: true,
-    }),
+    kairos.getByText(
+      'Citas por WhatsApp para barberías y salones de belleza. Tu cliente escribe, escoge su hora y la cita queda en tu agenda.',
+      { exact: true },
+    ),
   ).toBeVisible();
   await expect(kairos.locator('.plan__precio')).toHaveText([
     /^\s*\$50\.000\/mes\s*Con hasta 2 barberos o estilistas\s*$/,
     /^\s*\$20\.000\/mes\s*Por cada barbero o estilista adicional\s*$/,
   ]);
   await expect(kairos.locator('.plan__nota')).toHaveText(
-    'Todavía no está disponible. Pedir cupo no cuesta nada ni te obliga a contratarlo.',
+    'Sin pago inicial. Lo que Meta cobre por mensajes va aparte, y solo si lo aceptas antes.',
   );
-  // Solo Kairós está por salir.
-  await expect(page.locator('.plan__estado')).toHaveCount(1);
+  const demoKairos = kairos.getByRole('link', { name: 'Probar la demo' });
+  await expect(demoKairos).toBeVisible();
+  await expect(demoKairos).toHaveAttribute('href', 'https://kairos-demo.pharosdev.workers.dev');
+  await expect(demoKairos).toHaveAttribute('target', '_blank');
+  await expect(demoKairos).toHaveAttribute('rel', 'noopener');
+  await expect(page.locator('#planes')).not.toContainText(/próximamente|cupo/i);
+
+  const nostos = bloquePlan(page, 'Nostos');
+  await expect(
+    nostos.getByText(
+      'Tarjeta de sellos en una página web para lavaderos, barberías, cafés y tiendas. Tus clientes no instalan nada.',
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(nostos.locator('.plan__precio')).toHaveText([
+    /^\s*\$29\.900\/mes\s*Por local, sin pago inicial\s*$/,
+    /^\s*\$299\.000\/año\s*Si pagas el año completo\s*$/,
+  ]);
+  await expect(nostos).toContainText(
+    'El precio incluye la tarjeta con el diseño de tu negocio, sin límite de clientes. Con Kairós, son $15.000 al mes.',
+  );
 
   const hermes = bloquePlan(page, 'Hermes');
   await expect(hermes).toHaveCount(1);
@@ -174,7 +195,7 @@ test('S3. Los siete planes y los extras muestran sus textos y precios exactos', 
   ).toBeVisible();
   await expect(hermes.getByText('desde $150.000', { exact: true })).toBeVisible();
   await expect(
-    hermes.getByText('Chatbot con agenda y recordatorios, que responde 24/7', { exact: true }),
+    hermes.getByText('Chatbot con agenda, que responde 24/7', { exact: true }),
   ).toBeVisible();
   await expect(hermes.getByText('desde $60.000/mes', { exact: true })).toBeVisible();
 
@@ -203,13 +224,13 @@ test('S3. Los siete planes y los extras muestran sus textos y precios exactos', 
   await expect(argos).not.toContainText('desde');
   await expect(argos).not.toContainText('COP');
 
-  for (const nombre of ['Faro', 'Ágora', 'Kairós', 'Hermes', 'Dédalo', 'Atenea', 'Argos']) {
+  for (const nombre of ['Faro', 'Ágora', 'Nostos', 'Kairós', 'Hermes', 'Dédalo', 'Atenea', 'Argos']) {
     await expect(bloquePlan(page, nombre), `${nombre} no debe decir COP`).not.toContainText(
       'COP',
     );
   }
 
-  for (const nombre of ['Faro', 'Ágora', 'Kairós', 'Dédalo', 'Atenea', 'Argos']) {
+  for (const nombre of ['Faro', 'Ágora', 'Nostos', 'Kairós', 'Dédalo', 'Atenea', 'Argos']) {
     await expect(bloquePlan(page, nombre), `${nombre} no debe tener 24/7`).not.toContainText(
       '24/7',
     );
@@ -247,11 +268,8 @@ test('S5. El botón de cada plan abre el WhatsApp de Pharos con el saludo exacto
   const planes = [
     { nombre: 'Faro' },
     { nombre: 'Ágora' },
-    {
-      nombre: 'Kairós',
-      boton: 'Pedir cupo en Kairós',
-      motivo: 'quiero pedir cupo en Kairós',
-    },
+    { nombre: 'Nostos' },
+    { nombre: 'Kairós' },
     { nombre: 'Hermes' },
     { nombre: 'Dédalo' },
     { nombre: 'Atenea' },
@@ -259,16 +277,16 @@ test('S5. El botón de cada plan abre el WhatsApp de Pharos con el saludo exacto
   ];
 
   for (const plan of planes) {
-    const enlace = bloquePlan(page, plan.nombre).locator('.plan__accion a');
+    const enlace = bloquePlan(page, plan.nombre).locator('.plan__accion a[href^="https://wa.me/"]');
     await expect(enlace, `botón de ${plan.nombre}`).toHaveCount(1);
-    await expect(enlace).toHaveText(plan.boton ?? `Pedir el plan ${plan.nombre}`);
+    await expect(enlace).toHaveText(`Pedir el plan ${plan.nombre}`);
     await expect(enlace).toHaveClass(/\bboton--filete\b/);
     await expect(enlace).not.toHaveClass(/\bboton--oro\b/);
 
     const url = await urlDeEnlace(enlace);
     expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/573161223409');
     expect(url.searchParams.get('text')).toBe(
-      `Hola, Pharos Dev. Vi la página y ${plan.motivo ?? `me interesa el plan ${plan.nombre}`}.`,
+      `Hola, Pharos Dev. Vi la página y me interesa el plan ${plan.nombre}.`,
     );
     await expect(enlace).toHaveAttribute('target', '_blank');
     await expect(enlace).toHaveAttribute('rel', 'noopener');
@@ -593,6 +611,29 @@ test('S12. Sin desborde horizontal entre 320 y 1920 px', async ({ page }) => {
   }
 });
 
+test('S12b. Con la barra de desplazamiento a la vista tampoco hay desborde horizontal', async ({
+  playwright,
+  baseURL,
+}) => {
+  // El navegador de pruebas esconde la barra, y 100vw la incluye.
+  const navegador = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  try {
+    for (const ancho of [768, 1280, 1440, 1920]) {
+      const pagina = await navegador.newPage({ baseURL, viewport: { width: ancho, height: 900 } });
+      await pagina.goto('/');
+      const { util, contenido } = await pagina.evaluate(() => ({
+        util: document.documentElement.clientWidth,
+        contenido: document.documentElement.scrollWidth,
+      }));
+      expect(util, 'la barra ocupa espacio').toBeLessThan(ancho);
+      expect(contenido, `sin desborde a ${ancho}px`).toBe(util);
+      await pagina.close();
+    }
+  } finally {
+    await navegador.close();
+  }
+});
+
 test('S13. axe sin violaciones a 360 y 1440 px', async ({ page }) => {
   // La escena oculta la portada al bajar; con movimiento reducido queda fija
   // y axe revisa la página completa.
@@ -605,11 +646,11 @@ test('S13. axe sin violaciones a 360 y 1440 px', async ({ page }) => {
   }
 });
 
-test('S14. Con Tab se llega a los siete botones de plan en orden', async ({ page }) => {
+test('S14. Con Tab se llega a los ocho botones de plan en orden', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
-  const ids = ['faro', 'agora', 'kairos', 'hermes', 'dedalo', 'atenea', 'argos'];
+  const ids = ['faro', 'agora', 'nostos', 'kairos', 'hermes', 'dedalo', 'atenea', 'argos'];
   const planEnfocado = () =>
     page.evaluate(
       () =>
@@ -629,6 +670,11 @@ test('S14. Con Tab se llega a los siete botones de plan en orden', async ({ page
   for (const [indice, id] of ids.entries()) {
     if (indice > 0) await page.keyboard.press('Tab');
     expect(await planEnfocado(), `foco en ${id}`).toBe(id);
+    // El que tiene demostración lleva un segundo botón.
+    if (id === 'kairos') {
+      await page.keyboard.press('Tab');
+      await expect(page.locator(`[data-plan="${id}"] .plan__accion a:not([href*="wa.me"])`)).toBeFocused();
+    }
   }
 
   // Las cuatro ideas de diseño van después de todos los planes.

@@ -218,7 +218,7 @@ for (const ancho of [768, 1024, 1440]) {
       expect(Math.abs(a.y - b.y), `${primero} y ${segundo} en la misma fila`).toBeLessThanOrEqual(2);
       expect(b.x, `${segundo} a la derecha de ${primero}`).toBeGreaterThanOrEqual(a.x + a.width);
       expect(Math.abs(a.width - b.width), `${primero} y ${segundo} del mismo ancho`).toBeLessThan(1);
-      for (const parte of ['.escenario', '.plan__nombre', '.plan__precio:first-child .plan__valor', '.boton']) {
+      for (const parte of ['.escenario', '.plan__nombre', '.plan__precio:first-child .plan__valor', '.boton:first-child']) {
         const [izquierda, derecha] = await medir(page, [
           `[data-plan="${primero}"] ${parte}`,
           `[data-plan="${segundo}"] ${parte}`,

@@ -151,7 +151,7 @@ test('CO4. Sin JavaScript, los botones de WhatsApp abren el chat', async ({ brow
     const page = await contexto.newPage();
     await page.goto('/');
     const botones = page.locator('main a.boton[href^="https://wa.me/"]');
-    await expect(botones).toHaveCount(9);
+    await expect(botones).toHaveCount(10);
     for (const boton of [botones.first(), botones.nth(1), botones.last()]) {
       const [nueva] = await Promise.all([contexto.waitForEvent('page'), boton.click()]);
       await nueva.waitForLoadState();
@@ -191,13 +191,17 @@ test('CO6. Ninguna otra página lleva el aviso de datos, y todas enlazan la pol�
   expect(otras.map(({ ruta }) => ruta)).toEqual(
     expect.arrayContaining(['legal/terminos/index.html', 'legal/datos-personales/index.html']),
   );
+  let conPie = 0;
   for (const { ruta, html } of paginas()) {
     const avisos = html.split('Al escribirnos, usaremos tu nombre').length - 1;
     expect(avisos, ruta).toBe(ruta === 'index.html' ? 1 : 0);
-    if (html.includes('<footer class="pie')) {
-      expect(html.slice(html.indexOf('<footer class="pie')), ruta).toContain('href="/legal/datos-personales"');
-    }
+    const pie = html.indexOf('<footer class="pie');
+    if (pie === -1) continue;
+    conPie++;
+    expect(html.slice(pie), ruta).toContain('href="/legal/datos-personales"');
   }
+  // Si el pie cambia de nombre, lo de arriba no miraría ninguna página.
+  expect(conPie, 'páginas con pie').toBeGreaterThan(0);
 });
 
 test('CO8. El foco del aviso rodea sus palabras y no cruza el renglón de arriba', async ({ page }) => {

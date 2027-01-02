@@ -43,9 +43,9 @@ const muestras: Partial<Record<Plan['id'], Muestra>> = {
   kairos: {
     fondo: roca,
     encuadre: '20% 50%',
-    pie: 'Ejemplo de cómo se pedirá una cita',
+    pie: 'Ejemplo de una cita pedida con Kairós',
     descripcion:
-      'Una conversación de WhatsApp: un cliente pregunta por turno para el sábado, recibe tres horas, escoge una y la cita queda anotada.',
+      'Una conversación de WhatsApp: un cliente pide agendar, recibe un botón para escoger profesional, día y hora, y al final su cita reservada con un botón para cancelarla.',
   },
   hermes: {
     fondo: noche,
@@ -84,10 +84,9 @@ const charlas = {
     negocio: 'Barbería Bahareque',
     sub: 'Citas por WhatsApp',
     mensajes: [
-      ['c', 'Hola, ¿tienen turno el sábado?', '8:14 p. m.'],
-      ['n', 'Hola. El sábado hay a las 10:00, 11:30 y 3:00. ¿Cuál te sirve?', '8:14 p. m.'],
-      ['c', '11:30, corte y barba', '8:15 p. m.'],
-      ['n', 'Listo, quedó tu cita: sábado, 11:30 a. m., corte y barba.', '8:15 p. m.'],
+      ['c', 'Agendar cita', '8:14 p. m.'],
+      ['n', 'Escoge profesional, día y hora.', '8:14 p. m.', 'Escoger mi hora'],
+      ['n', 'Tu cita quedó reservada: corte y barba, sábado, 11:30 a. m.', '8:16 p. m.', 'Cancelar cita'],
     ],
   },
   hermes: {
@@ -97,7 +96,7 @@ const charlas = {
       ['c', '¿Abren el domingo?', '11:48 p. m.'],
       ['n', 'Sí, de 11:00 a. m. a 5:00 p. m. ¿Quieres reservar mesa?', '11:48 p. m.'],
       ['c', 'Sí, para 8 a la 1', '11:49 p. m.'],
-      ['n', 'Reservado: domingo, 1:00 p. m., 8 personas. Te lo recuerdo el sábado.', '11:49 p. m.'],
+      ['n', 'Reservado: domingo, 1:00 p. m., 8 personas. Los esperamos.', '11:49 p. m.'],
     ],
   },
 };
@@ -220,9 +219,10 @@ const totalVentas = ventas.reduce((suma, [, valor]) => suma + valor, 0) * 1000;
           </div>
         </div>
         <div class="charla__mensajes">
-          {charla.mensajes.map(([de, texto, hora]) => (
+          {charla.mensajes.map(([de, texto, hora, boton]) => (
             <p class={`globo globo--${de}`}>
               {texto} <small>{hora}</small>
+              {boton && <b class="globo__boton">{boton}</b>}
             </p>
           ))}
         </div>
@@ -477,6 +477,14 @@ const totalVentas = ventas.reduce((suma, [, valor]) => suma + valor, 0) * 1000;
   }
   .globo--n {
     justify-self: start;
+  }
+  .globo__boton {
+    display: block;
+    margin: 0.5em -0.8em -0.55em;
+    padding: 0.45em;
+    border-top: 1px solid var(--marmol-linea);
+    text-align: center;
+    font-weight: 600;
   }
   .globo small {
     font-size: 0.74em;

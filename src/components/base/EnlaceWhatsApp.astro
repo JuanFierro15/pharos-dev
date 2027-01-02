@@ -7,17 +7,15 @@ import { enlaceWhatsApp } from '../../lib/contacto';
 interface Props {
   texto?: string;
   plan?: string;
-  /** El plan todavía no se vende: el saludo pide un cupo. */
-  cupo?: boolean;
   variante?: 'oro' | 'filete';
 }
 
-const { texto = 'Escríbenos por WhatsApp', plan, cupo = false, variante = 'oro' } = Astro.props;
+const { texto = 'Escríbenos por WhatsApp', plan, variante = 'oro' } = Astro.props;
 ---
 
 <a
   class:list={['boton', `boton--${variante}`]}
-  href={enlaceWhatsApp(plan, cupo)}
+  href={enlaceWhatsApp(plan)}
   target="_blank"
   rel="noopener"
 >

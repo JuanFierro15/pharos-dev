@@ -18,13 +18,9 @@ export const avisoDatos = {
   politica: '/legal/datos-personales',
 } as const;
 
-/**
- * Enlace de WhatsApp con un saludo ya escrito, que el visitante puede cambiar.
- * Con `cupo`, el plan todavía no se vende y el saludo pide un cupo.
- */
-export function enlaceWhatsApp(plan?: string, cupo = false): string {
-  let motivo = 'quiero saber más';
-  if (plan) motivo = cupo ? `quiero pedir cupo en ${plan}` : `me interesa el plan ${plan}`;
+/** Enlace de WhatsApp con un saludo ya escrito, que el visitante puede cambiar. */
+export function enlaceWhatsApp(plan?: string): string {
+  const motivo = plan ? `me interesa el plan ${plan}` : 'quiero saber más';
   const saludo = `Hola, Pharos Dev. Vi la página y ${motivo}.`;
   return `https://wa.me/${whatsapp.numero}?text=${encodeURIComponent(saludo)}`;
 }
