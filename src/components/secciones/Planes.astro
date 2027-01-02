@@ -40,7 +40,10 @@ const tramos: { clase: string; grupos: GrupoPlanes[]; conMuestra: boolean }[] = 
                 <article class:list={['plan', { 'plan--muestra': conMuestra }]} data-plan={plan.id}>
                   {conMuestra && <MuestraPlan id={plan.id} />}
                   <div class="plan__cabeza">
-                    <h3 class="plan__nombre">{plan.nombre}</h3>
+                    <div class="plan__titulo">
+                      <h3 class="plan__nombre">{plan.nombre}</h3>
+                      {plan.proximamente && <p class="plan__estado">Próximamente</p>}
+                    </div>
                     {plan.descripcion && <p class="plan__descripcion">{plan.descripcion}</p>}
                   </div>
                   <ul class="plan__precios">
@@ -63,8 +66,9 @@ const tramos: { clase: string; grupos: GrupoPlanes[]; conMuestra: boolean }[] = 
                   <div class="plan__accion">
                     <EnlaceWhatsApp
                       plan={plan.nombre}
+                      cupo={plan.proximamente}
                       variante="filete"
-                      texto={`Pedir el plan ${plan.nombre}`}
+                      texto={plan.proximamente ? `Pedir cupo en ${plan.nombre}` : `Pedir el plan ${plan.nombre}`}
                     />
                     {plan.demo && (
                       <a class="boton boton--filete" href={plan.demo} target="_blank" rel="noopener">
@@ -243,11 +247,24 @@ const tramos: { clase: string; grupos: GrupoPlanes[]; conMuestra: boolean }[] = 
     gap: var(--espacio-2);
   }
 
+  .plan__titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--espacio-1) var(--espacio-3);
+  }
+
   .plan__nombre,
   .extras__titulo {
     font-family: var(--fuente-titulos);
     font-size: var(--texto-2xl);
     color: var(--marmol);
+  }
+
+  .plan__estado {
+    font-size: var(--texto-sm);
+    font-weight: 600;
+    color: var(--oro-luz);
   }
 
   .plan__fuerte {

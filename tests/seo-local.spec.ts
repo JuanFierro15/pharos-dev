@@ -76,36 +76,6 @@ const JSON_LD_ESPERADO = {
     },
     {
       '@type': 'Offer',
-      name: 'Kairós: Con hasta 2 barberos o estilistas',
-      description:
-        'Citas por WhatsApp para barberías y salones de belleza. Tu cliente escribe, escoge su hora y la cita queda en tu agenda.',
-      itemOffered: { '@type': 'Service', name: 'Kairós: Con hasta 2 barberos o estilistas' },
-      priceSpecification: [
-        {
-          '@type': 'UnitPriceSpecification',
-          price: 50000,
-          priceCurrency: 'COP',
-          referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' },
-        },
-      ],
-    },
-    {
-      '@type': 'Offer',
-      name: 'Kairós: Por cada barbero o estilista adicional',
-      description:
-        'Citas por WhatsApp para barberías y salones de belleza. Tu cliente escribe, escoge su hora y la cita queda en tu agenda.',
-      itemOffered: { '@type': 'Service', name: 'Kairós: Por cada barbero o estilista adicional' },
-      priceSpecification: [
-        {
-          '@type': 'UnitPriceSpecification',
-          price: 20000,
-          priceCurrency: 'COP',
-          referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' },
-        },
-      ],
-    },
-    {
-      '@type': 'Offer',
       name: 'Hermes: WhatsApp Business y agendamiento',
       description: 'WhatsApp con agenda o chatbot para restaurantes, tiendas y otros negocios.',
       itemOffered: { '@type': 'Service', name: 'Hermes: WhatsApp Business y agendamiento' },

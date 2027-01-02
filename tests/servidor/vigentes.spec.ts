@@ -29,7 +29,7 @@ const SERVICIOS_ESPERADOS = {
   faro: 'Faro',
   agora: 'Ágora',
   nostos: 'Nostos',
-  kairos: 'Kairós',
+  kairos: 'Kairós (próximamente)',
   hermes: 'Hermes',
   dedalo: 'Dédalo',
   atenea: 'Atenea',
