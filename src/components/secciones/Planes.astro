@@ -137,6 +137,8 @@ const tramos: { clase: string; grupos: GrupoPlanes[]; conMuestra: boolean }[] = 
   .planes {
     margin-inline: calc(-1 * var(--margen-lateral));
     margin-block-end: calc(-1 * var(--espacio-seccion));
+    /* El fondo de Nostos mide 100vw, que cuenta la barra de desplazamiento. */
+    overflow-x: clip;
   }
 
   .tramo {

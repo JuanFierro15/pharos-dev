@@ -33,7 +33,7 @@ const DOCUMENTOS: Record<string, Record<Plan['id'], Escribir>> = {
       [nombre, `${precio}, más el plan de la plataforma de la tienda, que pagas tú directamente`],
     ],
     nostos: (nombre, [mes, anual]) => [
-      [nombre, `${mes} por local, o ${anual}; si ya tienes Kairós, $15.000 al mes`],
+      [nombre, `${mes} por local, o ${anual}; con Kairós, $15.000 al mes`],
     ],
     kairos: (nombre, [base, adicional]) => [
       [nombre, `${base} con hasta 2 barberos o estilistas, y ${adicional} por cada uno adicional`],
