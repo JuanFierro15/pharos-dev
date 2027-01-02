@@ -153,15 +153,17 @@ test('S3. Los ocho planes y los extras muestran sus textos y precios exactos', a
     /^\s*\$50\.000\/mes\s*Con hasta 2 barberos o estilistas\s*$/,
     /^\s*\$20\.000\/mes\s*Por cada barbero o estilista adicional\s*$/,
   ]);
-  await expect(kairos.locator('.plan__nota')).toHaveText(
+  await expect(kairos.locator('.plan__nota')).toHaveText([
+    'Todavía no está disponible. Pedir cupo no cuesta nada ni te obliga a contratarlo.',
     'Sin pago inicial. Lo que Meta cobre por mensajes va aparte, y solo si lo aceptas antes.',
-  );
+  ]);
+  await expect(kairos.getByText('Próximamente', { exact: true })).toBeVisible();
+  await expect(page.locator('.plan__estado')).toHaveCount(1);
   const demoKairos = kairos.getByRole('link', { name: 'Probar la demo' });
   await expect(demoKairos).toBeVisible();
   await expect(demoKairos).toHaveAttribute('href', 'https://kairos-demo.pharosdev.workers.dev');
   await expect(demoKairos).toHaveAttribute('target', '_blank');
   await expect(demoKairos).toHaveAttribute('rel', 'noopener');
-  await expect(page.locator('#planes')).not.toContainText(/próximamente|cupo/i);
 
   const nostos = bloquePlan(page, 'Nostos');
   await expect(
@@ -274,7 +276,7 @@ test('S5. El botón de cada plan abre el WhatsApp de Pharos con el saludo exacto
     { nombre: 'Faro' },
     { nombre: 'Ágora' },
     { nombre: 'Nostos' },
-    { nombre: 'Kairós' },
+    { nombre: 'Kairós', texto: 'Pedir cupo en Kairós', motivo: 'quiero pedir cupo en Kairós' },
     { nombre: 'Hermes' },
     { nombre: 'Dédalo' },
     { nombre: 'Atenea' },
@@ -284,14 +286,14 @@ test('S5. El botón de cada plan abre el WhatsApp de Pharos con el saludo exacto
   for (const plan of planes) {
     const enlace = bloquePlan(page, plan.nombre).locator('.plan__accion a[href^="https://wa.me/"]');
     await expect(enlace, `botón de ${plan.nombre}`).toHaveCount(1);
-    await expect(enlace).toHaveText(`Pedir el plan ${plan.nombre}`);
+    await expect(enlace).toHaveText(plan.texto ?? `Pedir el plan ${plan.nombre}`);
     await expect(enlace).toHaveClass(/\bboton--filete\b/);
     await expect(enlace).not.toHaveClass(/\bboton--oro\b/);
 
     const url = await urlDeEnlace(enlace);
     expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/573161223409');
     expect(url.searchParams.get('text')).toBe(
-      `Hola, Pharos Dev. Vi la página y me interesa el plan ${plan.nombre}.`,
+      `Hola, Pharos Dev. Vi la página y ${plan.motivo ?? `me interesa el plan ${plan.nombre}`}.`,
     );
     await expect(enlace).toHaveAttribute('target', '_blank');
     await expect(enlace).toHaveAttribute('rel', 'noopener');

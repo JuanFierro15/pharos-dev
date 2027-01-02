@@ -63,7 +63,7 @@ Planes con precio de lanzamiento en COP. Ágora, Hermes, Dédalo y Atenea se mue
 | Faro | Landing page, perfil de Google Maps optimizado y SEO local básico, con dominio y hosting el primer año | $400.000 |
 | Ágora | Tienda en línea | desde $1.200.000, más el plan de la plataforma, que paga el cliente |
 | Nostos | Tarjeta de sellos en una página web, con el diseño del negocio y sin límite de clientes | $29.900/mes por local; $299.000/año; con Kairós, $15.000/mes |
-| Kairós | Citas y agendamiento por WhatsApp para barberías y salones de belleza | $50.000/mes con hasta 2 barberos o estilistas; $20.000/mes por cada uno adicional |
+| Kairós (próximamente) | Citas y agendamiento por WhatsApp para barberías y salones de belleza | $50.000/mes con hasta 2 barberos o estilistas; $20.000/mes por cada uno adicional |
 | Hermes | WhatsApp Business y agendamiento; chatbot con agenda | desde $150.000; chatbot desde $60.000/mes, con el montaje cotizado según el negocio |
 | Dédalo | Apps y sistemas a la medida (pedidos, inventario, reservas) | desde $1.800.000 |
 | Atenea | Tableros de datos e informes | desde $400.000 |
@@ -71,6 +71,8 @@ Planes con precio de lanzamiento en COP. Ágora, Hermes, Dédalo y Atenea se mue
 | Extras | Menú digital con QR; sección adicional | $150.000; $50.000 |
 
 - **El diseño incluido en Nostos** es el símbolo del logo (o el nombre, si el logo no tiene símbolo), el color, el premio y una de las animaciones que ya existen. Una animación en 3D hecha para un negocio se acuerda y se cobra aparte.
+- **Kairós todavía no se vende:** se anuncia como «Próximamente», se pide cupo y
+  se puede probar la demo. Se abre cuando exista la S.A.S. y Meta dé el permiso.
 - **Kairós y Nostos** no tienen pago inicial ni prueba gratis; cada uno tiene su
   demostración pública. Un barbero o estilista nuevo se paga desde el mes
   siguiente, y los mensajes que cobre Meta van aparte y solo si el negocio los

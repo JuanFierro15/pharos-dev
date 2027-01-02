@@ -27,6 +27,8 @@ export interface Plan {
   aviso?: { fuerte: string; texto: string };
   /** Dirección de su demostración pública, si la tiene. */
   demo?: string;
+  /** Anunciado, pero todavía no se vende: se pide cupo y no se ofrece a los buscadores. */
+  proximamente?: true;
 }
 
 export interface GrupoPlanes {
@@ -134,7 +136,12 @@ export const gruposPlanes: readonly GrupoPlanes[] = [
           { concepto: 'Por cada barbero o estilista adicional', desde: false, mensual: 20000 },
         ],
         nota: 'Sin pago inicial. Lo que Meta cobre por mensajes va aparte, y solo si lo aceptas antes.',
+        aviso: {
+          fuerte: 'Todavía no está disponible.',
+          texto: 'Pedir cupo no cuesta nada ni te obliga a contratarlo.',
+        },
         demo: 'https://kairos-demo.pharosdev.workers.dev',
+        proximamente: true,
       },
       {
         id: 'hermes',

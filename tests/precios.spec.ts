@@ -76,7 +76,8 @@ function filasEsperadas(documento: string): Fila[] {
       .flatMap((grupo) => grupo.planes)
       .flatMap((plan) =>
         DOCUMENTOS[documento][plan.id](
-          plan.nombre,
+          // Un plan que todavía no se vende lo dice también en la tabla.
+          plan.proximamente ? `${plan.nombre} (próximamente)` : plan.nombre,
           plan.precios.map((precio) => escribir(formatearPrecio(precio))),
         ),
       ),
@@ -94,7 +95,7 @@ test('PR2. Las filas de los términos se leen completas, con su nombre y su prec
   const filas = filasDe(leer('src/content/legal/terminos/v1.md'));
   expect(filas).toHaveLength(10);
   expect(filas[3]).toEqual([
-    'Kairós',
+    'Kairós (próximamente)',
     '$50.000 al mes con hasta 2 barberos o estilistas, y $20.000 al mes por cada uno adicional',
   ]);
   expect(filas[5]).toEqual([
@@ -117,7 +118,7 @@ for (const [cambio, antes, despues] of [
   ['sin una fila', '| Argos |', '| Otro |'],
   ['con una fila repetida', '| Hermes | WhatsApp', '| Hermes | Chatbot | desde $490.000 |\n| Hermes | WhatsApp'],
   ['con otro precio del año', '$299.000 al año;', '$290.000 al año;'],
-  ['con un plan «(próximamente)»', '| Kairós |', '| Kairós (próximamente) |'],
+  ['sin el «(próximamente)» de Kairós', '| Kairós (próximamente) |', '| Kairós |'],
 ]) {
   test(`PR3. Los términos ${cambio} ya no coinciden con la página`, () => {
     const documento = 'src/content/legal/terminos/v1.md';
@@ -136,11 +137,17 @@ test('PR4. El precio con Kairós es el mismo en la página y en los documentos',
   for (const documento of Object.keys(DOCUMENTOS)) expect(leer(documento)).toMatch(frase);
 });
 
-test('PR5. Nada promete ya recordatorios ni un plan que no se vende', () => {
+test('PR5. Nada promete recordatorios, y solo Kairós se anuncia sin venderse', () => {
   const textos = [
     JSON.stringify(gruposPlanes),
     leer('src/content/legal/terminos/v1.md'),
     leer('src/lib/formulario.json'),
   ].join('\n');
-  expect(textos).not.toMatch(/recordatorio|próximamente|pedir cupo/i);
+  expect(textos).not.toMatch(/recordatorio/i);
+  const sinVender = gruposPlanes.flatMap((grupo) => grupo.planes).filter((plan) => plan.proximamente);
+  expect(sinVender.map((plan) => plan.id)).toEqual(['kairos']);
+  const terminos = leer('src/content/legal/terminos/v1.md').replace(/\s+/g, ' ');
+  expect(terminos).toContain(
+    '**Kairós** todavía no está disponible: no se puede contratar y no te cobramos nada por él.',
+  );
 });
