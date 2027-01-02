@@ -13,6 +13,9 @@ export default defineConfig({
   use: {
     baseURL: `https://localhost:${puerto}`,
     ignoreHTTPSErrors: true,
+    // Al enfocar un campo la página se desliza hasta él. En un equipo lento, el
+    // clic en la casilla caía a mitad de camino y no la marcaba (#86).
+    reducedMotion: 'reduce',
   },
   projects: [
     {
