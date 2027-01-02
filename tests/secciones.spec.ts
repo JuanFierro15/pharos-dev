@@ -164,6 +164,12 @@ test('S3. Los ocho planes y los extras muestran sus textos y precios exactos', a
   await expect(page.locator('#planes')).not.toContainText(/próximamente|cupo/i);
 
   const nostos = bloquePlan(page, 'Nostos');
+  await expect(
+    nostos.getByText(
+      'Tarjeta de sellos en una página web para lavaderos, barberías, cafés y tiendas. Tus clientes no instalan nada.',
+      { exact: true },
+    ),
+  ).toBeVisible();
   await expect(nostos.locator('.plan__precio')).toHaveText([
     /^\s*\$29\.900\/mes\s*Por local, sin pago inicial\s*$/,
     /^\s*\$299\.000\/año\s*Si pagas el año completo\s*$/,
@@ -602,6 +608,29 @@ test('S12. Sin desborde horizontal entre 320 y 1920 px', async ({ page }) => {
       () => document.documentElement.scrollWidth <= window.innerWidth,
     );
     expect(sinDesborde, `sin desborde a ${ancho}px`).toBe(true);
+  }
+});
+
+test('S12b. Con la barra de desplazamiento a la vista tampoco hay desborde horizontal', async ({
+  playwright,
+  baseURL,
+}) => {
+  // El navegador de pruebas esconde la barra, y 100vw la incluye.
+  const navegador = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  try {
+    for (const ancho of [768, 1280, 1440, 1920]) {
+      const pagina = await navegador.newPage({ baseURL, viewport: { width: ancho, height: 900 } });
+      await pagina.goto('/');
+      const { util, contenido } = await pagina.evaluate(() => ({
+        util: document.documentElement.clientWidth,
+        contenido: document.documentElement.scrollWidth,
+      }));
+      expect(util, 'la barra ocupa espacio').toBeLessThan(ancho);
+      expect(contenido, `sin desborde a ${ancho}px`).toBe(util);
+      await pagina.close();
+    }
+  } finally {
+    await navegador.close();
   }
 });
 
