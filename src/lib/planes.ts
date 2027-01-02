@@ -113,7 +113,7 @@ export const gruposPlanes: readonly GrupoPlanes[] = [
           { concepto: 'Por local, sin pago inicial', desde: false, mensual: 29900 },
           { concepto: 'Si pagas el año completo', desde: false, anual: 299000 },
         ],
-        nota: 'El precio incluye la tarjeta con el diseño de tu negocio, sin límite de clientes. Si ya tienes Kairós, son $15.000 al mes.',
+        nota: 'El precio incluye la tarjeta con el diseño de tu negocio, sin límite de clientes. Con Kairós, son $15.000 al mes.',
       },
     ],
   },
