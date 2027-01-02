@@ -22,6 +22,7 @@ export async function medirContraste(page: Page, selectores: string[]) {
         const rango = document.createRange();
         rango.selectNodeContents(nodo);
         const estilo = getComputedStyle(padre);
+        if (estilo.visibility === 'hidden') continue;
         for (const r of rango.getClientRects()) {
           if (r.width < 4) continue;
           lista.push({

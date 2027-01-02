@@ -1,14 +1,27 @@
 ---
-// Nostos, la tarjeta de sellos: a un lado, para qué sirve; al otro, cuánto cuesta.
+// Nostos, la tarjeta de sellos: a un lado, qué es y cuánto cuesta; al otro, una
+// tarjeta que se prueba ahí mismo. Al acercarse solo carga una foto. El código
+// y las capas de la escena llegan al poner el primer sello.
 import EnlaceWhatsApp from '../base/EnlaceWhatsApp.astro';
 import Precio from '../base/Precio.astro';
 import type { GrupoPlanes } from '../../lib/planes';
+import {
+  AL_EMPEZAR,
+  descripcionDe,
+  escenas,
+  fotoDe,
+  TOTAL,
+  type NombreEscena,
+} from '../../lib/nostos/demo';
 
 interface Props {
   grupo: GrupoPlanes;
 }
 const { grupo } = Astro.props;
 const [plan] = grupo.planes;
+const opciones = Object.entries(escenas) as [NombreEscena, (typeof escenas)[NombreEscena]][];
+const [[primera]] = opciones;
+const licencia = 'https://creativecommons.org/licenses/by/4.0/deed.es';
 ---
 
 <section class="nostos grupo" aria-labelledby={`grupo-${grupo.id}`}>
@@ -18,6 +31,77 @@ const [plan] = grupo.planes;
       En cada visita pones un sello desde tu celular. Tu cliente lo descubre con el dedo, ve cuánto
       le falta para el premio y tiene un motivo para volver.
     </p>
+  </div>
+
+  <div
+    class="nostos__prueba"
+    role="group"
+    aria-label="Tarjeta de muestra"
+    data-nostos
+    data-al-acercarse
+    data-escena={primera}
+  >
+    <div class="nostos__escena" data-caja>
+      <img
+        data-foto
+        src={fotoDe(primera, AL_EMPEZAR)}
+        alt={descripcionDe(primera, AL_EMPEZAR)}
+        width="960"
+        height="1280"
+        loading="lazy"
+        decoding="async"
+      />
+      <canvas data-lienzo aria-hidden="true"></canvas>
+      <video data-video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+      <canvas data-particulas aria-hidden="true"></canvas>
+      <button type="button" class="nostos__pista" data-pista tabindex="-1">Pasa el dedo y enjuaga</button>
+    </div>
+
+    <div class="nostos__tarjeta">
+      <fieldset class="nostos__opciones" aria-label="Qué se lava">
+        {
+          opciones.map(([id, { opcion }]) => (
+            <label>
+              <input type="radio" name="escena-nostos" value={id} checked={id === primera} />
+              <span>{opcion}</span>
+            </label>
+          ))
+        }
+      </fieldset>
+      <p class="nostos__estado" role="status" data-estado>
+        Lleva {AL_EMPEZAR} de {TOTAL}. La quinta lavada es gratis.
+      </p>
+      <ol class="nostos__sellos" aria-hidden="true">
+        {
+          Array.from({ length: TOTAL }, (_, i) => (
+            <li class:list={{ puesto: i < AL_EMPEZAR }}>
+              <span>{i + 1}</span>
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path d="M5 12.5l4.6 4.6L19 7.5" />
+              </svg>
+            </li>
+          ))
+        }
+        <li class="regalo">
+          <svg viewBox="0 0 24 24" width="24" height="24">
+            <path
+              d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.2-3-5.5-4-5.5-1.6C6.500 7 9.500 7 12 7zm0 0c1.200-3 5.500-4 5.500-1.600C17.500 7 14.500 7 12 7z"
+            />
+          </svg>
+        </li>
+      </ol>
+      <button type="button" class="boton nostos__boton" data-boton>Poner un sello</button>
+    </div>
+
+    {
+      opciones.map(([id, { modelo, autor, enlace, aclaracion, opcion }]) => (
+        <p class="nostos__credito" data-credito={id} hidden={id !== primera}>
+          {opcion}: versión modificada de{' '}
+          <a href={enlace} target="_blank" rel="noopener">«{modelo}»</a>, de {autor}, con licencia{' '}
+          <a href={licencia} target="_blank" rel="noopener">CC BY 4.0</a>. {aclaracion}
+        </p>
+      ))
+    }
   </div>
 
   <article class="nostos__plan" data-plan={plan.id}>
@@ -36,12 +120,156 @@ const [plan] = grupo.planes;
     <p class="nostos__nota">{plan.nota}</p>
     <div class="nostos__acciones plan__accion">
       <EnlaceWhatsApp plan={plan.nombre} variante="filete" texto={`Pedir el plan ${plan.nombre}`} />
+      <a class="boton boton--filete" href={plan.demo} target="_blank" rel="noopener">
+        Probar la demo completa
+      </a>
     </div>
   </article>
 </section>
 
+<script>
+  import { AL_EMPEZAR, descripcionDe, fotoDe, TOTAL, type NombreEscena } from '../../lib/nostos/demo';
+  import type { EscenaViva } from '../../lib/nostos/escenas.js';
+
+  const raiz = document.querySelector<HTMLElement>('[data-nostos]')!;
+  const una = <T extends HTMLElement>(nombre: string) => raiz.querySelector<T>(`[data-${nombre}]`)!;
+  const puesto = {
+    caja: una('caja'),
+    foto: una<HTMLImageElement>('foto'),
+    lienzo: una<HTMLCanvasElement>('lienzo'),
+    particulas: una<HTMLCanvasElement>('particulas'),
+    video: una<HTMLVideoElement>('video'),
+    pista: una<HTMLButtonElement>('pista'),
+  };
+  // La escena lo pide apenas carga, y con un toque reciente load() se salta el
+  // preload="none". Sin él, el video llega solo al completar la tarjeta.
+  puesto.video.load = () => {};
+  // Sin red queda la última foto que llegó, no una rota. La copia la mantiene en
+  // memoria, para no volver a pedirla.
+  const llego = new Image();
+  const guarda = () => (llego.src = puesto.foto.src);
+  if (puesto.foto.complete && puesto.foto.naturalWidth) guarda();
+  puesto.foto.addEventListener('load', guarda);
+  puesto.foto.addEventListener('error', () => {
+    if (llego.src && puesto.foto.src !== llego.src) puesto.foto.src = llego.src;
+  });
+  const boton = una<HTMLButtonElement>('boton');
+  const estado = una('estado');
+  const casillas = raiz.querySelectorAll('.nostos__sellos li');
+  const NOMBRES = { moto: 'la moto', carro: 'el carro' };
+
+  let escena: NombreEscena = 'moto';
+  let sellos = AL_EMPEZAR;
+  let viva: EscenaViva | null = null;
+  let ocupada = false;
+  /** Cambia al escoger otra escena: lo que estaba a medias ya no cuenta. */
+  let vez = 0;
+
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    puesto.pista.textContent = 'Enjuaga con el mouse';
+  }
+
+  const gano = () => sellos >= TOTAL;
+  /** `puestos` va por delante de `sellos` mientras el último se está lavando. */
+  function pinta(texto: string, puestos = sellos) {
+    casillas.forEach((casilla, i) => casilla.classList.toggle('puesto', i < TOTAL ? i < puestos : gano()));
+    puesto.foto.alt = descripcionDe(escena, sellos);
+    estado.textContent = texto;
+    boton.textContent = gano() ? 'Empezar otra tarjeta' : 'Poner un sello';
+    boton.setAttribute('aria-disabled', String(ocupada));
+  }
+  const cuenta = () =>
+    gano()
+      ? `Completó las ${TOTAL}. La quinta lavada es gratis.`
+      : `Lleva ${sellos} de ${TOTAL}. La quinta lavada es gratis.`;
+
+  /** Los lienzos se cambian por otros: el que soltó su contexto no se puede volver a usar. */
+  function cierra() {
+    viva?.quitar();
+    viva = null;
+    for (const cual of ['lienzo', 'particulas'] as const) {
+      const nuevo = puesto[cual].cloneNode() as HTMLCanvasElement;
+      nuevo.classList.remove('ver');
+      puesto[cual].replaceWith(nuevo);
+      puesto[cual] = nuevo;
+    }
+    puesto.video.pause();
+    puesto.video.removeAttribute('src');
+    puesto.video.classList.remove('ver');
+    puesto.caja.classList.remove('activa', 'con-premio');
+    puesto.pista.classList.remove('ver');
+    puesto.pista.tabIndex = -1;
+  }
+
+  async function pone() {
+    if (ocupada) return;
+    if (gano()) {
+      sellos = AL_EMPEZAR;
+      if (viva) viva.poner(sellos);
+      else puesto.foto.src = fotoDe(escena, sellos);
+      pinta(cuenta());
+      return;
+    }
+    const mia = vez;
+    ocupada = true;
+    pinta('Preparando el agua…', sellos + 1);
+    try {
+      if (!viva) {
+        const codigo = await import('../../lib/nostos/escenas.js');
+        if (mia !== vez) return;
+        // Si la pista se esconde con el foco puesto, el foco pasa al botón.
+        const alEsconder = () => boton.focus({ preventScroll: true });
+        viva = codigo[escena]({ ...puesto, alEsconder }, sellos, TOTAL);
+      }
+      const paso = viva.sellar();
+      pinta(`Sello puesto. Ahora se lava ${NOMBRES[escena]}.`, sellos + 1);
+      const visto = await paso;
+      if (mia !== vez) return;
+      if (visto) sellos++;
+      if (gano()) {
+        pinta(cuenta());
+        // En un equipo lento la escena puede no haber alcanzado a ponerla.
+        puesto.video.src ||= `/escenas/${escena}/premio.mp4`;
+        await viva.celebrar();
+        if (mia !== vez) return;
+      }
+    } catch {
+      // Sin el código de la escena, la tarjeta sigue con sus fotos fijas.
+      if (mia !== vez) return;
+      cierra();
+      sellos++;
+      puesto.foto.src = fotoDe(escena, sellos);
+    }
+    ocupada = false;
+    pinta(cuenta());
+  }
+
+  boton.addEventListener('click', () => void pone());
+  // Antes de empezar, tocar la foto también pone el sello.
+  puesto.caja.addEventListener('click', () => !viva && void pone());
+
+  for (const radio of raiz.querySelectorAll<HTMLInputElement>('input[name="escena-nostos"]')) {
+    // Al volver atrás, algunos navegadores recuerdan la opción escogida.
+    radio.checked = radio.value === escena;
+    radio.addEventListener('change', () => {
+      vez++;
+      ocupada = false;
+      cierra();
+      escena = radio.value as NombreEscena;
+      sellos = AL_EMPEZAR;
+      raiz.dataset.escena = escena;
+      puesto.foto.src = fotoDe(escena, sellos);
+      for (const credito of raiz.querySelectorAll<HTMLElement>('[data-credito]')) {
+        credito.hidden = credito.dataset.credito !== escena;
+      }
+      pinta(cuenta());
+    });
+  }
+</script>
+
 <style>
-  /* Un garaje de noche entre los planes: el mar se apaga a todo el ancho. */
+  /* Un garaje de noche entre los planes: el mar se apaga hasta el color de la
+     pared de la foto, y la foto se deshace en él, sin marco. */
   .nostos {
     --garaje: #0a171c;
     position: relative;
@@ -132,15 +360,324 @@ const [plan] = grupo.planes;
     margin-block-start: var(--espacio-3);
   }
 
+  /* ---- la escena ---- */
+
+  .nostos__prueba {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+  }
+
+  @media screen and (scripting: enabled) {
+    .nostos__prueba:not(.cerca) .nostos__escena {
+      content-visibility: hidden;
+    }
+  }
+
+  /* El encuadre es el mismo que usa la escena para saber dónde está el dedo. */
+  .nostos__escena {
+    --encuadre: 30%;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: var(--garaje);
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
+
+  [data-escena='carro'] .nostos__escena {
+    --encuadre: 50%;
+  }
+
+  .nostos__escena:global(.activa) {
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .nostos__escena > :global(:is(img, canvas, video)) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% var(--encuadre);
+    pointer-events: none;
+  }
+
+  .nostos__escena > :global([data-lienzo]),
+  .nostos__escena > :global(video) {
+    opacity: 0;
+  }
+
+  .nostos__escena > :global([data-lienzo].ver),
+  .nostos__escena > :global(video.ver) {
+    opacity: 1;
+  }
+
+  .nostos__escena > :global([data-particulas]) {
+    z-index: 2;
+  }
+
+  .nostos__escena:global(.con-premio) > :global(img) {
+    z-index: 2;
+  }
+
+  .nostos__escena:global(.con-premio) > :global(video) {
+    z-index: 1;
+  }
+
+  /* Los cuatro bordes se pierden en el garaje. Va encima y no como máscara,
+     porque debajo hay un lienzo que se mueve. */
+  .nostos__escena::after {
+    content: '';
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    background:
+      linear-gradient(var(--garaje), rgb(10 23 28 / 0) 24%),
+      linear-gradient(to top, var(--garaje) 2%, rgb(10 23 28 / 0) 30%),
+      linear-gradient(to right, var(--garaje), rgb(10 23 28 / 0) 14%),
+      linear-gradient(to left, var(--garaje), rgb(10 23 28 / 0) 14%);
+    pointer-events: none;
+  }
+
+  .nostos__pista {
+    position: absolute;
+    z-index: 4;
+    left: 50%;
+    bottom: 24%;
+    min-height: 2.75rem;
+    padding: 0 var(--espacio-4);
+    translate: -50% 8px;
+    font: 600 var(--texto-sm) / 1.2 var(--fuente-texto);
+    white-space: nowrap;
+    color: var(--azul-egeo);
+    background: var(--marmol);
+    border: 0;
+    border-radius: var(--radio-boton);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--duracion-media),
+      visibility var(--duracion-media),
+      translate var(--duracion-media) var(--curva-salida);
+  }
+
+  .nostos__pista:global(.ver) {
+    opacity: 1;
+    translate: -50% 0;
+    visibility: visible;
+    cursor: pointer;
+  }
+
+  /* ---- la tarjeta ---- */
+
+  .nostos__tarjeta {
+    position: relative;
+    z-index: 4;
+    display: grid;
+    gap: var(--espacio-4);
+    width: min(100%, 27rem);
+    margin-block-start: calc(-1 * var(--espacio-6));
+    padding: var(--espacio-5);
+    color: var(--azul-egeo);
+    background: var(--marmol);
+    border-top: var(--filete-grueso) solid var(--oro-pharos);
+    border-radius: var(--radio-md);
+    box-shadow: 0 30px 50px -30px rgb(3 12 21 / 0.9);
+  }
+
+  .nostos__opciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 0;
+    padding: 0;
+    border: var(--filete) solid var(--azul-egeo);
+    border-radius: var(--radio-boton);
+  }
+
+  .nostos__opciones label {
+    position: relative;
+    display: grid;
+    cursor: pointer;
+  }
+
+  .nostos__opciones input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .nostos__opciones span {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    font-size: var(--texto-sm);
+    font-weight: 600;
+  }
+
+  .nostos__opciones input:checked + span {
+    color: var(--marmol);
+    background: var(--azul-egeo);
+  }
+
+  .nostos__opciones input:focus-visible + span {
+    outline: 2px solid var(--bronce);
+    outline-offset: 3px;
+  }
+
+  .nostos__estado {
+    min-height: 1.5em;
+    font-weight: 600;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+
+  .nostos__sellos {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--espacio-2);
+    list-style: none;
+    padding: 0;
+  }
+
+  .nostos__sellos li {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    font-weight: 600;
+    color: var(--pizarra);
+    border: var(--filete) solid var(--marmol-linea);
+    border-radius: var(--radio-boton);
+    transition: background-color var(--duracion-media) var(--curva-salida);
+  }
+
+  .nostos__sellos li > * {
+    grid-area: 1 / 1;
+  }
+
+  .nostos__sellos svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .nostos__sellos li:not(.regalo) svg,
+  .nostos__sellos li.puesto span {
+    opacity: 0;
+  }
+
+  .nostos__sellos li.puesto {
+    color: var(--marmol);
+    background: var(--azul-egeo);
+    border-color: var(--azul-egeo);
+  }
+
+  .nostos__sellos li.puesto svg {
+    opacity: 1;
+  }
+
+  .nostos__sellos .regalo {
+    color: var(--bronce);
+    border-color: var(--bronce);
+  }
+
+  .nostos__sellos .regalo.puesto {
+    color: var(--marmol);
+    background: var(--bronce);
+    border-color: var(--bronce);
+  }
+
+  .nostos__boton {
+    color: var(--marmol);
+    background: var(--azul-egeo);
+  }
+
+  .nostos__boton:hover {
+    background: var(--azul-trazo);
+  }
+
+  .nostos__boton[aria-disabled='true'] {
+    color: var(--pizarra);
+    background: var(--marmol-linea);
+    cursor: default;
+  }
+
+  .nostos__tarjeta :focus-visible {
+    outline-color: var(--bronce);
+  }
+
+  .nostos__credito {
+    max-width: 27rem;
+    margin-block-start: var(--espacio-4);
+    font-size: var(--texto-xs);
+    line-height: 1.5;
+    color: var(--tinta-suave-sobre-oscuro);
+  }
+
+  .nostos__credito a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+
+  /* Sin scripts queda la foto, el precio y el enlace a la demo. */
+  @media (scripting: none) {
+    .nostos__opciones,
+    .nostos__boton {
+      display: none;
+    }
+  }
+
   @media (max-width: 63.99rem) {
+    .nostos__escena {
+      width: calc(100% + 2 * var(--margen-lateral));
+      max-width: 40rem;
+    }
+
     .nostos__acciones :global(.boton) {
       flex: 1 1 100%;
     }
   }
 
+  /* Aquí el estado ocupa a veces dos renglones: que la tarjeta no salte. */
+  @media (max-width: 30rem) {
+    .nostos__estado {
+      min-height: 3em;
+    }
+  }
+
   @media (min-width: 64rem) {
     .nostos {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      grid-template-rows: auto 1fr;
+      gap: var(--espacio-6) var(--espacio-7);
+    }
+
+    .nostos__prueba {
+      grid-area: 1 / 2 / span 2;
+    }
+
+    .nostos__texto {
+      padding-block-start: var(--espacio-7);
+    }
+
+    .nostos__escena {
+      aspect-ratio: 10 / 9;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nostos__pista,
+    .nostos__sellos li {
+      transition: none;
     }
   }
 </style>
