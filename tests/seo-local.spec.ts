@@ -162,7 +162,7 @@ function capturarError(fn: () => unknown): Error {
   return capturado as Error;
 }
 
-test('P1. El inicio tiene un solo JSON-LD con el negocio local y las trece ofertas', async ({
+test('P1. El inicio tiene un solo JSON-LD con el negocio local y las once ofertas', async ({
   page,
 }) => {
   await page.goto('/');

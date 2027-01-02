@@ -229,6 +229,11 @@ for (const ancho of [768, 1024, 1440]) {
         ).toBeLessThan(1);
       }
     }
+    const [aviso, nota] = await medir(page, [
+      '[data-plan="kairos"] .plan__nota:first-child',
+      '[data-plan="kairos"] .plan__nota:nth-child(2)',
+    ]);
+    expect(nota.y, 'las dos notas de Kairós no se pisan').toBeGreaterThanOrEqual(aviso.y + aviso.height);
     const [titulo, faro, argos, extras] = await medir(page, [
       '#grupo-clientes',
       '[data-plan="faro"]',

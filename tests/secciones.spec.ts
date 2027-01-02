@@ -154,8 +154,8 @@ test('S3. Los ocho planes y los extras muestran sus textos y precios exactos', a
     /^\s*\$20\.000\/mes\s*Por cada barbero o estilista adicional\s*$/,
   ]);
   await expect(kairos.locator('.plan__nota')).toHaveText([
-    'Sin pago inicial. Lo que Meta cobre por mensajes va aparte, y solo si lo aceptas antes.',
     'Todavía no está disponible. Pedir cupo no cuesta nada ni te obliga a contratarlo.',
+    'Sin pago inicial. Lo que Meta cobre por mensajes va aparte, y solo si lo aceptas antes.',
   ]);
   await expect(kairos.getByText('Próximamente', { exact: true })).toBeVisible();
   await expect(page.locator('.plan__estado')).toHaveCount(1);

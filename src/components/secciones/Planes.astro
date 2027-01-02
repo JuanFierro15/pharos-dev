@@ -57,11 +57,15 @@ const tramos: { clase: string; grupos: GrupoPlanes[]; conMuestra: boolean }[] = 
                       </li>
                     ))}
                   </ul>
-                  {plan.nota && <p class="plan__nota">{plan.nota}</p>}
-                  {plan.aviso && (
-                    <p class="plan__nota">
-                      <strong class="plan__fuerte">{plan.aviso.fuerte}</strong> {plan.aviso.texto}
-                    </p>
+                  {(plan.aviso || plan.nota) && (
+                    <div class="plan__notas">
+                      {plan.aviso && (
+                        <p class="plan__nota">
+                          <strong class="plan__fuerte">{plan.aviso.fuerte}</strong> {plan.aviso.texto}
+                        </p>
+                      )}
+                      {plan.nota && <p class="plan__nota">{plan.nota}</p>}
+                    </div>
                   )}
                   <div class="plan__accion">
                     <EnlaceWhatsApp
@@ -278,6 +282,12 @@ const tramos: { clase: string; grupos: GrupoPlanes[]; conMuestra: boolean }[] = 
     color: var(--tinta-suave-sobre-oscuro);
   }
 
+  .plan__notas {
+    display: grid;
+    align-content: start;
+    gap: var(--espacio-2);
+  }
+
   .plan__nota,
   .plan__concepto {
     font-size: var(--texto-sm);
@@ -383,7 +393,7 @@ const tramos: { clase: string; grupos: GrupoPlanes[]; conMuestra: boolean }[] = 
       grid-row: span 4;
     }
 
-    .plan__nota {
+    .plan__notas {
       grid-row: -3;
     }
 
